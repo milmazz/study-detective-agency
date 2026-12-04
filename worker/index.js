@@ -24,14 +24,6 @@
 */
 import { VIDEO_SIZES } from '../scripts/video-sizes.mjs';
 
-// _headers rules are not applied to a Response the Worker builds, so the
-// /assets/* policy from public/_headers is repeated here. Video filenames
-// are content-hashed by Vite, so a year-long immutable cache is safe.
-const ASSET_HEADERS = {
-  'Cache-Control': 'public, max-age=31536000, immutable',
-  'X-Content-Type-Options': 'nosniff'
-};
-
 export default {
   async fetch(request, env) {
     const res = await env.ASSETS.fetch(request);
@@ -50,23 +42,45 @@ async function sizeOf(env, res, pathname) {
   if (declared !== null && declared !== '') return Number(declared);
   let sizes = manifests.get(env.ASSETS);
   if (!sizes) {
-    // Any origin will do: the binding only looks at the path.
-    const r = await env.ASSETS.fetch(new URL(VIDEO_SIZES, 'https://assets.local'));
-    if (!r.ok) return NaN;                               // not cached: try again next time
-    sizes = await r.json();
+    sizes = await readManifest(env.ASSETS);
+    if (!sizes) return NaN;                              // not cached: try again next time
     manifests.set(env.ASSETS, sizes);
   }
   return Object.hasOwn(sizes, pathname) ? sizes[pathname] : NaN;
 }
 
 /*
+  video-sizes.json as an object, or null when it is missing or unreadable.
+  A broken manifest must not break the videos: without sizes they still play
+  as whole-file 200s.
+*/
+async function readManifest(assets) {
+  try {
+    // Any origin will do: the binding only looks at the path.
+    const r = await assets.fetch(new URL(VIDEO_SIZES, 'https://assets.local'));
+    if (!r.ok) {
+      r.body?.cancel();
+      return null;
+    }
+    const sizes = await r.json();
+    return sizes !== null && typeof sizes === 'object' ? sizes : null;
+  } catch {
+    return null;
+  }
+}
+
+/*
   The asset response, answered as the Range header asks: 206, 416, or 200.
   `size` is the file's length in bytes; without it, the whole file goes out.
+
+  The 200 and 206 keep the ASSETS response's headers, which already carry the
+  /assets/* policy from public/_headers (year-long immutable cache, nosniff;
+  a 304 the Worker passes through untouched arrives with both). That file
+  stays the one place the policy is written.
 */
 export function withByteRanges(request, res, size) {
+  if (!Number.isSafeInteger(size) || size < 0) return res;
   const headers = new Headers(res.headers);
-  for (const [k, v] of Object.entries(ASSET_HEADERS)) headers.set(k, v);
-  if (!Number.isSafeInteger(size) || size < 0) return new Response(res.body, { status: 200, headers });
   headers.set('Accept-Ranges', 'bytes');
 
   const header = request.headers.get('Range');
@@ -80,8 +94,10 @@ export function withByteRanges(request, res, size) {
 
   if (range === 'unsatisfiable') {
     res.body?.cancel();
+    // Not the video's year-long cache: a cache keys on the URL, not the
+    // Range header, so a stored 416 could answer later requests for the video.
     return new Response(null, { status: 416, headers: {
-      'Content-Range': `bytes */${size}`, 'Accept-Ranges': 'bytes', ...ASSET_HEADERS } });
+      'Content-Range': `bytes */${size}`, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store' } });
   }
 
   const { start, end } = range, length = end - start + 1;

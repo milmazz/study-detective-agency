@@ -23,7 +23,8 @@ const URL_ = 'https://studydetectiveagency.com' + PATH;
 // 200, streamed in chunks of 1, 7, 64, 300... bytes so slices cross
 // boundaries, and, as in production, NO Content-Length header (the runtime
 // knows the length but doesn't expose it). The size comes from the build's
-// /video-sizes.json, which this binding also serves (`manifest`).
+// /video-sizes.json, which this binding also serves (`manifest`: an object,
+// a raw string body, or null for a 404).
 // `pulled` counts the bytes the Worker actually read from the video.
 function assets({ status = 200, headers = {}, manifest = { [PATH]: SIZE } } = {}) {
   const env = { pulled: 0, cancelled: false };
@@ -31,7 +32,10 @@ function assets({ status = 200, headers = {}, manifest = { [PATH]: SIZE } } = {}
     async fetch(request) {
       const where = new URL(request.url ?? String(request)).pathname;
       if (where === VIDEO_SIZES) {
-        return manifest ? Response.json(manifest) : new Response('Not Found', { status: 404 });
+        if (manifest === null) return new Response('Not Found', { status: 404 });
+        return typeof manifest === 'string'
+          ? new Response(manifest, { headers: { 'Content-Type': 'application/json' } })
+          : Response.json(manifest);
       }
       if (status !== 200) return new Response('Not Found', { status });
       const sizes = [1, 7, 64, 300, 128, 500];
@@ -95,10 +99,15 @@ test('an end past the file is clamped to the last byte', async () => {
   assert.deepEqual(await bytes(res), FILE.slice(990));
 });
 
-test('a range that starts past the end is a 416 that says how big the file is', async () => {
-  const res = await worker.fetch(get({ Range: `bytes=${SIZE}-` }), assets());
+// The 416 must not inherit the video's year-long cache: a cache keys on the
+// URL, not the Range header, so a stored 416 could answer every later
+// request for that video.
+test('a range that starts past the end is an uncached 416 that says how big the file is', async () => {
+  const res = await worker.fetch(get({ Range: `bytes=${SIZE}-` }),
+    assets({ headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } }));
   assert.equal(res.status, 416);
   assert.equal(res.headers.get('Content-Range'), `bytes */${SIZE}`);
+  assert.equal(res.headers.get('Cache-Control'), 'no-store');
   assert.equal((await bytes(res)).length, 0);
 });
 
@@ -147,7 +156,8 @@ test('a Content-Length on the ASSETS response (local dev tools) works without th
 });
 
 test('a size it cannot learn means the whole file as a 200, not a wrong range', async () => {
-  for (const manifest of [null, {}, { '/assets/some-other-video.mp4': SIZE }]) {
+  // Missing, empty, without this video, not JSON, and JSON that isn't an object.
+  for (const manifest of [null, {}, { '/assets/some-other-video.mp4': SIZE }, '{oops', 'null']) {
     const res = await worker.fetch(get({ Range: 'bytes=0-1' }), assets({ manifest }));
     assert.equal(res.status, 200, JSON.stringify(manifest));
     assert.equal(res.headers.get('Accept-Ranges'), null, 'no Accept-Ranges when ranges cannot be honoured');
@@ -170,13 +180,17 @@ test('a missing asset passes through untouched', async () => {
   assert.equal(res.status, 404);
 });
 
-// _headers rules don't apply to a Response the Worker builds, so the Worker
-// sets the /assets/* policy itself. Without it a 19 MB video would be
-// re-downloaded on every visit.
-test('video responses keep the year-long immutable cache and nosniff', async () => {
+// In production the ASSETS response already carries the /assets/* policy
+// from public/_headers (year-long immutable cache, nosniff): on the preview,
+// a 304 the Worker passes through untouched arrives with both. So the Worker
+// passes the response's headers on rather than writing its own, and
+// _headers stays the one place the video cache policy is set. The made-up
+// max-age proves nothing overrides it.
+test('the 200 and 206 keep the headers ASSETS sends, so _headers stays the one cache policy', async () => {
+  const upstream = { 'Cache-Control': 'public, max-age=123', 'X-Content-Type-Options': 'nosniff' };
   for (const h of [{}, { Range: 'bytes=0-1' }]) {
-    const res = await worker.fetch(get(h), assets({ headers: { 'Cache-Control': 'public, max-age=0, must-revalidate' } }));
-    assert.equal(res.headers.get('Cache-Control'), 'public, max-age=31536000, immutable');
+    const res = await worker.fetch(get(h), assets({ headers: upstream }));
+    assert.equal(res.headers.get('Cache-Control'), upstream['Cache-Control'], JSON.stringify(h));
     assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff');
     assert.equal(res.headers.get('ETag'), ETAG);
   }
