@@ -29,8 +29,9 @@ export function bunSVG(mood){
 </svg>`;
 }
 
-/* ---------- drawing helpers (figures in the questions and the Learn widgets) ---------- */
-const G = {
+/* ---------- drawing helpers (figures in the questions and the Learn widgets) ----------
+   Exported for the sequel, Dottie's Decimal Bake Sale (decimal-bake-sale-content.js). */
+export const G = {
   fr(n, d){ return `<span class="fr"><span>${n}</span><span>${d}</span></span>`; },
   mx(w, n, d){ return `<span class="mx">${w}${G.fr(n, d)}</span>`; },
   grid(n, size){

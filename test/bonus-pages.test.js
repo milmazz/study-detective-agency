@@ -25,6 +25,7 @@ const BONUS = {
   energy: { page: 'games/science/energy-lab.html', content: 'assets/js/energy-lab-content.js', url: 'games/science/energy-lab', engine: ENGINE },
   texasTrail: { page: 'games/social-studies/texas-trail.html', content: 'assets/js/texas-trail-content.js', url: 'games/social-studies/texas-trail', engine: ENGINE },
   decimalBakery: { page: 'games/math/decimal-bakery.html', content: 'assets/js/decimal-bakery-content.js', url: 'games/math/decimal-bakery', engine: ENGINE },
+  decimalBakeSale: { page: 'games/math/decimal-bake-sale.html', content: 'assets/js/decimal-bake-sale-content.js', url: 'games/math/decimal-bake-sale', engine: ENGINE },
   fractionsBerry: { page: 'games/math/fractions-berry.html', content: 'assets/js/fractions-berry.js', url: 'games/math/fractions-berry' },
   fractionsMango: { page: 'games/math/fractions-mango.html', content: 'assets/js/fractions-mango.js', url: 'games/math/fractions-mango' },
   fractionsPeep: { page: 'games/math/fractions-peep.html', content: 'assets/js/fractions-peep.js', url: 'games/math/fractions-peep' },

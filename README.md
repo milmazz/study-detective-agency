@@ -15,7 +15,10 @@ Live divisions:
   a story, matching a strip diagram to it, and estimating by rounding; plus
   three bonus rounds of fraction practice (Berry, Mango, and Peep), and a
   bonus page, *Dottie's Decimal Bakery*, on tenths and hundredths, mixed
-  numbers, money, place value and the ×10 pattern, and number lines.
+  numbers, money, place value and the ×10 pattern, and number lines; and its
+  sequel, *Dottie's Decimal Bake Sale*, on adding and subtracting decimals,
+  counting money and making change, two-step money problems, comparing and
+  ordering, and decimal models.
 - **Words Division** (ELA) — author's purpose, central message, figurative
   language, text formatting clues; plus a second file on *Kitoto the Mighty*
   covering retelling, story elements, theme, author's craft, context clues,
