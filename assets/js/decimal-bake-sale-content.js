@@ -6,8 +6,13 @@
   problems, comparing and ordering decimals, and decimal models (grids,
   strips, flats/rods/cubes).
   Questions are hand-written and fixed (no generators): 1-15 follow the study
-  guide one-to-one with new numbers, 16-18 are extra practice. Answer keys are
-  checked by test/bonus-pages.test.js. The bunny and the shared figures
+  guide one-to-one with new numbers, 16-18 are extra practice. Two rules keep
+  the quiz honest, since the engine never shuffles choices: a right answer
+  never sits at the study guide's letter or position, and no quiz number is
+  one the lesson video, the page or a station already works out.
+  test/bonus-pages.test.js checks the questions' structure (indices in range,
+  a typed answer's `show` matches its `answer`), not their arithmetic, so
+  re-check any changed answer key by hand. The bunny and the shared figures
   (coins, number lines) come from the first bakery page.
 */
 import { bunSVG, G } from './decimal-bakery-content.js';
@@ -159,14 +164,14 @@ const DECIMAL_BAKE_SALE = {
       explain: '<ol><li>Total spent: $38.46 + $6.00 = <b>$44.46</b>.</li><li>Change: $50.00 − $44.46. Line up the points and regroup: <b>$5.54</b>.</li><li>Check by counting up: $44.46 + $5.54 = $50.00 ✔</li></ol>' },
 
     { id: 's2', tag: 'steps', type: 'sort',
-      q: 'Biscuit bought one bag of flour for $12.89 and two jars of sprinkles for $3.47 each. Choose the right amount in each row.',
+      q: 'Biscuit bought one bag of flour for $14.68 and two jars of sprinkles for $4.39 each. Choose the right amount in each row.',
       howto: 'Pick one amount in each row to finish the sentence.',
       items: [
-        { t: 'Biscuit spent ___ on sprinkles.', labels: ['$3.47', '$6.94', '$6.84'], a: 1 },
-        { t: 'With the flour, he spent ___ in all.', labels: ['$19.83', '$16.36', '$19.73'], a: 0 }
+        { t: 'Biscuit spent ___ on sprinkles.', labels: ['$8.68', '$4.39', '$8.78'], a: 2 },
+        { t: 'With the flour, he spent ___ in all.', labels: ['$19.07', '$23.46', '$22.46'], a: 1 }
       ],
-      hint: 'Two jars means add $3.47 two times. Then add the flour.',
-      explain: '<ol><li>Sprinkles: $3.47 + $3.47 = <b>$6.94</b>. (7 + 7 = 14 hundredths, so regroup 1 tenth.)</li><li>In all: $12.89 + $6.94 = <b>$19.83</b>.</li></ol><p>$16.36 only counts one jar, and $6.84 forgot to regroup.</p>' },
+      hint: 'Two jars means add $4.39 two times. Then add the flour.',
+      explain: '<ol><li>Sprinkles: $4.39 + $4.39 = <b>$8.78</b>. (9 + 9 = 18 hundredths, so regroup 1 tenth.)</li><li>In all: $14.68 + $8.78 = <b>$23.46</b>.</li></ol><p>$19.07 only counts one jar, and $8.68 forgot to regroup.</p>' },
 
     { id: 's3', tag: 'steps', type: 'sort',
       q: 'Dottie bought baking tools. The table shows the prices.',
@@ -174,36 +179,36 @@ const DECIMAL_BAKE_SALE = {
       howto: 'Pick one amount in each row.',
       items: [
         { t: 'Two cake pans and one whisk cost…', labels: ['$33.88', '$19.13', '$34.88'], a: 0 },
-        { t: 'A rolling pin and a whisk together cost ___ less than one cake pan.', labels: ['$12.57', '$2.18', '$2.28'], a: 1 }
+        { t: 'A rolling pin and a whisk together cost ___ less than one cake pan.', labels: ['$2.28', '$12.57', '$2.18'], a: 2 }
       ],
       hint: 'Row 2 has two steps: add the rolling pin and whisk first, then find how much less that is than the cake pan.',
       explain: '<ol><li>Two cake pans: $14.75 + $14.75 = $29.50. Add the whisk: $29.50 + $4.38 = <b>$33.88</b>.</li><li>Rolling pin + whisk: $8.19 + $4.38 = $12.57.</li><li>How much less: $14.75 − $12.57 = <b>$2.18</b>.</li></ol><p>$12.57 is only step 1 of row 2. The question asks how much <i>less</i>.</p>' },
 
     { id: 's4', tag: 'steps', type: 'mc',
-      q: 'Dottie fills three pitchers of lemonade. The small one holds 0.45 liter and the medium one holds 0.7 liter. All three together hold 2 liters. How much does the large pitcher hold?',
-      scene: H.table(['Pitcher', 'Amount (liters)'], [['Small', '0.45'], ['Medium', '0.7'], ['Large', '?']]),
-      opts: ['1.15 L', '0.85 L', '0.95 L', '1.55 L'],
-      answer: 1, hint: 'Add the two pitchers you know. Then subtract from 2.00 liters.',
-      explain: '<ol><li>Small + medium: 0.45 + 0.70 = <b>1.15</b> liters. (0.7 = 0.70)</li><li>Large: 2.00 − 1.15 = <b>0.85</b> liter.</li><li>Check: 0.45 + 0.70 + 0.85 = 2.00 ✔</li></ol><p>1.15 L is the two small pitchers, not the large one.</p>' },
+      q: 'Dottie fills three pitchers of lemonade. The small one holds 0.38 liter and the medium one holds 0.6 liter. All three together hold 1.75 liters. How much does the large pitcher hold?',
+      scene: H.table(['Pitcher', 'Amount (liters)'], [['Small', '0.38'], ['Medium', '0.6'], ['Large', '?']]),
+      opts: ['0.98 L', '0.87 L', '0.77 L'],
+      answer: 2, hint: 'Add the two pitchers you know. Then subtract from 1.75 liters.',
+      explain: '<ol><li>Small + medium: 0.38 + 0.60 = <b>0.98</b> liter. (0.6 = 0.60)</li><li>Large: 1.75 − 0.98 = <b>0.77</b> liter. Regroup twice!</li><li>Check: 0.38 + 0.60 + 0.77 = 1.75 ✔</li></ol><p>0.98 L is the small and medium pitchers together, not the large one.</p>' },
 
     { id: 's5', tag: 'add', type: 'multi',
-      q: 'Dottie measured four ribbons for her cake boxes: Pink 1.45 m, Blue 1.9 m, Green 2.6 m, Yellow 2.52 m. Pick TWO equations that show the difference correctly.',
-      opts: ['Green − Blue = 1.7 m', 'Blue − Pink = 0.45 m', 'Yellow − Blue = 0.72 m', 'Green − Pink = 1.25 m', 'Green − Yellow = 0.08 m'],
-      answers: [1, 4], hint: 'Line up the points and write 1.9 as 1.90 and 2.6 as 2.60.',
-      explain: '<ul><li>Blue − Pink: 1.90 − 1.45 = <b>0.45</b> ✔</li><li>Green − Yellow: 2.60 − 2.52 = <b>0.08</b> ✔</li><li>Green − Blue is 2.6 − 1.9 = 0.7, not 1.7 (you have to regroup a one).</li><li>Yellow − Blue is 2.52 − 1.90 = 0.62.</li><li>Green − Pink is 2.60 − 1.45 = 1.15.</li></ul>' },
+      q: 'Biscuit walks four paths around town: Park Path 1.54 km, Creek Path 2.3 km, Hill Path 3.1 km, River Path 2.86 km. Pick TWO equations that show the difference correctly.',
+      opts: ['Hill − River = 0.24 km', 'Hill − Creek = 1.8 km', 'River − Creek = 0.66 km', 'Creek − Park = 0.76 km', 'Hill − Park = 1.66 km'],
+      answers: [0, 3], hint: 'Line up the points and write 2.3 as 2.30 and 3.1 as 3.10.',
+      explain: '<ul><li>Hill − River: 3.10 − 2.86 = <b>0.24</b> ✔</li><li>Creek − Park: 2.30 − 1.54 = <b>0.76</b> ✔</li><li>Hill − Creek is 3.1 − 2.3 = 0.8, not 1.8 (you have to regroup a one).</li><li>River − Creek is 2.86 − 2.30 = 0.56.</li><li>Hill − Park is 3.10 − 1.54 = 1.56.</li></ul>' },
 
     { id: 's6', tag: 'steps', type: 'multi',
       q: 'Biscuit bought these things for the bakery: muffin tin $13.55, mixing bowl $28.40, spatula $7.35, oven mitts $16.70. Which TWO statements are true?',
-      opts: ['Biscuit spent $23.05 on the spatula and oven mitts.', 'Biscuit spent a total of $66.00.', 'Biscuit spent more on the mixing bowl than on the muffin tin and spatula combined.', 'Biscuit spent $41.85 on the mixing bowl and muffin tin.', 'Biscuit spent more on the muffin tin and spatula than on the mixing bowl and oven mitts.'],
-      answers: [1, 2], hint: 'Work out each amount on scratch paper. Line up the decimal points.',
+      opts: ['Biscuit spent a total of $66.00.', 'Biscuit spent $23.05 on the spatula and oven mitts.', 'Biscuit spent $41.85 on the mixing bowl and muffin tin.', 'Biscuit spent more on the mixing bowl than on the muffin tin and spatula combined.', 'Biscuit spent more on the muffin tin and spatula than on the mixing bowl and oven mitts.'],
+      answers: [0, 3], hint: 'Work out each amount on scratch paper. Line up the decimal points.',
       explain: '<ul><li>Total: 13.55 + 28.40 + 7.35 + 16.70 = <b>$66.00</b> ✔</li><li>Muffin tin + spatula = $20.90, which is less than $28.40 ✔</li><li>Spatula + mitts = $24.05, not $23.05.</li><li>Bowl + muffin tin = $41.95, not $41.85.</li><li>$20.90 is less than bowl + mitts ($45.10).</li></ul>' },
 
     { id: 's7', tag: 'add', type: 'mc',
       q: 'Biscuit delivered cupcakes on his scooter. He went from the bakery to the market, the park, the school, the library, and back to the bakery. How many miles did he ride in all?',
       fig: G.wide(H.route(), 'map'),
-      opts: ['4.74 miles', '7.74 miles', '7.84 miles', '7.94 miles'],
-      answer: 2, hint: 'There are 5 roads. Write 3.1 as 3.10, line up the points, and add all five.',
-      explain: '<ol><li>1.35 + 2.24 + 0.68 + 0.47 + 3.10</li><li>Hundredths: 5 + 4 + 8 + 7 + 0 = 24 → write 4, regroup 2 tenths.</li><li>Tenths: 3 + 2 + 6 + 4 + 1 + 2 = 18 → write 8, regroup 1 one.</li><li>Ones: 1 + 2 + 0 + 0 + 3 + 1 = 7. Total: <b>7.84 miles</b>.</li></ol><p>4.74 forgot the last road home.</p>' },
+      opts: ['4.74 miles', '5.05 miles', '7.74 miles', '7.84 miles'],
+      answer: 3, hint: 'There are 5 roads. Write 3.1 as 3.10, line up the points, and add all five.',
+      explain: '<ol><li>1.35 + 2.24 + 0.68 + 0.47 + 3.10</li><li>Hundredths: 5 + 4 + 8 + 7 + 0 = 24 → write 4, regroup 2 tenths.</li><li>Tenths: 3 + 2 + 6 + 4 + 1 + 2 = 18 → write 8, regroup 1 one.</li><li>Ones: 1 + 2 + 0 + 0 + 3 + 1 = 7. Total: <b>7.84 miles</b>.</li></ol><p>4.74 forgot the last road home. 5.05 lined up the last digits, so 3.1 got added as if it were 0.31.</p>' },
 
     { id: 's8', tag: 'models', type: 'multi',
       q: 'The grids show decimals in order from least to greatest. Which TWO decimals could go in the empty spot?',
@@ -214,10 +219,10 @@ const DECIMAL_BAKE_SALE = {
 
     { id: 's9', tag: 'compare', type: 'mc',
       q: 'Four friends sold treats at the bake sale. Which list shows them in order from GREATEST to least money raised?',
-      scene: H.table(['Friend', 'Money raised'], [['Ivy', '$84.17'], ['Theo', '$81.93'], ['Rosa', '$84.09'], ['Max', '$78.45']]),
-      opts: ['Rosa, Ivy, Theo, Max', 'Ivy, Rosa, Theo, Max', 'Max, Theo, Rosa, Ivy', 'Ivy, Theo, Rosa, Max'],
-      answer: 1, hint: 'Ivy and Rosa both have $84. Compare their tenths.',
-      explain: '<ol><li>Compare the tens and ones first: $84, $84, $81, $78.</li><li>Ivy ($84.17) and Rosa ($84.09) tie until the tenths: 1 tenth beats 0 tenths, so <b>Ivy</b> is first.</li><li>Order: <b>Ivy, Rosa, Theo, Max</b>.</li></ol><p>“Max, Theo, Rosa, Ivy” is least to greatest, the wrong direction.</p>' },
+      scene: H.table(['Friend', 'Money raised'], [['Ivy', '$63.25'], ['Theo', '$65.07'], ['Rosa', '$63.52'], ['Max', '$59.84']]),
+      opts: ['Theo, Ivy, Rosa, Max', 'Theo, Rosa, Ivy, Max', 'Max, Ivy, Rosa, Theo', 'Rosa, Theo, Ivy, Max'],
+      answer: 1, hint: 'Ivy and Rosa both have $63. Compare their tenths.',
+      explain: '<ol><li>Compare the tens and ones first: $63, $65, $63, $59. Theo ($65.07) is first and Max ($59.84) is last.</li><li>Ivy ($63.25) and Rosa ($63.52) tie until the tenths: 5 tenths beats 2 tenths, so <b>Rosa</b> comes before Ivy.</li><li>Order: <b>Theo, Rosa, Ivy, Max</b>.</li></ol><p>“Max, Ivy, Rosa, Theo” is least to greatest, the wrong direction.</p>' },
 
     { id: 's10', tag: 'models', type: 'mc',
       q: 'Biscuit must build a model of a decimal LESS than 3.4. A flat is 1 whole, a rod is 0.1, and a small cube is 0.01. Which model is WRONG?',
@@ -228,28 +233,28 @@ const DECIMAL_BAKE_SALE = {
 
     { id: 's11', tag: 'money', type: 'mc',
       q: 'Four friends got coins back as change. Who has the MOST money?',
-      fig: H.purse('Rosie', [10, 10, 10, 10, 5, 1, 1]) + H.purse('Theo', [25, 25, 5]) + H.purse('Juno', [25, 10, 10, 5, 1]) + H.purse('Felix', [10, 10, 10, 5, 5, 5, 1, 1]),
+      fig: H.purse('Rosie', [10, 10, 10, 5, 5, 1, 1, 1, 1]) + H.purse('Theo', [25, 10, 10, 1, 1, 1]) + H.purse('Juno', [10, 10, 10, 10, 5, 5, 1]) + H.purse('Felix', [25, 25, 10]),
       opts: ['Rosie', 'Theo', 'Juno', 'Felix'],
-      answer: 1, hint: 'More coins does not mean more money. Add up each purse in cents.',
-      explain: '<ul><li>Rosie: 10 + 10 + 10 + 10 + 5 + 1 + 1 = 47¢</li><li>Theo: 25 + 25 + 5 = <b>55¢</b> ✔</li><li>Juno: 25 + 10 + 10 + 5 + 1 = 51¢</li><li>Felix: 10 + 10 + 10 + 5 + 5 + 5 + 1 + 1 = 47¢</li></ul><p>Theo has the fewest coins but the most money.</p>' },
+      answer: 3, hint: 'More coins does not mean more money. Add up each purse in cents.',
+      explain: '<ul><li>Rosie: 10 + 10 + 10 + 5 + 5 + 1 + 1 + 1 + 1 = 44¢</li><li>Theo: 25 + 10 + 10 + 1 + 1 + 1 = 48¢</li><li>Juno: 10 + 10 + 10 + 10 + 5 + 5 + 1 = 51¢</li><li>Felix: 25 + 25 + 10 = <b>60¢</b> ✔</li></ul><p>Felix has the fewest coins but the most money.</p>' },
 
     { id: 's12', tag: 'models', type: 'multi',
       q: 'Pick the TWO models that show a decimal greater than or equal to 0.6.',
-      fig: LBL('A', H.gridCol(58, 90)) + LBL('B', H.strips(6, 90)) + LBL('C', H.strips(4, 90)) + LBL('D', H.gridCol(59, 90)) + LBL('E', H.gridCol(71, 90)),
+      fig: LBL('A', H.strips(6, 90)) + LBL('B', H.gridCol(58, 90)) + LBL('C', H.gridCol(71, 90)) + LBL('D', H.strips(4, 90)) + LBL('E', H.gridCol(59, 90)),
       opts: ['Model A', 'Model B', 'Model C', 'Model D', 'Model E'],
-      answers: [1, 4], hint: 'A strip is a tenth. A grid square is a hundredth. Write each as hundredths and compare to 0.60.',
-      explain: '<ul><li>A = 0.58, D = 0.59 → just under 0.60.</li><li>B = 6 tenths = <b>0.6</b> ✔ (equal counts!)</li><li>C = 0.4.</li><li>E = <b>0.71</b> ✔</li></ul>' },
+      answers: [0, 2], hint: 'A strip is a tenth. A grid square is a hundredth. Write each as hundredths and compare to 0.60.',
+      explain: '<ul><li>A = 6 tenths = <b>0.6</b> ✔ (equal counts!)</li><li>B = 0.58, E = 0.59 → just under 0.60.</li><li>C = <b>0.71</b> ✔</li><li>D = 0.4.</li></ul>' },
 
     { id: 's13', tag: 'money', type: 'sort',
-      q: 'Dottie had three $5 bills, three quarters, two dimes, and four pennies. She spent $6.45 on flour.',
-      fig: H.money({ f: 3, q: 3, d: 2, p: 4 }),
+      q: 'Dottie had two $5 bills, two $1 bills, three dimes, two nickels, and three pennies. She spent $7.68 on flour.',
+      fig: H.money({ f: 2, b: 2, d: 3, n: 2, p: 3 }),
       howto: 'Pick one amount in each row.',
       items: [
-        { t: 'Before buying flour, Dottie had…', labels: ['$15.89', '$15.99', '$16.09'], a: 1 },
-        { t: 'After buying flour, she had ___ left.', labels: ['$9.44', '$8.54', '$9.54'], a: 2 }
+        { t: 'Before buying flour, Dottie had…', labels: ['$12.35', '$12.53', '$12.43'], a: 2 },
+        { t: 'After buying flour, she had ___ left.', labels: ['$4.75', '$5.25', '$4.85'], a: 0 }
       ],
-      hint: 'Count the bills first ($15), then the coins: 75¢ + 20¢ + 4¢.',
-      explain: '<ol><li>Bills: 3 × $5 = $15. Coins: 75 + 20 + 4 = 99¢. Total: <b>$15.99</b>.</li><li>Left: $15.99 − $6.45 = <b>$9.54</b>.</li></ol>' },
+      hint: 'Count the bills first ($12), then the coins: 30¢ + 10¢ + 3¢.',
+      explain: '<ol><li>Bills: $5 + $5 + $1 + $1 = $12. Coins: 30 + 10 + 3 = 43¢. Total: <b>$12.43</b>.</li><li>Left: $12.43 − $7.68 = <b>$4.75</b>. Regroup twice: 13 − 8 = 5 hundredths, 13 − 6 = 7 tenths, 11 − 7 = 4 ones.</li></ol><p>$5.25 subtracted the smaller digit from the bigger one in each column instead of regrouping.</p>' },
 
     { id: 's14', tag: 'money', type: 'sort',
       q: 'Biscuit’s lemonade stand earned the money shown.',
@@ -271,9 +276,9 @@ const DECIMAL_BAKE_SALE = {
 
     { id: 's16', tag: 'compare', type: 'order',
       q: 'Put the cookie weights (in pounds) in order from least to greatest.',
-      items: ['2.09', '2.1', '2.19', '2.9'],
-      hint: 'Write them all with two decimal places: 2.1 = 2.10 and 2.9 = 2.90.',
-      explain: '<p>With two places: 2.09, 2.10, 2.19, 2.90.</p><ol><li><b>2.09</b> (0 tenths)</li><li><b>2.1</b> (1 tenth, 0 hundredths)</li><li><b>2.19</b> (1 tenth, 9 hundredths)</li><li><b>2.9</b> (9 tenths)</li></ol>' },
+      items: ['3.07', '3.17', '3.7', '3.71'],
+      hint: 'Write them all with two decimal places: 3.7 = 3.70.',
+      explain: '<p>With two places: 3.07, 3.17, 3.70, 3.71.</p><ol><li><b>3.07</b> (0 tenths)</li><li><b>3.17</b> (1 tenth)</li><li><b>3.7</b> (7 tenths, 0 hundredths)</li><li><b>3.71</b> (7 tenths, 1 hundredth)</li></ol>' },
 
     { id: 's17', tag: 'add', type: 'input',
       q: 'Dottie had 7 pounds of flour. She used 3.48 pounds for muffins. How many pounds are left?',
@@ -285,13 +290,13 @@ const DECIMAL_BAKE_SALE = {
       q: 'Check Biscuit’s register tape. Is each answer right, or does he need to fix it?',
       labels: ['✔ Right', '✘ Fix it'],
       items: [
-        { t: '3.2 + 0.58 = 3.78', a: 0 },
-        { t: '2.5 − 1.8 = 1.7', a: 1 },
-        { t: '6 − 2.35 = 3.65', a: 0 },
-        { t: '4.6 + 1.25 = 5.71', a: 1 }
+        { t: '3.4 − 1.7 = 2.7', a: 1 },
+        { t: '5.3 + 0.64 = 5.94', a: 0 },
+        { t: '8 − 4.65 = 3.35', a: 0 },
+        { t: '2.7 + 1.35 = 1.62', a: 1 }
       ],
       hint: 'Redo each one with the decimal points lined up and zeros filled in.',
-      explain: '<ul><li>3.20 + 0.58 = <b>3.78</b> ✔</li><li>2.5 − 1.8 = <b>0.7</b>, not 1.7. (Regroup 1 one into 10 tenths: 15 − 8 = 7 tenths, and 1 − 1 = 0 ones.)</li><li>6.00 − 2.35 = <b>3.65</b> ✔</li><li>4.60 + 1.25 = <b>5.85</b>, not 5.71. (Biscuit lined up the last digits instead of the points.)</li></ul>' }
+      explain: '<ul><li>3.4 − 1.7 = <b>1.7</b>, not 2.7. (Regroup 1 one into 10 tenths: 14 − 7 = 7 tenths, and 2 − 1 = 1 one.)</li><li>5.30 + 0.64 = <b>5.94</b> ✔</li><li>8.00 − 4.65 = <b>3.35</b> ✔</li><li>2.70 + 1.35 = <b>4.05</b>, not 1.62. (Biscuit lined up the last digits instead of the points.)</li></ul>' }
   ]
 };
 
@@ -405,8 +410,10 @@ function setupLearn({ confetti } = {}){
     $('#luTable').innerHTML = `<table class="coltable" aria-label="Column ${op === '+' ? 'addition' : 'subtraction'}">${head}${regRow}${carryRow}${ns.map(rowFor).join('')}<tr class="bar"><td colspan="${cols + 2}"></td></tr>${ans}</table>`;
     const total = 2 + W.steps.length;
     const answer = (W.res / 100).toFixed(2);
+    const pads = ns.filter(n => !/\.\d\d$/.test(String(n))).map(n => `${n} = ${Number(n).toFixed(2)}`);
     const notes = ['Step 1: Write the numbers so the <b>decimal points line up</b>, one under the other.',
-      'Step 2: Fill the empty places with <b>zeros</b>. A zero at the end doesn’t change the number: ' + ns.filter(n => !/\.\d\d$/.test(String(n))).map(n => `${n} = ${Number(n).toFixed(2)}`).join(', ') + '.'];
+      pads.length ? 'Step 2: Fill the empty places with <b>zeros</b>. A zero at the end doesn’t change the number: ' + pads.join(', ') + '.'
+        : 'Step 2: Every number already has <b>two decimal places</b>, so there are no empty places to fill with zeros.'];
     const note = step < 2 ? notes[step] : step - 2 < W.steps.length ? 'Step ' + (step + 1) + ': ' + W.steps[step - 2].note : `Bring the decimal point straight down. The answer is <b>${answer}</b>.` + (op === '−' ? ` Check: ${answer} + ${Number(ns[1]).toFixed(2)} = ${Number(ns[0]).toFixed(2)} ✔` : '');
     $('#luNote').innerHTML = note;
     $('#luNext').disabled = step >= total;
