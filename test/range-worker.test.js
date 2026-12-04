@@ -10,21 +10,29 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import worker, { parseRange } from '../worker/index.js';
+import { VIDEO_SIZES, videoSizes } from '../scripts/video-sizes.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SIZE = 1000;
 const FILE = Uint8Array.from({ length: SIZE }, (_, i) => i % 251);
 const ETAG = '"e3f987750faeeb95a855a95ee8c371b0"';
-const URL_ = 'https://studydetectiveagency.com/assets/dottie-bake-sale-D6j6yDwC.mp4';
+const PATH = '/assets/dottie-bake-sale-D6j6yDwC.mp4';
+const URL_ = 'https://studydetectiveagency.com' + PATH;
 
-// A fake env.ASSETS: the whole file as a 200, like Static Assets sends it,
-// streamed in chunks of 1, 7, 64, 300... bytes so slices cross boundaries.
-// `pulled` counts the bytes the Worker actually read from it.
-function assets({ status = 200, headers = {} } = {}) {
-  const env = { pulled: 0, cancelled: false, seen: null };
+// A fake env.ASSETS that behaves like the real binding: the whole file as a
+// 200, streamed in chunks of 1, 7, 64, 300... bytes so slices cross
+// boundaries, and, as in production, NO Content-Length header (the runtime
+// knows the length but doesn't expose it). The size comes from the build's
+// /video-sizes.json, which this binding also serves (`manifest`).
+// `pulled` counts the bytes the Worker actually read from the video.
+function assets({ status = 200, headers = {}, manifest = { [PATH]: SIZE } } = {}) {
+  const env = { pulled: 0, cancelled: false };
   env.ASSETS = {
     async fetch(request) {
-      env.seen = request;
+      const where = new URL(request.url ?? String(request)).pathname;
+      if (where === VIDEO_SIZES) {
+        return manifest ? Response.json(manifest) : new Response('Not Found', { status: 404 });
+      }
       if (status !== 200) return new Response('Not Found', { status });
       const sizes = [1, 7, 64, 300, 128, 500];
       let at = 0, k = 0;
@@ -36,8 +44,7 @@ function assets({ status = 200, headers = {} } = {}) {
         },
         cancel() { env.cancelled = true; }
       });
-      return new Response(body, { status: 200, headers: {
-        'Content-Type': 'video/mp4', 'Content-Length': String(SIZE), 'ETag': ETAG, ...headers } });
+      return new Response(body, { status: 200, headers: { 'Content-Type': 'video/mp4', 'ETag': ETAG, ...headers } });
     }
   };
   return env;
@@ -123,6 +130,39 @@ test('HEAD with a Range gets the 206 headers and no body', async () => {
   assert.equal(res.status, 206);
   assert.equal(res.headers.get('Content-Range'), `bytes 0-1/${SIZE}`);
   assert.equal(res.body, null);
+});
+
+// The bug the first preview deploy found: with no Content-Length on the
+// ASSETS response, the size read as 0 and every range quietly got a 200.
+test('with no Content-Length from ASSETS, the size comes from video-sizes.json', async () => {
+  const res = await worker.fetch(get({ Range: 'bytes=0-1' }), assets());
+  assert.equal(res.status, 206);
+  assert.equal(res.headers.get('Content-Range'), `bytes 0-1/${SIZE}`);
+});
+
+test('a Content-Length on the ASSETS response (local dev tools) works without the manifest', async () => {
+  const res = await worker.fetch(get({ Range: 'bytes=3-4' }), assets({ headers: { 'Content-Length': String(SIZE) }, manifest: null }));
+  assert.equal(res.status, 206);
+  assert.deepEqual(await bytes(res), FILE.slice(3, 5));
+});
+
+test('a size it cannot learn means the whole file as a 200, not a wrong range', async () => {
+  for (const manifest of [null, {}, { '/assets/some-other-video.mp4': SIZE }]) {
+    const res = await worker.fetch(get({ Range: 'bytes=0-1' }), assets({ manifest }));
+    assert.equal(res.status, 200, JSON.stringify(manifest));
+    assert.equal(res.headers.get('Accept-Ranges'), null, 'no Accept-Ranges when ranges cannot be honoured');
+    assert.deepEqual(await bytes(res), FILE);
+  }
+});
+
+test('videoSizes lists every .mp4 in the bundle by the path it is served at', () => {
+  const bundle = {
+    a: { type: 'asset', fileName: 'assets/dottie-bake-sale-D6j6yDwC.mp4', source: new Uint8Array(1234) },
+    b: { type: 'asset', fileName: 'assets/dottie-bake-sale-poster-Bqbxyy-9.jpg', source: new Uint8Array(99) },
+    c: { type: 'chunk', fileName: 'assets/bonus-quiz-fGt_zhkL.js', code: '' }
+  };
+  assert.deepEqual(videoSizes(bundle), { '/assets/dottie-bake-sale-D6j6yDwC.mp4': 1234 });
+  assert.match(fs.readFileSync(path.join(ROOT, 'vite.config.mjs'), 'utf8'), /plugins:[^\n]*videoSizesPlugin\(\)/);
 });
 
 test('a missing asset passes through untouched', async () => {

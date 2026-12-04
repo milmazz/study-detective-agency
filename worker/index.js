@@ -17,7 +17,12 @@
   all video players ask for. Anything else (a list of ranges, a malformed
   header, an If-Range for a different file) gets the whole file as a 200,
   which HTTP allows. test/range-worker.test.js covers each case.
+
+  A 206 states the file's total size, and the ASSETS response has no
+  Content-Length header in the Workers runtime, so the sizes come from
+  /video-sizes.json, which the build writes (scripts/video-sizes.mjs).
 */
+import { VIDEO_SIZES } from '../scripts/video-sizes.mjs';
 
 // _headers rules are not applied to a Response the Worker builds, so the
 // /assets/* policy from public/_headers is repeated here. Video filenames
@@ -29,25 +34,39 @@ const ASSET_HEADERS = {
 
 export default {
   async fetch(request, env) {
-    // TEMP DIAGNOSTIC (remove before merge): what does the Worker receive?
-    const raw = await env.ASSETS.fetch(request);
-    const seen = { len: raw.headers.get('Content-Length') ?? '(none)', names: [...raw.headers.keys()].join(',') };
-    const res = withByteRanges(request, raw);
-    const h = new Headers(res.headers);
-    h.set('X-Debug-Range', request.headers.get('Range') ?? '(none)');
-    h.set('X-Debug-Assets-Content-Length', seen.len);
-    h.set('X-Debug-Assets-Header-Names', seen.names);
-    return new Response(res.body, { status: res.status, headers: h });
+    const res = await env.ASSETS.fetch(request);
+    if (res.status !== 200) return res;
+    return withByteRanges(request, res, await sizeOf(env, res, new URL(request.url).pathname));
   }
 };
 
-/* The asset response, answered as the Range header asks: 206, 416, or 200. */
-export function withByteRanges(request, res) {
-  if (res.status !== 200) return res;
-  const size = Number(res.headers.get('Content-Length'));
+// video-sizes.json, read once per isolate. Keyed by the binding so a fresh
+// one (a new deploy, or each test) reads its own copy.
+const manifests = new WeakMap();
+
+/* The file's size in bytes, or NaN when it can't be known. */
+async function sizeOf(env, res, pathname) {
+  const declared = res.headers.get('Content-Length');   // local dev tools send it
+  if (declared !== null && declared !== '') return Number(declared);
+  let sizes = manifests.get(env.ASSETS);
+  if (!sizes) {
+    // Any origin will do: the binding only looks at the path.
+    const r = await env.ASSETS.fetch(new URL(VIDEO_SIZES, 'https://assets.local'));
+    if (!r.ok) return NaN;                               // not cached: try again next time
+    sizes = await r.json();
+    manifests.set(env.ASSETS, sizes);
+  }
+  return Object.hasOwn(sizes, pathname) ? sizes[pathname] : NaN;
+}
+
+/*
+  The asset response, answered as the Range header asks: 206, 416, or 200.
+  `size` is the file's length in bytes; without it, the whole file goes out.
+*/
+export function withByteRanges(request, res, size) {
   const headers = new Headers(res.headers);
   for (const [k, v] of Object.entries(ASSET_HEADERS)) headers.set(k, v);
-  if (!Number.isSafeInteger(size)) return new Response(res.body, { status: 200, headers });
+  if (!Number.isSafeInteger(size) || size < 0) return new Response(res.body, { status: 200, headers });
   headers.set('Accept-Ranges', 'bytes');
 
   const header = request.headers.get('Range');

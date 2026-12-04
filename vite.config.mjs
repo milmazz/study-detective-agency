@@ -18,11 +18,16 @@
   3. The RSS feed. rssFeed() writes dist/feed.xml from the homepage catalog
      (GAMES_DATA in index.html; see scripts/rss-feed.mjs) and serves the same
      feed at /feed.xml in dev.
+
+  4. The video sizes. videoSizesPlugin() writes dist/video-sizes.json, the
+     byte size of each lesson video, which worker/index.js needs to answer
+     Range requests (see scripts/video-sizes.mjs for why).
 */
 import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from 'vite';
 import { buildFeed } from './scripts/rss-feed.mjs';
+import { videoSizesPlugin } from './scripts/video-sizes.mjs';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 
@@ -108,7 +113,9 @@ export default defineConfig({
   // Never fall back to index.html on a miss -- this is a set of separate
   // pages, and a 404 should look like one in dev too.
   appType: 'mpa',
-  plugins: [cleanUrls(), rssFeed()],
+  // videoSizesPlugin writes dist/video-sizes.json, which worker/index.js
+  // needs to answer Range requests for the lesson videos.
+  plugins: [cleanUrls(), rssFeed(), videoSizesPlugin()],
   build: {
     rollupOptions: { input: pageInputs() },
   },
