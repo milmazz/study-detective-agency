@@ -1,0 +1,521 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'Baloo 2';font-weight:400 800;src:url(../../../../assets/fonts/baloo2-latin1.woff2) format('woff2');}
+html,body{margin:0;background:#EEF2FF;overflow:hidden}
+svg{display:block}
+text{font-family:'Baloo 2','Noto Color Emoji',sans-serif}
+</style>
+<script src="build/timeline.js"></script>
+<script src="../../lib/lib.js"></script>
+</head><body>
+<svg id="v" width="1280" height="720" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+/* ---------- palette (matches assets/css/sky-watch.css, light theme) ---------- */
+const C = { ink:'#1E2A4F', muted:'#56638F', accent:'#3F55D9', soft:'#E2E8FF', pop:'#FFC531', popSoft:'#FFF3C9',
+  good:'#1C9A73', goodSoft:'#D8F4E9', oops:'#E0603F', oopsSoft:'#FFE5DC', line:'#D2DBF5',
+  space:'#101A3F', orbit:'#5D6FB8', sky:'#C9D4FF', sun:'#FFD45C', sunEdge:'#E8A200', ocean:'#3C8DDE', land:'#57C27A', night:'#06102E',
+  moonLit:'#FFF4C8', moonDark:'#3B3D5C', moonLine:'#23243B', pink:'#FF5C7A',
+  owl:'#9A7BE0', owlWing:'#7A5BC4', owlBelly:'#E9DEFF', beak:'#FFB02E', gus:'#B9824B', gusBelly:'#EBCB9F', blush:'#FFB3C7',
+  spring:'#E5F6E0', summer:'#FFF0C2', fall:'#FFE2CF', winter:'#E0EEFF', warm:'#F08A4B', day:'#F2B31B',
+  ground:'#DCE3FA', dirt:'#7A5A3C', hole:'#3A2A1C' };
+const CYC = 29.5, D2R = Math.PI / 180;
+/* when a quiz question's last word is said: some recordings end in seconds of quiet, so not E(id) */
+const said = id => { const w = L[id].words[L[id].words.length - 1]; return Math.min(w.e, w.s + .7); };
+const GROUND = 560;
+
+/* ---------- characters ---------- */
+/* Nova the owl. Origin = top-left of her 120x110 box, like Mochi. */
+function nova(t, x, y, s, o = {}){
+  const m = mouthAt('nova', t);
+  const blink = (t % 3.7) < .13;
+  const bob = Math.sin(t * 2.1) * 3 - m * 3;
+  const look = o.look || 0;
+  const eyes = o.happy
+    ? `<path d="M35 52q8-9 16 0M69 52q8-9 16 0" stroke="${C.ink}" stroke-width="4" fill="none" stroke-linecap="round"/>`
+    : blink ? `<path d="M35 51h16M69 51h16" stroke="${C.ink}" stroke-width="4" stroke-linecap="round"/>`
+    : `<circle cx="${44 + look}" cy="51" r="8" fill="${C.ink}"/><circle cx="${78 + look}" cy="51" r="8" fill="${C.ink}"/><circle cx="${46.5 + look}" cy="48.5" r="2.6" fill="#fff"/><circle cx="${80.5 + look}" cy="48.5" r="2.6" fill="#fff"/>`;
+  const wing = o.wave ? `rotate(${-o.wave * 55} 100 66)` : '';
+  return `<g transform="translate(${x} ${y + bob}) scale(${s})">
+  <ellipse cx="60" cy="106" rx="34" ry="5" fill="${C.ink}" opacity=".12"/>
+  <path d="M27 40L22 7L49 25Z" fill="${C.owl}" stroke="${C.ink}" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M93 40L98 7L71 25Z" fill="${C.owl}" stroke="${C.ink}" stroke-width="3.5" stroke-linejoin="round"/>
+  <ellipse cx="60" cy="62" rx="44" ry="42" fill="${C.owl}" stroke="${C.ink}" stroke-width="3.5"/>
+  <path d="M18 60q-9 24 11 36q-3-19 3-31z" fill="${C.owlWing}" stroke="${C.ink}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M102 60q9 24-11 36q3-19-3-31z" fill="${C.owlWing}" stroke="${C.ink}" stroke-width="3" stroke-linejoin="round" transform="${wing}"/>
+  <ellipse cx="60" cy="82" rx="24" ry="19" fill="${C.owlBelly}"/>
+  <path d="M49 77q4 4 8 0M63 77q4 4 8 0M56 88q4 4 8 0" stroke="${C.owlWing}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <circle cx="43" cy="50" r="17" fill="#fff" stroke="${C.ink}" stroke-width="3"/><circle cx="77" cy="50" r="17" fill="#fff" stroke="${C.ink}" stroke-width="3"/>
+  ${eyes}
+  <ellipse cx="31" cy="66" rx="6" ry="3.5" fill="${C.blush}"/><ellipse cx="89" cy="66" rx="6" ry="3.5" fill="${C.blush}"/>
+  <path d="M55 ${66 - m}h10l-5 ${4 + m * 9}z" fill="#C46A00" stroke="${C.ink}" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M53.5 59h13l-6.5 ${9 - m * 2}z" fill="${C.beak}" stroke="${C.ink}" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M64 21a8 8 0 1 1-7.5-10a6.2 6.2 0 1 0 7.5 10z" fill="${C.pop}" stroke="${C.ink}" stroke-width="2"/>
+  <g fill="${C.beak}" stroke="${C.ink}" stroke-width="2"><ellipse cx="47" cy="103" rx="7" ry="3.5"/><ellipse cx="73" cy="103" rx="7" ry="3.5"/></g>
+  </g>`;
+}
+
+/* Gus the groundhog, coming out of his burrow. Origin = burrow centre on the ground.
+   o.out: 0 (hidden) .. 1 (all the way out). o.mood: 'oops' | 'happy' | 'sleepy'. */
+function gus(t, x, s, o = {}){
+  const out = o.out ?? 1;
+  const m = mouthAt('gus', t);
+  const blink = ((t + 1.3) % 3.1) < .12;
+  const hop = out >= 1 ? Math.abs(Math.sin(t * 5)) * 2 + m * 3 : 0;
+  const lift = (1 - out) * 118;
+  const mood = o.mood;
+  const eyes = mood === 'happy' ? `<path d="M40 47q6-7 12 0M68 47q6-7 12 0" stroke="${C.ink}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`
+    : mood === 'sleepy' || blink ? `<path d="M40 47h12M68 47h12" stroke="${C.ink}" stroke-width="3.5" stroke-linecap="round"/>`
+    : `<circle cx="46" cy="46" r="5.5" fill="${C.ink}"/><circle cx="74" cy="46" r="5.5" fill="${C.ink}"/><circle cx="47.5" cy="44.5" r="1.8" fill="#fff"/><circle cx="75.5" cy="44.5" r="1.8" fill="#fff"/>`;
+  const brows = mood === 'oops' ? `<path d="M38 38l14-5M82 38l-14-5" stroke="${C.ink}" stroke-width="3" stroke-linecap="round"/><path d="M98 30q5 8 0 12q-5-4 0-12z" fill="#8FD3FF" stroke="${C.ink}" stroke-width="1.5"/>` : '';
+  const mouth = m > .12 ? `<ellipse cx="60" cy="${74 + m * 3}" rx="${7 + m * 2}" ry="${3 + m * 6}" fill="#7A2D3A" stroke="${C.ink}" stroke-width="2"/>` : '';
+  const g = `<g transform="translate(${x} ${GROUND + lift - hop}) scale(${s}) translate(-60 -104)">
+    <ellipse cx="60" cy="80" rx="40" ry="26" fill="${C.gus}" stroke="${C.ink}" stroke-width="3.5"/>
+    <ellipse cx="60" cy="86" rx="22" ry="16" fill="${C.gusBelly}"/>
+    <circle cx="30" cy="27" r="9" fill="${C.gus}" stroke="${C.ink}" stroke-width="3"/><circle cx="90" cy="27" r="9" fill="${C.gus}" stroke="${C.ink}" stroke-width="3"/>
+    <circle cx="30" cy="27" r="4" fill="${C.gusBelly}"/><circle cx="90" cy="27" r="4" fill="${C.gusBelly}"/>
+    <ellipse cx="60" cy="50" rx="36" ry="31" fill="${C.gus}" stroke="${C.ink}" stroke-width="3.5"/>
+    <ellipse cx="60" cy="63" rx="19" ry="13" fill="${C.gusBelly}" stroke="${C.ink}" stroke-width="2.5"/>
+    ${eyes}${brows}
+    <ellipse cx="38" cy="60" rx="5" ry="3" fill="${C.blush}"/><ellipse cx="82" cy="60" rx="5" ry="3" fill="${C.blush}"/>
+    ${mouth}
+    <ellipse cx="60" cy="56" rx="7" ry="5" fill="${C.ink}"/>
+    <rect x="54" y="${68 + m * 2}" width="6" height="9" rx="1.5" fill="#fff" stroke="${C.ink}" stroke-width="2"/><rect x="60" y="${68 + m * 2}" width="6" height="9" rx="1.5" fill="#fff" stroke="${C.ink}" stroke-width="2"/>
+    <g fill="${C.gus}" stroke="${C.ink}" stroke-width="2.5"><ellipse cx="34" cy="86" rx="9" ry="7"/><ellipse cx="86" cy="86" rx="9" ry="7"/></g>
+    ${o.holding || ''}</g>`;
+  // the burrow: hole behind him, ground in front of whatever is still underground, a dirt lip
+  return `<ellipse cx="${x}" cy="${GROUND}" rx="${70 * s}" ry="${15 * s}" fill="${C.hole}"/>${g}
+    <rect x="${x - 90 * s}" y="${GROUND + 2}" width="${180 * s}" height="${150 * s}" fill="${C.ground}"/>
+    <path d="M${x - 78 * s} ${GROUND + 2}q${78 * s} ${26 * s} ${156 * s} 0" fill="${C.dirt}" stroke="${C.ink}" stroke-width="3"/>`;
+}
+
+/* ---------- this video's drawing helpers (shared ones are in lib/lib.js) ---------- */
+function space(x, y, w, h, t, op = 1){
+  if (op <= 0) return '';
+  let s = `<g opacity="${op}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="26" fill="${C.space}" stroke="${C.ink}" stroke-width="4"/>`;
+  for (let i = 0; i < 22; i++){ const sx = x + 20 + ((i * 197) % (w - 40)), sy = y + 16 + ((i * 113) % (h - 32)); const tw = .45 + .55 * Math.abs(Math.sin(t * 1.3 + i * 1.7));
+    s += `<circle cx="${sx}" cy="${sy}" r="${i % 4 ? 1.6 : 2.6}" fill="#fff" opacity="${tw}"/>`; }
+  return s + '</g>';
+}
+function sunG(cx, cy, r, t){
+  let rays = '';
+  for (let i = 0; i < 12; i++){ const a = (i / 12) * 360 + t * 12; rays += `<line x1="${cx + Math.cos(a * D2R) * (r + 10)}" y1="${cy + Math.sin(a * D2R) * (r + 10)}" x2="${cx + Math.cos(a * D2R) * (r + 26)}" y2="${cy + Math.sin(a * D2R) * (r + 26)}" stroke="${C.sun}" stroke-width="6" stroke-linecap="round"/>`; }
+  return `<circle cx="${cx}" cy="${cy}" r="${r * 1.5}" fill="${C.sun}" opacity=".16"/>${rays}<circle cx="${cx}" cy="${cy}" r="${r}" fill="${C.sun}" stroke="${C.sunEdge}" stroke-width="4"/>
+    <circle cx="${cx - r * .3}" cy="${cy - r * .12}" r="${r * .07}" fill="${C.ink}"/><circle cx="${cx + r * .3}" cy="${cy - r * .12}" r="${r * .07}" fill="${C.ink}"/><path d="M${cx - r * .25} ${cy + r * .2}q${r * .25} ${r * .2} ${r * .5} 0" stroke="${C.ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+}
+/* Earth: sun = direction to the Sun in degrees (screen, 0 = right); lean = axis tilt in degrees (+ = top to the right). */
+function earthG(cx, cy, r, sun, lean, o = {}){
+  const away = sun + 180, ax = Math.sin(lean * D2R), ay = -Math.cos(lean * D2R), L = r + 16;
+  return `<g transform="translate(${cx} ${cy})">
+    <circle r="${r}" fill="${C.ocean}" stroke="${C.ink}" stroke-width="3"/>
+    <path d="M${-r * .55} ${-r * .5}q${r * .45} ${-r * .3} ${r * .75} ${r * .1}q${-r * .1} ${r * .5} ${-r * .55} ${r * .6}z" fill="${C.land}"/>
+    <path d="M${r * .1} ${r * .3}q${r * .35} ${-r * .1} ${r * .5} ${r * .3}q${-r * .2} ${r * .3} ${-r * .45} ${r * .15}z" fill="${C.land}"/>
+    <path d="M0 ${-r}A${r} ${r} 0 0 1 0 ${r}Z" fill="${C.night}" opacity=".6" transform="rotate(${away})"/>
+    ${o.axis === false ? '' : `<line x1="${-ax * L}" y1="${-ay * L}" x2="${ax * L}" y2="${ay * L}" stroke="#fff" stroke-width="4" stroke-dasharray="7 5" stroke-linecap="round"/>
+    <text x="${ax * L + 8}" y="${ay * L - 2}" font-size="${Math.max(16, r * .45)}" font-weight="800" fill="#fff">N</text>`}
+    ${o.star ? `<g transform="translate(${ax * r * .5} ${ay * r * .5}) scale(${r / 40})"><path d="M0 -9l2.6 5.4 6 .8-4.4 4.1 1.1 5.9L0 14.3l-5.3 2.9 1.1-5.9-4.4-4.1 6-.8z" transform="translate(0 -3)" fill="${C.pink}" stroke="#fff" stroke-width="1.5"/></g>` : ''}
+  </g>`;
+}
+/* The lit part of the Moon as seen from Earth (same maths as assets/js/sky-math.js). */
+function moonPath(cx, cy, r, day){
+  const p = ((day % CYC) + CYC) % CYC / CYC, k = (1 - Math.cos(2 * Math.PI * p)) / 2;
+  if (k < 1e-6) return '';
+  const waxing = p < .5, rx = r * Math.abs(Math.cos(2 * Math.PI * p)), gib = k > .5;
+  const edge = waxing ? 1 : 0, term = waxing ? (gib ? 1 : 0) : (gib ? 0 : 1);
+  return `M${cx} ${cy - r}A${r} ${r} 0 0 ${edge} ${cx} ${cy + r}A${rx.toFixed(2)} ${r} 0 0 ${term} ${cx} ${cy - r}Z`;
+}
+function moonFace(cx, cy, r, day, sc = 1){
+  if (sc <= 0) return '';
+  const cr = [[-.3, -.32, .16], [.28, .18, .2], [-.22, .4, .11], [.34, -.38, .09]].map(([a, b, c]) => `<circle cx="${a * r}" cy="${b * r}" r="${c * r}" fill="#000" opacity=".09"/>`).join('');
+  return `<g transform="translate(${cx} ${cy}) scale(${sc})"><circle r="${r}" fill="${C.moonDark}"/><path d="${moonPath(0, 0, r, day)}" fill="${C.moonLit}"/>${cr}<circle r="${r}" fill="none" stroke="${C.moonLine}" stroke-width="${Math.max(2, r * .05)}"/></g>`;
+}
+/* The Moon from above: its sunny half faces the Sun (to the right); a pink dot marks the side that faces Earth. */
+function moonTop(cx, cy, r, toEarth){
+  return `<g transform="translate(${cx} ${cy})"><circle r="${r}" fill="${C.moonDark}" stroke="${C.sky}" stroke-width="1.5"/><path d="M0 ${-r}A${r} ${r} 0 0 1 0 ${r}Z" fill="${C.moonLit}"/><circle r="${r}" fill="none" stroke="${C.moonLine}" stroke-width="2.5"/>
+    <circle cx="${Math.cos(toEarth) * r * .62}" cy="${-Math.sin(toEarth) * r * .62}" r="${r * .22}" fill="${C.pink}"/></g>`;
+}
+function beams(x1, x2, ys, t, op = .7){
+  return ys.map((y, i) => `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${C.sun}" stroke-width="5" stroke-linecap="round" stroke-dasharray="18 14" stroke-dashoffset="${t * 60 + i * 9}" opacity="${op}"/>`).join('');
+}
+function cross(cx, cy, w, h, sc){
+  return sc > 0 ? `<g transform="translate(${cx} ${cy}) scale(${sc})" stroke="${C.oops}" stroke-width="12" stroke-linecap="round"><line x1="${-w / 2}" y1="${-h / 2}" x2="${w / 2}" y2="${h / 2}"/><line x1="${w / 2}" y1="${-h / 2}" x2="${-w / 2}" y2="${h / 2}"/></g>` : '';
+}
+function thermo(cx, cy, p, sc = 1){
+  const col = `hsl(${Math.round(215 - 205 * p)} 85% 55%)`, h = 56 * p;
+  return `<g transform="translate(${cx} ${cy}) scale(${sc})"><rect x="-8" y="-40" width="16" height="66" rx="8" fill="#fff" stroke="${C.ink}" stroke-width="3"/>
+    <rect x="-4" y="${22 - h}" width="8" height="${h + 6}" rx="4" fill="${col}"/><circle cy="32" r="12" fill="${col}" stroke="${C.ink}" stroke-width="3"/></g>`;
+}
+function dayBar(cx, cy, w, frac){
+  const dw = w * frac;
+  return `<rect x="${cx - w / 2}" y="${cy - 10}" width="${w}" height="20" rx="10" fill="#1C2A5E"/><rect x="${cx - dw / 2}" y="${cy - 10}" width="${dw}" height="20" fill="${C.sun}"/><rect x="${cx - w / 2}" y="${cy - 10}" width="${w}" height="20" rx="10" fill="none" stroke="${C.ink}" stroke-width="2.5"/>`;
+}
+/* Keyframed value: kf = [[time, value], ...]; eases from one to the next over d seconds before each time. */
+function keyed(t, kf, d = .7){
+  let v = kf[0][1];
+  for (let i = 1; i < kf.length; i++){ const [at, val] = kf[i]; const p = ease(prog(t, at - d, at)); if (p > 0) v = lerp(v, val, p); }
+  return v;
+}
+
+/* ---------- background + chrome ---------- */
+const VIDEO = { titles: {1: 'Good evening, sky watchers!', 2: 'Big idea 1 · Why seasons happen', 3: 'Big idea 2 · Season patterns', 4: 'Big idea 3 · Predicting', 5: 'Big idea 4 · The Moon’s light', 6: 'Big idea 5 · The phases', 7: 'Big idea 6 · Moon patterns', 8: 'Pop quiz!', 9: 'Goodnight!'}, icon: '🦉', label: 'Nova’s Sky Watch' };
+const SPEAKERS = { nova: { name: 'Nova', color: '#6A4BC4' }, gus: { name: 'Gus', color: '#8A5A2B' } };
+function background(){
+  return `<defs><pattern id="dots" width="44" height="44" patternUnits="userSpaceOnUse"><circle cx="13" cy="13" r="2" fill="#D3DCFA"/><circle cx="35" cy="33" r="1.3" fill="#D3DCFA"/></pattern>
+    <marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${C.ink}"/></marker></defs>
+  <rect width="1280" height="720" fill="#EEF2FF"/><rect width="1280" height="720" fill="url(#dots)"/>
+  <rect x="0" y="${GROUND}" width="1280" height="${720 - GROUND}" fill="${C.ground}"/><line x1="0" y1="${GROUND}" x2="1280" y2="${GROUND}" stroke="${C.line}" stroke-width="4"/>`;
+}
+
+/* ---------- scenes ---------- */
+const scenes = {};
+
+scenes[1] = t => {
+  let s = space(330, 86, 910, 450, t);
+  s += moonFace(1150, 170, 46, 4.5, 1);
+  s += txt(785, 250, 'Nova’s Sky Watch', 84 * pop(t, S('n1') + .3), {w: 800, fill: C.pop});
+  s += banner(785, 350, 'Patterns in nature!', 36, pop(t, W('n2', 'patterns')));
+  s += pill(650, 450, '🌍 The seasons', 30, C.summer, C.ink, pop(t, W('n2', 'seasons')));
+  s += pill(920, 450, '🌙 The Moon', 30, C.soft, C.accent, pop(t, W('n2', 'moon')));
+  // telescope next to Nova
+  s += `<g transform="translate(300 470) rotate(-28)"><rect x="-10" y="-14" width="110" height="28" rx="10" fill="${C.accent}" stroke="${C.ink}" stroke-width="4"/><rect x="92" y="-18" width="22" height="36" rx="6" fill="${C.pop}" stroke="${C.ink}" stroke-width="4"/></g>
+    <path d="M300 478l-26 80M300 478l26 80" stroke="${C.ink}" stroke-width="6" stroke-linecap="round"/>`;
+  const out = ease(prog(t, S('g1') - .7, S('g1') - .1));
+  if (t > S('g1') - .9) s += gus(t, 1130, 1.25, {out, mood: t < E('g1') ? 'happy' : undefined});
+  s += nova(t, 40, 380, 2.0 * pop(t, 1.0, .5), {wave: Math.sin(Math.PI * prog(t, S('n1') + .2, S('n1') + 1.4))});
+  return s;
+};
+
+scenes[2] = t => {
+  let s = '';
+  s += txt(785, 140, 'Why do we have seasons?', 56 * pop(t, S('n3')) * until(t, S('g2') + .4), {w: 800, fill: C.accent});
+  // A: Gus's idea — distance
+  const aOp = fade(t, S('g2') - .1, S('n5') - .1, .4);
+  if (aOp > 0){
+    s += space(340, 120, 900, 400, t, aOp);
+    const closeT = W('g2', 'close'), farT = W('g2', 'far');
+    const ex = lerp(lerp(1150, 930, ease(prog(t, closeT - .6, closeT))), 1190, ease(prog(t, farT - .6, farT)));
+    s += `<g opacity="${aOp}">${sunG(700, 320, 70, t)}<ellipse cx="900" cy="320" rx="310" ry="90" fill="none" stroke="${C.orbit}" stroke-width="3" stroke-dasharray="8 8"/>
+      ${earthG(ex, 320, 36, 180, 0, {axis: false})}
+      ${pill(930, 230, 'summer?', 26, C.summer, C.ink, pop(t, closeT) * until(t, farT))}${pill(1170, 230, 'winter?', 26, C.winter, C.ink, pop(t, farT))}
+      ${cross(790, 320, 760, 300, pop(t, S('n4')))}</g>`;
+  }
+  s += banner(785, 470, 'It’s the TILT!', 44, pop(t, W('n4', 'tilt')) * until(t, S('n5') - .2));
+  // B: the real orbit (n5 .. n7)
+  const bOp = fade(t, S('n5') - .1, SC('3'), .4);
+  if (bOp > 0){
+    const cx = 790, cy = 300, R = 330, r = 120;
+    s += space(340, 86, 900, 450, t, bOp);
+    const th = keyed(t, [[S('n5'), 180], [W('n5', 'orbits') + .3, 180], [E('n5') + .4, 540], [W('n6', 'half', 1) + .3, 540], [W('n6', 'away'), 720]], .9) * D2R;
+    const ex = cx + R * Math.cos(th), ey = cy - r * Math.sin(th);
+    const er = 42 - 8 * Math.sin(th);
+    const sunDir = Math.atan2(cy - ey, cx - ex) / D2R;
+    const earth = earthG(ex, ey, er, sunDir, 23.5, {star: true});
+    s += `<g opacity="${bOp}"><ellipse cx="${cx}" cy="${cy}" rx="${R}" ry="${r}" fill="none" stroke="${C.orbit}" stroke-width="3" stroke-dasharray="8 8"/>
+      ${Math.sin(th) > .05 ? earth + sunG(cx, cy, 58, t) : sunG(cx, cy, 58, t) + earth}`;
+    s += pill(ex + 10, ey - er - 50, 'axis', 24, '#fff', C.ink, pop(t, W('n5', 'axis')) * until(t, W('n5', 'orbits')));
+    s += pill(785, 118, 'Earth is tilted on its axis', 28, C.popSoft, C.ink, pop(t, W('n5', 'tilted')) * until(t, S('n6')));
+    s += pill(785, 500, 'The tilt always points the same way', 26, C.soft, C.accent, pop(t, W('n5', 'same')) * until(t, S('n6')));
+    s += card(560, 150, 380, 108, pop(t, W('n6', 'toward') + .2) * until(t, W('n6', 'half', 1)),
+      txt(0, -14, 'Leaning TOWARD the Sun', 26, {w: 800}) + txt(0, 26, 'more sunlight = SUMMER ☀️', 24, {w: 700, fill: C.warm}), {bg: C.summer});
+    s += card(1010, 150, 380, 108, pop(t, W('n6', 'away') + .2) * until(t, S('n7') + .2),
+      txt(0, -14, 'Leaning AWAY from the Sun', 26, {w: 800}) + txt(0, 26, 'less sunlight = WINTER ❄️', 24, {w: 700, fill: C.accent}), {bg: C.winter});
+    s += `</g>`;
+  }
+  s += banner(785, 150, 'Different parts get different amounts of sunlight', 28, pop(t, S('n7') + .2));
+  // Gus
+  const gIn = S('g2') - .6, gOut = E('g3') + .8;
+  if (t > gIn && t < gOut + .6) s += gus(t, 1150, 1.0, {out: ease(prog(t, gIn, gIn + .5)) * (1 - ease(prog(t, gOut, gOut + .5))), mood: t > S('n4') && t < S('g3') ? 'oops' : t > S('g3') ? 'happy' : undefined});
+  s += bubble(1000, 470, 'Closer = summer?', 26, pop(t, S('g2')) * until(t, S('n4') + 1.2), prog(t, S('n4'), S('n4') + .3));
+  s += nova(t, 40, 380, 2.0, {happy: t > S('n7') && t < E('n7'), wave: Math.sin(Math.PI * prog(t, W('n4', 'tilt') - .2, W('n4', 'tilt') + .9))});
+  return s;
+};
+
+scenes[3] = t => {
+  let s = '';
+  s += pill(785, 120, 'Every season has a pattern', 30, C.soft, C.accent, pop(t, S('n8') + .2) * until(t, S('g4') - .2));
+  const cards = [
+    ['n9', '🌷', 'Spring', C.spring, .5, ['warmer ↑', 'longer days ↑']],
+    ['n10', '☀️', 'Summer', C.summer, .95, ['hottest', 'longest days', 'Sun highest']],
+    ['n11', '🍂', 'Fall', C.fall, .5, ['cooler ↓', 'shorter days ↓']],
+    ['n12', '❄️', 'Winter', C.winter, .1, ['coldest', 'shortest days', 'Sun lowest']],
+  ];
+  const cOut = S('g4') - .2;
+  cards.forEach(([id, em, name, bg, heat, rows], i) => {
+    const sc = pop(t, S(id)) * until(t, cOut);
+    if (sc <= 0) return;
+    const cx = 445 + i * 230, on = t >= S(id) && t < E(id) + .3;
+    const inner = txt(0, -112, em, 52) + txt(0, -62, name, 36, {w: 800}) + thermo(-58, -12, heat, .62) + dayBar(22, -14, 104, [.5, .58, .5, .43][i])
+      + rows.map((r, j) => txt(0, 58 + j * 36, r, 24, {w: 700})).join('');
+    s += `<g transform="translate(0 ${on ? -10 : 0})">` + card(cx, 330, 210, 330, sc, inner, {bg, stroke: on ? C.accent : C.ink}) + `</g>`;
+  });
+  // shadow demo (g4 .. n13)
+  const pOp = fade(t, W('n13', 'shadows') - .2, SC('4'), .4);
+  if (pOp > 0){
+    const panel = (x, label, deg, bg, at) => {
+      const ox = x + 250, oy = 470, R = 210, a = deg * D2R, sx = ox - R * Math.cos(a), sy = oy - R * Math.sin(a), sh = Math.min(330, 70 / Math.tan(a));
+      const sc = pop(t, at);
+      return sc > 0 ? `<g opacity="${pOp}" transform="translate(${x + 215} 300) scale(${sc}) translate(${-x - 215} -300)"><rect x="${x}" y="110" width="430" height="410" rx="24" fill="${bg}" stroke="${C.ink}" stroke-width="4"/>
+        ${txt(x + 215, 160, label, 32, {w: 800})}
+        <path d="M${ox - R} ${oy}A${R} ${R} 0 0 1 ${ox} ${oy - R}" fill="none" stroke="${C.muted}" stroke-width="2.5" stroke-dasharray="6 6" opacity=".5"/>
+        <path d="M${ox + 40} ${oy}L${ox + 40 + sh} ${oy}L${ox + 40} ${oy - 70}z" fill="${C.ink}" opacity=".22"/>
+        <rect x="${ox - 40}" y="${oy - 52}" width="80" height="52" fill="#fff" stroke="${C.ink}" stroke-width="3.5"/><path d="M${ox - 50} ${oy - 48}L${ox} ${oy - 86}L${ox + 50} ${oy - 48}z" fill="${C.oops}" stroke="${C.ink}" stroke-width="3.5" stroke-linejoin="round"/>
+        <line x1="${x + 20}" y1="${oy}" x2="${x + 410}" y2="${oy}" stroke="${C.ink}" stroke-width="4" stroke-linecap="round"/>
+        ${sunG(sx, sy, 26, t)}</g>` : '';
+    };
+    s += panel(340, 'SUMMER', 83, C.summer, W('n13', 'shadows'));
+    s += panel(810, 'WINTER', 37, C.winter, W('n13', 'shadows') + .3);
+    s += pill(555, 545, 'High Sun → short shadow', 24, '#fff', C.ink, pop(t, W('n13', 'high')) * pOp);
+    s += pill(1025, 545, 'Low Sun → long shadow', 24, '#fff', C.ink, pop(t, W('n13', 'low', 1)) * pOp);
+  }
+  const gIn = S('g4') - .6, gOut = W('n13', 'shadows') - .5;
+  if (t > gIn && t < gOut + .6) s += gus(t, 1150, 1.0, {out: ease(prog(t, gIn, gIn + .5)) * (1 - ease(prog(t, gOut, gOut + .5))), mood: t > S('n13') ? 'oops' : undefined});
+  s += bubble(900, 330, 'Sun way up high in winter?', 28, pop(t, S('g4')) * until(t, W('n13', 'shadows') - .3), prog(t, S('n13'), S('n13') + .3));
+  s += nova(t, 40, 380, 2.0, {});
+  return s;
+};
+
+scenes[4] = t => {
+  let s = '';
+  s += pill(785, 120, 'Patterns repeat, so we can PREDICT', 30, C.soft, C.accent, pop(t, W('n14', 'patterns')) * until(t, S('n15')));
+  const jOp = fade(t, S('n15') - .2, SC('5'), .4);
+  if (jOp > 0){
+    const down = ease(prog(t, S('n17') + .2, S('n17') + 1.2));
+    const temps = [[73, 91], [80, 82], [87, 71]], days = [[11.9, 12.3], [12.9, 11.4], [13.6, 10.6]];
+    const tAt = [W('n15', 'seventy'), W('n15', 'eighty'), W('n15', 'eightys')], dAt = [W('n15', 'twelve'), W('n15', 'thirteen'), W('n15', 'fourteen')];
+    let g = `<g opacity="${jOp}"><rect x="340" y="140" width="600" height="400" rx="24" fill="#fff" stroke="${C.ink}" stroke-width="4"/>
+      ${txt(640, 185, 'Nova’s weather journal', 30, {w: 800})}
+      ${txt(490, 225, '🌡️ Temperature', 22, {w: 700, fill: C.muted})}${txt(790, 225, '☀️ Daylight', 22, {w: 700, fill: C.muted})}
+      <line x1="370" y1="490" x2="610" y2="490" stroke="${C.ink}" stroke-width="3"/><line x1="670" y1="490" x2="910" y2="490" stroke="${C.ink}" stroke-width="3"/>`;
+    temps.forEach(([a, b], i) => { const v = lerp(a, b, down), h = (v - 50) * 4.6 * ease(prog(t, tAt[i] - .1, tAt[i] + .4)); const x = 395 + i * 75;
+      if (h > 0) g += `<rect x="${x}" y="${490 - h}" width="52" height="${h}" rx="6" fill="${C.warm}" stroke="${C.ink}" stroke-width="2.5"/>${txt(x + 26, 482 - h, Math.round(v) + '°', 22, {w: 800})}`;
+      g += txt(x + 26, 515, 'Month ' + (i + 1), 15, {w: 700, fill: C.muted}); });
+    days.forEach(([a, b], i) => { const v = lerp(a, b, down), h = (v - 9) * 48 * ease(prog(t, dAt[i] - .1, dAt[i] + .4)); const x = 695 + i * 75;
+      if (h > 0) g += `<rect x="${x}" y="${490 - h}" width="52" height="${h}" rx="6" fill="${C.day}" stroke="${C.ink}" stroke-width="2.5"/>${txt(x + 26, 482 - h, v.toFixed(1) + 'h', 20, {w: 800})}`;
+      g += txt(x + 26, 515, 'Month ' + (i + 1), 15, {w: 700, fill: C.muted}); });
+    // trend arrows
+    const up = pop(t, W('n16', 'warmer')) * (1 - down), dn = pop(t, W('n17', 'down'));
+    if (up > 0) g += `<path d="M400 300L590 250" stroke="${C.good}" stroke-width="7" stroke-linecap="round" marker-end="url(#ah)" opacity="${up}"/><path d="M700 330L890 270" stroke="${C.good}" stroke-width="7" stroke-linecap="round" opacity="${up}"/>`;
+    if (dn > 0) g += `<path d="M400 250L590 310" stroke="${C.oops}" stroke-width="7" stroke-linecap="round" opacity="${dn}"/><path d="M700 300L890 360" stroke="${C.oops}" stroke-width="7" stroke-linecap="round" opacity="${dn}"/>`;
+    s += g + `</g>`;
+  }
+  // the answer cards
+  s += card(1100, 230, 300, 150, pop(t, W('n16', 'spring')) * until(t, S('n17') + .2),
+    txt(0, -30, 'warmer + longer =', 24, {w: 700}) + txt(0, 14, '🌷 SPRING', 34, {w: 800, fill: C.good}) + (t >= S('g6') ? txt(0, 54, 'next: ☀️ SUMMER', 26, {w: 800, fill: C.warm}) : ''), {bg: C.spring});
+  s += card(1100, 230, 300, 150, pop(t, W('n17', 'fall')),
+    txt(0, -30, 'cooler + shorter =', 24, {w: 700}) + txt(0, 14, '🍂 FALL', 34, {w: 800, fill: C.oops}) + (t >= W('n17', 'winter') ? txt(0, 54, 'next: ❄️ WINTER', 26, {w: 800, fill: C.accent}) : ''), {bg: C.fall});
+  const gIn = S('g5') - .6, gOut = E('g6') + .6;
+  if (t > gIn && t < gOut + .6) s += gus(t, 1150, 1.0, {out: ease(prog(t, gIn, gIn + .5)) * (1 - ease(prog(t, gOut, gOut + .5))), mood: t > S('n16') && t < S('g6') ? 'oops' : t >= S('g6') ? 'happy' : undefined});
+  s += bubble(1080, 400, 'Going up = colder?', 26, pop(t, S('g5')) * until(t, S('n16') + 1.4), prog(t, S('n16'), S('n16') + .3));
+  s += nova(t, 40, 380, 2.0, {happy: t > S('g6') && t < E('n17')});
+  return s;
+};
+
+scenes[5] = t => {
+  let s = '';
+  // A + B: the big Moon, Gus's night-light
+  const aOp = fade(t, S('n18'), S('n19') + .2, .4);
+  if (aOp > 0){
+    s += space(340, 86, 900, 450, t, aOp);
+    s += `<g opacity="${aOp}">${moonFace(790, 300, 150, 14.75, pop(t, S('n18') + .2, .6))}</g>`;
+  }
+  const lamp = `<g transform="translate(128 40)"><rect x="-6" y="16" width="12" height="20" rx="3" fill="#ccc" stroke="${C.ink}" stroke-width="2"/><circle r="18" fill="${C.moonLit}" stroke="${C.ink}" stroke-width="2.5"/><circle r="30" fill="${C.moonLit}" opacity=".35"/></g>`;
+  const gIn = S('g7') - .6, gOut = E('n19') - .5;
+  if (t > gIn && t < gOut + .6) s += gus(t, 1150, 1.0, {out: ease(prog(t, gIn, gIn + .5)) * (1 - ease(prog(t, gOut, gOut + .5))), mood: t > S('n19') ? 'oops' : 'happy', holding: t < S('n19') + .4 ? lamp : ''});
+  s += bubble(960, 210, 'It glows by itself!', 28, pop(t, W('g7', 'glows')) * until(t, S('n19') + 1.2), prog(t, S('n19'), S('n19') + .3));
+  // C: reflecting sunlight (n19)
+  const cOp = fade(t, S('n19') + .8, S('n20') + .2, .4);
+  if (cOp > 0){
+    s += space(340, 86, 900, 450, t, cOp);
+    const r1 = W('n19', 'reflects') - .6, r2 = r1 + 1.2;
+    const p1 = ease(prog(t, r1, r1 + .9)), p2 = ease(prog(t, r2, r2 + .9));
+    s += `<g opacity="${cOp}">${sunG(1140, 300, 62, t)}
+      <line x1="1090" y1="270" x2="${lerp(1090, 870, p1)}" y2="${lerp(270, 200, p1)}" stroke="${C.sun}" stroke-width="9" stroke-linecap="round"/>
+      <line x1="1090" y1="320" x2="${lerp(1090, 870, p1)}" y2="${lerp(320, 225, p1)}" stroke="${C.sun}" stroke-width="9" stroke-linecap="round"/>
+      ${p2 > 0 ? `<line x1="790" y1="250" x2="${lerp(790, 520, p2)}" y2="${lerp(250, 400, p2)}" stroke="${C.moonLit}" stroke-width="9" stroke-linecap="round" stroke-dasharray="16 10" stroke-dashoffset="${-t * 50}"/>` : ''}
+      ${moonFace(810, 210, 70, 12)}${earthG(470, 430, 55, -20, 0, {axis: false})}${txt(470, 520, 'Earth', 22, {fill: C.sky})}${txt(810, 312, 'Moon', 22, {fill: C.sky})}</g>`;
+    s += pill(785, 130, 'No light of its own', 26, C.oopsSoft, C.oops, pop(t, W('n19', 'light')) * until(t, W('n19', 'reflects')) * cOp);
+    s += pill(785, 130, 'The Moon REFLECTS sunlight', 30, C.popSoft, C.ink, pop(t, W('n19', 'reflects')) * cOp);
+    s += pill(1040, 470, 'like a mirror 🪞', 26, '#fff', C.ink, pop(t, W('n19', 'mirror')) * cOp);
+  }
+  // D: same side faces Earth (n20)
+  const dOp = fade(t, S('n20') - .2, SC('6'), .4);
+  if (dOp > 0){
+    s += space(340, 86, 900, 450, t, dOp);
+    const cx = 760, cy = 310, R = 170, a = (t - S('n20')) * .55;
+    const mx = cx + R * Math.cos(a), my = cy - R * .62 * Math.sin(a);
+    s += `<g opacity="${dOp}">${beams(1230, 1080, [140, 220, 300, 380, 460], t)}
+      <ellipse cx="${cx}" cy="${cy}" rx="${R}" ry="${R * .62}" fill="none" stroke="${C.orbit}" stroke-width="3" stroke-dasharray="8 8"/>
+      ${earthG(cx, cy, 44, 0, 0, {axis: false})}${moonTop(mx, my, 30, Math.atan2(-(cy - my), cx - mx))}
+      ${txt(1150, 520, 'sunlight →', 20, {fill: C.sky, anchor: 'middle'})}</g>`;
+    s += pill(785, 130, 'The Sun lights up HALF of the Moon', 28, C.popSoft, C.ink, pop(t, W('n20', 'half')) * until(t, W('n20', 'same')) * dOp);
+    s += pill(785, 130, '● The same side always faces Earth', 28, '#fff', C.pink, pop(t, W('n20', 'same')) * dOp);
+  }
+  s += nova(t, 40, 380, 2.0, {look: 3});
+  return s;
+};
+
+const PH = [['New Moon', 0], ['Waxing Crescent', 3.7], ['First Quarter', 7.4], ['Waxing Gibbous', 11.1], ['Full Moon', 14.75], ['Waning Gibbous', 18.4], ['Last Quarter', 22.1], ['Waning Crescent', 25.8]];
+function phaseName(day){
+  const p = ((day % CYC) + CYC) % CYC / CYC, k = (1 - Math.cos(2 * Math.PI * p)) / 2, w = p < .5;
+  return k < .04 ? 'New Moon' : k > .96 ? 'Full Moon' : k >= .4 && k <= .6 ? (w ? 'First Quarter' : 'Last Quarter') : k < .4 ? (w ? 'Waxing Crescent' : 'Waning Crescent') : (w ? 'Waxing Gibbous' : 'Waning Gibbous');
+}
+/* scene 6's Moon: spins round during n21..n22, then stops on each phase as Nova names it */
+function sixDay(t){
+  const at = [W('n23', 'new'), W('n23', 'waxing'), W('n24', 'first'), W('n24', 'waxing'), W('n24', 'full'), W('n25', 'waning', 1), W('n25', 'last'), W('n25', 'waning', 2)];
+  const T0 = at[0] - 1.0, spin = t0 => 14.75 + (t0 - S('n21')) * 2.0;
+  const base = Math.ceil(spin(T0) / CYC) * CYC;
+  if (t < T0) return { day: spin(t), name: null };
+  const kf = [[T0, spin(T0)], ...PH.map(([, d], i) => [at[i] + .15, base + d])];
+  let name = null; at.forEach((a, i) => { if (t >= a) name = PH[i][0]; });
+  return { day: keyed(t, kf, .75), name };
+}
+scenes[6] = t => {
+  let s = '';
+  const { day, name } = sixDay(t);
+  // left: from above
+  s += space(330, 86, 470, 450, t);
+  const cx = 555, cy = 312, R = 150, a = ((day % CYC) + CYC) % CYC / CYC * 2 * Math.PI;
+  const mx = cx + R * Math.cos(a), my = cy - R * Math.sin(a);
+  s += beams(790, 730, [140, 230, 320, 410, 500], t, .55);
+  s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${C.orbit}" stroke-width="3" stroke-dasharray="8 8"/>`;
+  s += earthG(cx, cy, 34, 0, 0, {axis: false}) + moonTop(mx, my, 22, a + Math.PI);
+  s += `<line x1="${cx}" y1="${cy}" x2="${mx}" y2="${my}" stroke="${C.sky}" stroke-width="2" stroke-dasharray="3 6"/>`;
+  s += txt(565, 122, 'From above', 22, {fill: C.sky}) + txt(565, 522, 'sunlight comes from the right →', 18, {fill: C.sky});
+  // right: from Earth
+  s += space(820, 86, 420, 450, t);
+  s += txt(1030, 122, 'What we see from Earth', 22, {fill: C.sky});
+  s += moonFace(1030, 290, 120, day);
+  const nm = name || phaseName(day);
+  const win = (a, b) => prog(t, a - .25, a) * (1 - prog(t, b, b + .3));
+  const away = Math.max(win(W('g8', 'shadow'), S('n22') + 1.2), win(W('g9', 'waxing'), S('n25') + 1.0));
+  s += pill(1030, 470, nm, 32, C.popSoft, C.ink, 1 - away);
+  // Gus: shadow idea, then waxing mix-up
+  const g8In = S('g8') - .6, g8Out = S('n22') + 1.2, g9In = S('g9') - .6, g9Out = W('n25', 'waning') + .4;
+  const gOut = t < S('n23') ? ease(prog(t, g8In, g8In + .5)) * (1 - ease(prog(t, g8Out, g8Out + .5))) : ease(prog(t, g9In, g9In + .5)) * (1 - ease(prog(t, g9Out, g9Out + .5)));
+  if (gOut > 0) s += gus(t, 1160, .95, {out: gOut, mood: (t > S('n22') && t < S('n23')) || t > S('n25') ? 'oops' : undefined});
+  s += bubble(990, 470, 'Earth’s shadow?', 28, pop(t, W('g8', 'shadow')) * until(t, S('n22') + 1.2), prog(t, S('n22'), S('n22') + .3));
+  s += bubble(970, 470, 'Waxing = shrinking?', 28, pop(t, W('g9', 'waxing')) * until(t, S('n25') + 1.0), prog(t, S('n25'), S('n25') + .3));
+  s += pill(565, 470, '🌱 WAXING = growing', 26, C.goodSoft, C.good, pop(t, W('n25', 'waxing')) * until(t, W('n25', 'after')));
+  s += pill(1030, 545, '🍂 WANING = shrinking', 26, C.oopsSoft, C.oops, pop(t, W('n25', 'waning')) * until(t, W('n25', 'after')));
+  s += nova(t, 40, 380, 2.0, {happy: name === 'Full Moon' && t < S('g9')});
+  return s;
+};
+
+scenes[7] = t => {
+  let s = '';
+  // the parade of eight
+  const rowOut = S('n28') - .1;
+  const X = i => 395 + i * 112, Y = 250;
+  if (t < rowOut){
+    PH.forEach(([n, d], i) => {
+      const sc = pop(t, S('n26') + .2 + i * .18);
+      if (sc <= 0) return;
+      s += `<circle cx="${X(i)}" cy="${Y}" r="${50 * sc}" fill="${C.space}"/>` + moonFace(X(i), Y, 42, d, sc);
+      wrap(n, 8).forEach((ln, j) => { s += txt(X(i), Y + 76 + j * 22, ln, 19, {w: 700, op: sc}); });
+    });
+    const lp = pop(t, W('n26', 'starts'));
+    if (lp > 0) s += `<path d="M${X(7)} ${Y + 130}q0 40 -40 40H${X(0) + 40}q-40 0 -40 -40" fill="none" stroke="${C.accent}" stroke-width="6" stroke-linecap="round" marker-end="url(#ah)" opacity="${lp}"/>`;
+    s += pill(785, 470, '🔁 about 29½ days, then it repeats', 26, C.soft, C.accent, pop(t, W('n26', 'twenty')));
+    // waxing / waning brackets
+    const br = (i0, i1, col, label, at) => { const sc = pop(t, at); return sc > 0 ? `<g opacity="${Math.min(1, sc)}"><path d="M${X(i0) - 40} 180v-18H${X(i1) + 40}v18" fill="none" stroke="${col}" stroke-width="5" stroke-linejoin="round"/>${txt((X(i0) + X(i1)) / 2, 150, label, 24, {w: 800, fill: col})}</g>` : ''; };
+    s += br(1, 3, C.good, 'right side grows →', W('n27', 'right'));
+    s += br(5, 7, C.oops, 'left side shrinks →', W('n27', 'left'));
+    const hl = (i, at, until2) => { const sc = pop(t, at) * (t < until2 ? 1 : 0); return sc > 0 ? `<circle cx="${X(i)}" cy="${Y}" r="${58}" fill="none" stroke="${C.pop}" stroke-width="7" opacity="${Math.min(1, sc)}"/>` : ''; };
+    s += hl(3, W('n27', 'full'), W('n27', 'new')) + hl(4, W('n27', 'full') + .3, W('n27', 'new'));
+    s += hl(7, W('n27', 'new'), rowOut) + hl(0, W('n27', 'new') + .3, rowOut);
+  }
+  // D, O, C
+  if (t >= rowOut){
+    const L = [['D', 7.4, 'growing', W('n28', 'd'), W('n28', 'growing'), C.good], ['O', 14.75, 'full', W('n28', 'o'), W('n28', 'full'), C.pop], ['C', 22.1, 'shrinking', W('n28', 'c'), W('n28', 'shrinking'), C.oops]];
+    L.forEach(([letter, d, word, la, ma, col], i) => {
+      const x = 560 + i * 230;
+      const ms = pop(t, ma, .5);
+      if (ms > 0) s += `<circle cx="${x}" cy="230" r="${100 * ms}" fill="${C.space}"/>` + moonFace(x, 230, 86, d, ms);
+      s += txt(x, 450, letter, 150 * pop(t, la), {w: 800, fill: col});
+      s += txt(x, 500, word, 28 * pop(t, ma), {w: 700, fill: C.muted});
+    });
+  }
+  const gIn = S('g10') - .6;
+  if (t > gIn) s += gus(t, 1170, 1.0, {out: ease(prog(t, gIn, gIn + .5)), mood: 'happy', holding: `<g transform="translate(60 6)"><circle r="13" fill="#fff" stroke="${C.ink}" stroke-width="2.5"/><circle r="6" fill="${C.sky}"/><path d="M-24 6q-6-20 10-26M24 6q6-20-10-26" stroke="${C.ink}" stroke-width="3" fill="none"/></g>`});
+  s += pill(1000, 84, '🩺 Dr. Gus, moon doctor', 26, '#fff', C.ink, pop(t, W('g10', 'doc')));
+  s += nova(t, 40, 380, 2.0, {happy: t > S('g10')});
+  return s;
+};
+
+scenes[8] = t => {
+  let s = '';
+  s += txt(785, 300, 'POP QUIZ!', 110 * pop(t, S('n29')) * until(t, S('n30') - .1), {w: 800, fill: C.accent});
+  s += txt(785, 380, 'Say your answer out loud!', 38 * pop(t, W('n29', 'say')) * until(t, S('n30') - .1), {w: 600, fill: C.muted});
+  const QA = [['n30', 'n31'], ['n32', 'n33'], ['n34', 'n35'], ['n36', 'n37']];
+  QA.forEach(([q, a], i) => {
+    const end = i < 3 ? S(QA[i + 1][0]) - .1 : SC('9') - .1;
+    if (t < S(q) - .1 || t >= end) return;
+    const qtext = L[q].caption.replace(/^\w+\.\s*/, '');
+    const sc = pop(t, S(q) - .1);
+    s += `<g transform="translate(785 300) scale(${sc}) translate(-785 -300)"><rect x="345" y="120" width="880" height="350" rx="28" fill="#fff" stroke="${C.ink}" stroke-width="4"/>
+      <circle cx="405" cy="180" r="36" fill="${C.accent}"/>${txt(405, 194, String(i + 1), 40, {w: 800, fill: '#fff'})}
+      ${wrap(qtext, 34).map((ln, j) => txt(790, 196 + j * 46, ln, 34, {w: 700})).join('')}`;
+    if (i === 3) s += `<circle cx="1150" cy="290" r="44" fill="${C.space}"/>` + moonFace(1150, 290, 36, 11.1);
+    if (t >= said(q) && t < S(a)){
+      const span = (S(a) - said(q)) / 3, rem = S(a) - t, n = Math.ceil(rem / span), frac = (rem % span) / span;
+      s += `<circle cx="1140" cy="395" r="44" fill="${C.popSoft}" stroke="${C.line}" stroke-width="8"/><circle cx="1140" cy="395" r="44" fill="none" stroke="${C.pop}" stroke-width="8" stroke-dasharray="${276 * frac} 400" transform="rotate(-90 1140 395)"/>${txt(1140, 411, String(n), 44, {w: 800})}`;
+    }
+    if (t >= S(a) - .05){
+      const ans = wrap(L[a].caption, 44), ap = pop(t, S(a) - .05);
+      s += `<g transform="translate(785 ${400 - (ans.length - 1) * 19}) scale(${ap})"><rect x="-410" y="-34" width="820" height="${54 + ans.length * 36}" rx="20" fill="${C.goodSoft}" stroke="${C.good}" stroke-width="4"/>${ans.map((ln, j) => txt(0, 6 + j * 36, (j === 0 ? '✓ ' : '') + ln, 28, {w: 700, fill: '#11704F'})).join('')}</g>`;
+    }
+    s += `</g>`;
+  });
+  const thinking = QA.some(([q, a]) => t >= said(q) && t < S(a));
+  s += gus(t, 1185, .8, {out: ease(prog(t, S('n29'), S('n29') + .5)), mood: QA.some(([, a]) => t >= S(a) && t < E(a) + .5) ? 'happy' : undefined});
+  if (thinking) s += txt(1215, 470, '🤔', 44);
+  s += nova(t, 40, 380, 2.0, {happy: QA.some(([, a]) => t >= S(a) && t < E(a) + .5)});
+  return s;
+};
+
+scenes[9] = t => {
+  let s = space(330, 86, 910, 450, t);
+  s += moonFace(1150, 170, 46, 14.75, 1);
+  s += txt(785, 250, 'You’re a super sky watcher!', 58 * pop(t, S('n38')), {w: 800, fill: C.pop});
+  s += pill(785, 340, '⭐ Try the quiz on Nova’s Sky Watch ⭐', 28, C.popSoft, C.ink, pop(t, W('n38', 'quiz')));
+  s += pill(785, 420, 'It’s the tilt, not the distance!', 28, C.soft, C.accent, pop(t, W('g11', 'tilt')));
+  for (let i = 0; i < 7; i++){ const a = S('n38') + .4 + i * .2; if (t > a){ const tw = .6 + .4 * Math.sin(t * 4 + i); s += txt(420 + ((i * 173) % 700), 150 + ((i * 97) % 60), '✦', 34 * tw, {fill: C.pop}); } }
+  // Gus yawns and goes to bed
+  const sinkA = E('g12') + .3;
+  const out = ease(prog(t, S('g11') - .7, S('g11') - .2)) * (1 - ease(prog(t, sinkA, sinkA + 1.2)));
+  s += gus(t, 1120, 1.15, {out, mood: t > S('g12') ? 'sleepy' : 'happy'});
+  if (t > sinkA + .6) for (let i = 0; i < 3; i++){ const p = ((t - sinkA - .6) * .5 + i / 3) % 1; s += txt(1120 + p * 60, 530 - p * 120, 'z', 26 + p * 20, {w: 800, fill: C.accent, op: 1 - p}); }
+  s += banner(785, 500, 'The End!', 48, pop(t, sinkA + 1.4));
+  s += nova(t, 40, 380, 2.0, {happy: t > S('n39'), wave: Math.sin(Math.PI * prog(t, S('n38'), S('n38') + 1.2))});
+  return s;
+};
+
+/* ---------- frame ---------- */
+runVideo({ scenes, background, bg: '#EEF2FF' });
+
+window.SFX = () => {
+  const c = [];
+  c.push({t: 1.0, k: 'twinkle'}); c.push({t: S('g1') - .5, k: 'pop'});
+  c.push({t: W('n2', 'seasons'), k: 'pop'}); c.push({t: W('n2', 'moon'), k: 'pop'});
+  c.push({t: S('g2') - .5, k: 'pop'}); c.push({t: W('g2', 'close') - .5, k: 'whoosh'}); c.push({t: W('g2', 'far') - .5, k: 'whoosh'});
+  c.push({t: S('n4'), k: 'wrong'}); c.push({t: W('n4', 'tilt'), k: 'ding'});
+  c.push({t: W('n6', 'toward') + .2, k: 'pop'}); c.push({t: W('n6', 'away') + .2, k: 'pop'});
+  ['n9', 'n10', 'n11', 'n12'].forEach(id => c.push({t: S(id), k: 'pop'}));
+  c.push({t: S('g4') - .5, k: 'pop'}); c.push({t: S('n13'), k: 'wrong'});
+  [W('n15', 'seventy'), W('n15', 'eighty'), W('n15', 'eightys'), W('n15', 'twelve'), W('n15', 'thirteen'), W('n15', 'fourteen')].forEach(x => c.push({t: x, k: 'boop'}));
+  c.push({t: S('g5') - .5, k: 'pop'}); c.push({t: S('n16'), k: 'wrong'}); c.push({t: S('g6'), k: 'ding'}); c.push({t: W('n17', 'winter'), k: 'ding'});
+  c.push({t: S('g7') - .5, k: 'pop'}); c.push({t: S('n19'), k: 'wrong'}); c.push({t: W('n19', 'reflects'), k: 'twinkle'});
+  c.push({t: S('g8') - .5, k: 'pop'}); c.push({t: S('n22'), k: 'wrong'});
+  [W('n23', 'new'), W('n23', 'waxing'), W('n24', 'first'), W('n24', 'waxing'), W('n25', 'waning', 1), W('n25', 'last'), W('n25', 'waning', 2)].forEach(x => c.push({t: x, k: 'pop'}));
+  c.push({t: W('n24', 'full'), k: 'twinkle'}); c.push({t: S('g9') - .5, k: 'pop'}); c.push({t: S('n25'), k: 'wrong'});
+  for (let i = 0; i < 8; i++) c.push({t: S('n26') + .2 + i * .18, k: 'pop'});
+  c.push({t: W('n27', 'full'), k: 'ding'}); c.push({t: W('n27', 'new'), k: 'ding'});
+  c.push({t: W('n28', 'd'), k: 'pop'}); c.push({t: W('n28', 'o'), k: 'pop'}); c.push({t: W('n28', 'c'), k: 'pop'});
+  c.push({t: S('g10'), k: 'tada'});
+  [['n30','n31'],['n32','n33'],['n34','n35'],['n36','n37']].forEach(([q, a]) => { const d = (S(a) - said(q)) / 3; for (let i = 0; i < 3; i++) c.push({t: said(q) + i * d, k: 'tick'}); c.push({t: S(a) - .05, k: 'ding'}); });
+  c.push({t: S('n38'), k: 'twinkle'}); c.push({t: E('g12') + .3, k: 'winddown'}); c.push({t: E('g12') + 1.7, k: 'tada'});
+  return c;
+};
+seek(0);
+</script>
+</body></html>

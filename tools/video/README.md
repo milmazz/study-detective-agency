@@ -2,7 +2,7 @@
 
 The pipeline behind the narrated cartoon on each bonus study page ("Watch the
 lesson" on Mochi's Energy Lab, Pepita's Texas Trail, Dottie's Decimal
-Bakery and Dottie's Decimal Bake Sale). A video is:
+Bakery, Dottie's Decimal Bake Sale and Nova's Sky Watch). A video is:
 
 - a **script**: who says what, with pauses for the animation to breathe
 - **voices**: one ElevenLabs voice per character
