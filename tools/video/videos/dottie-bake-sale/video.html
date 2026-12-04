@@ -1,0 +1,652 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'Baloo 2';font-weight:400 800;src:url(../../../../assets/fonts/baloo2-latin1.woff2) format('woff2');}
+html,body{margin:0;background:#FFF4F8;overflow:hidden}
+svg{display:block}
+text{font-family:'Baloo 2','Noto Color Emoji',sans-serif}
+</style>
+<script src="build/timeline.js"></script>
+<script src="../../lib/lib.js"></script>
+</head><body>
+<svg id="v" width="1280" height="720" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+/* ---------- palette (matches the Decimal Bakery and Bake Sale pages) ---------- */
+const C = { ink:'#3A2233', muted:'#7A5670', accent:'#D63F86', accentText:'#AE2766', soft:'#FFE4F0', pop:'#FFC531', popSoft:'#FFF3C9', popText:'#8A5A00',
+  good:'#1C9A73', goodSoft:'#D8F4E9', oops:'#E0603F', oopsSoft:'#FFE5DC', line:'#F4CFDF',
+  blush:'#FFB3C7', earin:'#FFC2D8', nose:'#F0609E', shade:'#8ED1DC', mint:'#C9F1E3', mintText:'#17694F',
+  cookie:'#D9955B', chip:'#6B3E26', cake:'#FFB3CF', pup:'#F3D3A6', pupDark:'#B9773D', bill:'#A8DDB0', billInk:'#3E7C4A', silver:'#D7DCE3', copper:'#E3A06E' };
+
+/* ---------- characters ---------- */
+/* Dottie: the bunny baker. Same 120-wide frame as Mochi; ears reach above y=0. */
+function dottie(t, x, y, s, o = {}){
+  const m = mouthAt('dottie', t);
+  const blink = (t % 3.9) < .13;
+  const bob = Math.sin(t * 2.2) * 3 - m * 4;
+  const earW = Math.sin(t * 1.7) * 3;
+  const eyes = o.happy
+    ? `<path d="M38 60q7-8 14 0M68 60q7-8 14 0" stroke="${C.ink}" stroke-width="4" fill="none" stroke-linecap="round"/>`
+    : blink ? `<path d="M39 60h13M69 60h13" stroke="${C.ink}" stroke-width="4" stroke-linecap="round"/>`
+    : `<circle cx="45" cy="59" r="6.5" fill="${C.ink}"/><circle cx="75" cy="59" r="6.5" fill="${C.ink}"/><circle cx="47" cy="57" r="2.2" fill="#fff"/><circle cx="77" cy="57" r="2.2" fill="#fff"/>`;
+  const mouth = m > .12
+    ? `<ellipse cx="60" cy="${77 + m * 2}" rx="${6 + m * 2}" ry="${2 + m * 7}" fill="#7A2D4A" stroke="${C.ink}" stroke-width="2.5"/>`
+    : `<path d="M52 74q4 5 8 0q4 5 8 0" stroke="${C.ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  const paw = o.paw > .02 ? `<g transform="translate(${100 + o.paw * 70} ${92 - o.paw * 10})"><ellipse rx="16" ry="13" fill="#fff" stroke="${C.ink}" stroke-width="3"/><circle cx="-6" cy="-3" r="3" fill="${C.blush}"/><circle cx="2" cy="-6" r="3" fill="${C.blush}"/><circle cx="9" cy="-2" r="3" fill="${C.blush}"/><ellipse cx="1" cy="5" rx="5" ry="4" fill="${C.blush}"/></g>` : '';
+  return `<g transform="translate(${x} ${y + bob}) scale(${s})">
+  <ellipse cx="60" cy="112" rx="40" ry="6" fill="${C.ink}" opacity=".12"/>
+  <g transform="rotate(${-10 + earW} 40 26)"><ellipse cx="40" cy="-4" rx="13" ry="32" fill="#fff" stroke="${C.ink}" stroke-width="3.5"/><ellipse cx="40" cy="-2" rx="6" ry="22" fill="${C.earin}"/></g>
+  <g transform="rotate(${12 - earW} 80 26)"><ellipse cx="80" cy="-4" rx="13" ry="32" fill="#fff" stroke="${C.ink}" stroke-width="3.5"/><ellipse cx="80" cy="-2" rx="6" ry="22" fill="${C.earin}"/></g>
+  <ellipse cx="60" cy="64" rx="48" ry="39" fill="#fff" stroke="${C.ink}" stroke-width="3.5"/>
+  <path d="M84 30q8-8 16-2q-6 2-6 8q-6-6-10-6z" fill="${C.accent}" stroke="${C.ink}" stroke-width="1.5"/><circle cx="92" cy="30" r="3.5" fill="${C.pop}" stroke="${C.ink}" stroke-width="1.2"/>
+  ${eyes}
+  <ellipse cx="33" cy="73" rx="8" ry="5" fill="${C.blush}"/><ellipse cx="87" cy="73" rx="8" ry="5" fill="${C.blush}"/>
+  <circle cx="60" cy="68" r="4.2" fill="${C.nose}" stroke="${C.ink}" stroke-width="1.2"/>
+  ${mouth}
+  ${paw}</g>`;
+}
+
+/* Biscuit: puppy apprentice baker in a chef hat. Drawn facing right; face:-1 flips. Origin = feet centre. */
+function biscuit(t, x, y, s, o = {}){
+  const m = mouthAt('biscuit', t);
+  const face = o.face || -1;
+  const blink = ((t + 1.3) % 3.4) < .12;
+  const wag = Math.sin(t * (o.wagFast ? 26 : 12)) * 18;
+  const hop = (o.hop ?? Math.abs(Math.sin(t * 5)) * 2) + m * 3;
+  const eye = blink ? `<path d="M93 38h9" stroke="${C.ink}" stroke-width="3" stroke-linecap="round"/>`
+    : o.dizzy ? `<text x="98" y="44" font-size="16" text-anchor="middle" fill="${C.ink}">@</text>`
+    : `<circle cx="98" cy="38" r="5.5" fill="${C.ink}"/><circle cx="99.5" cy="36.5" r="2" fill="#fff"/>`;
+  const mouth = m > .12 ? `<ellipse cx="111" cy="${60 + m}" rx="5" ry="${1.5 + m * 6}" fill="#7A2D4A" stroke="${C.ink}" stroke-width="2"/>`
+    : `<path d="M105 59q5 4 10 0" stroke="${C.ink}" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M109 61q2 6 5 0" fill="#FF7FA3" stroke="${C.ink}" stroke-width="1.5"/>`;
+  return `<g transform="translate(${x} ${y - hop}) rotate(${o.rot || 0}) scale(${s * face} ${s}) translate(-62 -92)">
+  <ellipse cx="62" cy="94" rx="42" ry="5" fill="${C.ink}" opacity=".12"/>
+  <g transform="rotate(${wag} 22 62)"><path d="M22 62q-18 -6 -16 -26" stroke="${C.ink}" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M22 62q-18 -6 -16 -26" stroke="${C.pup}" stroke-width="6.5" fill="none" stroke-linecap="round"/></g>
+  <ellipse cx="54" cy="66" rx="36" ry="24" fill="${C.pup}" stroke="${C.ink}" stroke-width="3.5"/>
+  <ellipse cx="44" cy="58" rx="12" ry="9" fill="${C.pupDark}" opacity=".55"/>
+  <ellipse cx="36" cy="90" rx="9" ry="5" fill="${C.pup}" stroke="${C.ink}" stroke-width="2.5"/><ellipse cx="72" cy="90" rx="9" ry="5" fill="${C.pup}" stroke="${C.ink}" stroke-width="2.5"/>
+  <circle cx="94" cy="42" r="26" fill="${C.pup}" stroke="${C.ink}" stroke-width="3.5"/>
+  <ellipse cx="108" cy="54" rx="13" ry="10" fill="#FFF1DE" stroke="${C.ink}" stroke-width="2.5"/>
+  <ellipse cx="119" cy="49" rx="5.5" ry="4.5" fill="${C.ink}"/>
+  ${eye}
+  <ellipse cx="90" cy="54" rx="6" ry="4" fill="${C.blush}"/>
+  ${mouth}
+  <path d="M76 26q-14 4 -12 30q2 10 10 4q4 -14 6 -30z" fill="${C.pupDark}" stroke="${C.ink}" stroke-width="3"/>
+  <g transform="translate(92 14) rotate(8)"><rect x="-16" y="-4" width="32" height="12" rx="3" fill="#fff" stroke="${C.ink}" stroke-width="2.5"/><path d="M-16 -2q-10 -10 0 -18q4 -10 16 -6q12 -6 16 6q10 8 0 18z" fill="#fff" stroke="${C.ink}" stroke-width="2.5"/></g>
+  ${o.holding || ''}</g>`;
+}
+
+/* ---------- this video's drawing helpers ---------- */
+function frac(x, y, n, d, size, fill = C.ink, w = 800){
+  const lw = Math.max(String(n).length, String(d).length) * size * .55 + size * .25;
+  return txt(x, y - size * .12, String(n), size, {fill, w}) + `<line x1="${x - lw / 2}" y1="${y + size * .06}" x2="${x + lw / 2}" y2="${y + size * .06}" stroke="${fill}" stroke-width="${Math.max(3, size * .07)}" stroke-linecap="round"/>` + txt(x, y + size * .9, String(d), size, {fill, w});
+}
+/* mixed number, centred on x: whole + stacked fraction */
+function mixed(x, y, w, n, d, size, fill = C.ink){
+  const ww = String(w).length * size * .55, fw = Math.max(String(n).length, String(d).length) * size * .55 * .62 + size * .2;
+  const left = x - (ww + 10 + fw) / 2;
+  return txt(left + ww / 2, y + size * .35, String(w), size, {fill, w: 800}) + frac(left + ww + 10 + fw / 2, y - size * .02, n, d, size * .62, fill);
+}
+function grid(x, y, s, n, sc = 1){
+  if (sc <= 0) return '';
+  const c = s / 10, full = Math.floor(n / 10), part = n % 10;
+  let o = `<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="#fff"/>`;
+  if (full) o += `<rect x="${x}" y="${y}" width="${s}" height="${full * c}" fill="${C.shade}"/>`;
+  if (part) o += `<rect x="${x}" y="${y + full * c}" width="${part * c}" height="${c}" fill="${C.shade}"/>`;
+  let d = ''; for (let i = 1; i < 10; i++) d += `M${x + i * c} ${y}V${y + s}M${x} ${y + i * c}H${x + s}`;
+  o += `<path d="${d}" stroke="${C.ink}" stroke-width="1.3" opacity=".5" fill="none"/><rect x="${x}" y="${y}" width="${s}" height="${s}" fill="none" stroke="${C.ink}" stroke-width="4"/>`;
+  return `<g transform="translate(${x + s / 2} ${y + s / 2}) scale(${sc}) translate(${-x - s / 2} ${-y - s / 2})">${o}</g>`;
+}
+/* cookie tray: 100 spots, the first n filled with cookies; hl = index to ring */
+function tray(x, y, s, n, o = {}){
+  const c = s / 10;
+  let g = `<rect x="${x - 16}" y="${y - 16}" width="${s + 32}" height="${s + 32}" rx="26" fill="${C.popSoft}" stroke="${C.pop}" stroke-width="6"/>`;
+  for (let i = 0; i < 100; i++){
+    const cx = x + (i % 10) * c + c / 2, cy = y + Math.floor(i / 10) * c + c / 2;
+    if (o.rows && Math.floor(i / 10) < o.rows) { if (i % 10 === 0) g += `<rect x="${x + 2}" y="${cy - c / 2 + 2}" width="${s - 4}" height="${c - 4}" rx="8" fill="${C.cake}" stroke="${C.ink}" stroke-width="2.5"/>`; continue; }
+    if (i < n) g += `<circle cx="${cx}" cy="${cy}" r="${c * .42}" fill="${C.cookie}"/><circle cx="${cx - c * .15}" cy="${cy - c * .1}" r="${c * .07}" fill="${C.chip}"/><circle cx="${cx + c * .12}" cy="${cy + c * .13}" r="${c * .07}" fill="${C.chip}"/><circle cx="${cx + c * .16}" cy="${cy - c * .16}" r="${c * .05}" fill="${C.chip}"/>`;
+    else g += `<circle cx="${cx}" cy="${cy}" r="${c * .36}" fill="none" stroke="${C.line}" stroke-width="2" stroke-dasharray="4 4"/>`;
+  }
+  if (o.cut) for (let r = 1; r < 10; r++) g += `<line x1="${x}" y1="${y + r * c}" x2="${x + s}" y2="${y + r * c}" stroke="${C.ink}" stroke-width="2.5" stroke-dasharray="7 6" opacity="${o.cut}"/>`;
+  return g;
+}
+function cake(x, y, s, half){
+  const body = `<ellipse cx="0" cy="38" rx="52" ry="9" fill="#EAD3DF"/>
+    <rect x="-40" y="-10" width="80" height="46" rx="10" fill="${C.cake}" stroke="${C.ink}" stroke-width="3"/>
+    <path d="M-40 0q10 12 20 0t20 0t20 0t20 0v-4q0-10-10-10h-60q-10 0-10 10z" fill="#fff" stroke="${C.ink}" stroke-width="3"/>
+    <circle cx="0" cy="-20" r="8" fill="#E8325F" stroke="${C.ink}" stroke-width="2.5"/><path d="M0 -28q4-8 10-10" stroke="${C.ink}" stroke-width="2.5" fill="none"/>
+    <circle cx="-22" cy="16" r="2.5" fill="${C.pop}"/><circle cx="14" cy="20" r="2.5" fill="${C.shade}"/><circle cx="26" cy="10" r="2.5" fill="${C.pop}"/>`;
+  if (!half) return `<g transform="translate(${x} ${y}) scale(${s})">${body}</g>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})"><clipPath id="hc${Math.round(x)}"><rect x="-60" y="-40" width="60" height="90"/></clipPath><g clip-path="url(#hc${Math.round(x)})">${body}</g><line x1="0" y1="-14" x2="0" y2="36" stroke="${C.ink}" stroke-width="3"/></g>`;
+}
+function bill(x, y, s = 1){ return `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-75" y="-38" width="150" height="76" rx="10" fill="${C.bill}" stroke="${C.billInk}" stroke-width="4"/><rect x="-63" y="-27" width="126" height="54" rx="6" fill="none" stroke="${C.billInk}" stroke-width="2"/><text x="0" y="12" font-size="34" font-weight="800" text-anchor="middle" fill="#245A30">$1</text></g>`; }
+function coin(x, y, r, label, fill){ return `<g><circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#6A6F78" stroke-width="3.5"/><text x="${x}" y="${y + r * .32}" font-size="${r * .8}" font-weight="800" text-anchor="middle" fill="#333">${label}</text></g>`; }
+/* place-value boxes: cols = [[header, digit, isDecimal], ...]; '.' column draws the point */
+function pvBoxes(cx, y, cols, o = {}){
+  const bw = o.bw || 118, gap = 14, dotW = 36;
+  const widths = cols.map(c => c[0] === '.' ? dotW : bw);
+  const total = widths.reduce((a, b) => a + b, 0) + gap * (cols.length - 1);
+  let x = cx - total / 2, s = '';
+  cols.forEach((c, i) => {
+    const w = widths[i], mid = x + w / 2;
+    if (c[0] === '.') s += `<circle cx="${mid}" cy="${y + 108}" r="10" fill="${C.accent}"/>`;
+    else {
+      s += txt(mid, y - 12, c[0].toUpperCase(), 21, {fill: C.muted, w: 800});
+      s += `<rect x="${x}" y="${y}" width="${w}" height="130" rx="22" fill="${c[2] ? C.mint : '#fff'}" stroke="${o.hl === i ? C.accent : C.line}" stroke-width="${o.hl === i ? 6 : 4}"/>`;
+      if (c[1] != null && c[1] !== '') s += txt(mid, y + 98, c[1], 96, {w: 800, fill: c[3] || C.ink, op: c[4] ?? 1});
+    }
+    x += w + gap;
+  });
+  return s;
+}
+function pvCenters(cx, cols, o = {}){
+  const bw = o.bw || 118, gap = 14, dotW = 36;
+  const widths = cols.map(c => c === '.' ? dotW : bw);
+  const total = widths.reduce((a, b) => a + b, 0) + gap * (cols.length - 1);
+  let x = cx - total / 2; return widths.map(w => { const m = x + w / 2; x += w + gap; return m; });
+}
+function numberLine(x0, x1, y, min, max, minor, labEvery, o = {}){
+  const X = v => x0 + (v - min) / (max - min) * (x1 - x0);
+  let s = `<line x1="${x0 - 16}" y1="${y}" x2="${x1 + 16}" y2="${y}" stroke="${C.ink}" stroke-width="5" stroke-linecap="round"/>`;
+  const n = Math.round((max - min) / minor);
+  for (let k = 0; k <= n; k++){
+    const v = min + k * minor, lab = Math.abs((v - min) / labEvery - Math.round((v - min) / labEvery)) < 1e-6;
+    s += `<line x1="${X(v)}" y1="${y - (lab ? 20 : 9)}" x2="${X(v)}" y2="${y + (lab ? 20 : 9)}" stroke="${C.ink}" stroke-width="${lab ? 4 : 2}"/>`;
+    if (lab) s += txt(X(v), y + 58, String(+v.toFixed(2)), o.fs || 30, {w: 700});
+  }
+  return s;
+}
+const xMark = (cx, cy, r, sc) => sc > 0 ? `<g transform="translate(${cx} ${cy}) scale(${sc})" stroke="${C.oops}" stroke-width="12" stroke-linecap="round"><line x1="${-r}" y1="${-r * .8}" x2="${r}" y2="${r * .8}"/><line x1="${r}" y1="${-r * .8}" x2="${-r}" y2="${r * .8}"/></g>` : '';
+const enter = (t, a, from, to, d = .7) => lerp(from, to, ease(prog(t, a, a + d)));
+
+/* ---------- this video's drawing helpers ---------- */
+/* A bill with any label ($5, $20, ...). */
+function bill2(x, y, s, lab){ return `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-75" y="-38" width="150" height="76" rx="10" fill="${C.bill}" stroke="${C.billInk}" stroke-width="4"/><rect x="-63" y="-27" width="126" height="54" rx="6" fill="none" stroke="${C.billInk}" stroke-width="2"/><text x="0" y="12" font-size="34" font-weight="800" text-anchor="middle" fill="#245A30">${lab}</text></g>`; }
+const COINS = { 25: ['25¢', C.silver, 34], 10: ['10¢', C.silver, 27], 5: ['5¢', '#C9CFD6', 31], 1: ['1¢', C.copper, 26] };
+function coinV(x, y, v, s = 1){ const [l, f, r] = COINS[v]; return coin(x, y, r * s, l, f); }
+/* A price tag on a string. */
+function tag(x, y, s, label, sc = 1){
+  if (sc <= 0) return '';
+  const w = label.length * 22 + 40;
+  return `<g transform="translate(${x} ${y}) scale(${sc}) rotate(-4)"><path d="M${-w / 2} -26h${w - 20}l20 26l-20 26h${-(w - 20)}z" fill="${C.popSoft}" stroke="${C.ink}" stroke-width="3" stroke-linejoin="round"/><circle cx="${w / 2 - 16}" cy="0" r="5" fill="#fff" stroke="${C.ink}" stroke-width="2"/>${txt(-10, 12, label, 34, {w: 800})}</g>`;
+}
+
+/* Column math, decimal points lined up (or, with o.right, lined up by the last
+   digit, Biscuit's way). rows: the numbers as strings; o.ans: the answer so far,
+   '_' for a digit not written yet. o.paint(k, i) can return {fill, sc} for the
+   i-th character of row k (k = rows.length is the answer row); o.marks: small
+   regroup notes [[k, i, text, sc]]; o.strike: [[k, i, sc]]. */
+function colMath(cx, y, rows, o = {}){
+  const cw = o.cw || 92, rh = o.rh || 104, fs = o.fs || 92, dotW = 34;
+  const all = o.ans != null ? rows.concat([o.ans]) : rows.slice();
+  const pos = (str) => {
+    const xs = [];
+    if (o.right){
+      let x = cx + dotW / 2 + 2 * cw;
+      for (let i = str.length - 1; i >= 0; i--){ const w = str[i] === '.' ? dotW : cw; xs[i] = x - w / 2; x -= w; }
+      return xs;
+    }
+    let p = str.indexOf('.'); if (p < 0) p = str.length;
+    for (let i = 0; i < str.length; i++){
+      if (i === p) xs[i] = cx;
+      else if (i < p) xs[i] = cx - dotW / 2 - (p - 1 - i) * cw - cw / 2;
+      else xs[i] = cx + dotW / 2 + (i - p - 1) * cw + cw / 2;
+    }
+    return xs;
+  };
+  const P = all.map(pos);
+  const minX = Math.min(...P.slice(0, rows.length).flat()) - cw / 2, maxX = Math.max(...P.flat()) + cw / 2;
+  const base = k => y + k * rh + (k === rows.length ? 18 : 0);
+  let s = '';
+  all.forEach((str, k) => {
+    for (let i = 0; i < str.length; i++){
+      const ch = str[i]; if (ch === '_' || ch === ' ') continue;
+      const p = o.paint ? (o.paint(k, i) || {}) : {};
+      const sc = p.sc ?? 1; if (sc <= 0) continue;
+      const fill = p.fill || (k === rows.length ? C.accentText : C.ink);
+      const x = P[k][i], yb = base(k);
+      if (ch === '.') s += `<circle cx="${x}" cy="${yb - 9}" r="${9 * sc}" fill="${C.accent}"/>`;
+      else s += `<g transform="translate(${x} ${yb - fs * .35}) scale(${sc}) translate(${-x} ${-(yb - fs * .35)})">${txt(x, yb, ch, fs, {w: 800, fill})}</g>`;
+    }
+  });
+  (o.strike || []).forEach(([k, i, sc]) => { if (sc > 0){ const x = P[k][i], yb = base(k); s += `<line x1="${x - 26}" y1="${yb - 12}" x2="${x - 26 + 52 * sc}" y2="${yb - 48}" stroke="${C.oops}" stroke-width="7" stroke-linecap="round"/>`; } });
+  (o.marks || []).forEach(([k, i, text, sc]) => { if (sc > 0) s += txt(P[k][i] + (text.length > 1 ? 4 : 0), base(k) - fs * .9, text, 40 * sc, {w: 800, fill: C.oops}); });
+  const ly = base(rows.length - 1) + 26;
+  s += txt(minX - 40, base(rows.length - 1), o.op || '+', fs, {w: 800, fill: C.accent});
+  s += `<line x1="${minX - 80}" y1="${ly}" x2="${maxX + 16}" y2="${ly}" stroke="${C.ink}" stroke-width="6" stroke-linecap="round"/>`;
+  if (o.cols){ // tinted tenths/hundredths columns behind the digits
+    const top = y - fs - 14, h = (o.ans != null ? rows.length + 1 : rows.length) * rh + 24;
+    s = `<rect x="${cx + dotW / 2 + 4}" y="${top}" width="${cw - 8}" height="${h}" rx="14" fill="${C.mint}" opacity="${o.cols}"/><rect x="${cx + dotW / 2 + cw + 4}" y="${top}" width="${cw - 8}" height="${h}" rx="14" fill="${C.mint}" opacity="${o.cols}"/>` +
+      txt(cx + dotW / 2 + cw / 2, top - 10, 'tenths', 19, {fill: C.mintText, w: 800, op: o.cols}) + txt(cx + dotW / 2 + cw * 1.5, top - 10, 'hundredths', 19, {fill: C.mintText, w: 800, op: o.cols}) + s;
+  }
+  return s;
+}
+/* Reveal answer digits one by one: digits = [[charIndex, time], ...] over a template like '5.85'. */
+function reveal(t, str, times){
+  return str.split('').map((ch, i) => times[i] == null || t >= times[i] ? ch : '_').join('');
+}
+/* Base-ten blocks, bottom-aligned at y. */
+function blocks(x, y, f, r, c, u = 9, sc = 1){
+  if (sc <= 0) return '';
+  const fs = u * 10; let s = '', X = 0;
+  const lines = (x0, y0, w, h) => { let d = ''; for (let i = 1; i < w; i++) d += `M${x0 + i * u} ${y0}V${y0 + h * u}`; for (let j = 1; j < h; j++) d += `M${x0} ${y0 + j * u}H${x0 + w * u}`; return d; };
+  for (let i = 0; i < f; i++){ s += `<rect x="${X}" y="${-fs}" width="${fs}" height="${fs}" fill="${C.shade}" stroke="${C.ink}" stroke-width="3"/><path d="${lines(X, -fs, 10, 10)}" stroke="${C.ink}" stroke-width="1" opacity=".45"/>`; X += fs + 12; }
+  for (let i = 0; i < r; i++){ s += `<rect x="${X}" y="${-fs}" width="${u}" height="${fs}" fill="${C.shade}" stroke="${C.ink}" stroke-width="2.5"/><path d="${lines(X, -fs, 1, 10)}" stroke="${C.ink}" stroke-width="1" opacity=".45"/>`; X += u + 6; }
+  if (r) X += 8;
+  for (let i = 0; i < c; i++){ s += `<rect x="${X}" y="${-u}" width="${u}" height="${u}" fill="${C.shade}" stroke="${C.ink}" stroke-width="2.5"/>`; X += u + 6; }
+  return `<g transform="translate(${x} ${y}) scale(${sc})">${s}</g>`;
+}
+function pitcher(x, y, level, label, sc = 1){
+  if (sc <= 0) return '';
+  const h = 150, w = 96, fy = h * (1 - level);
+  return `<g transform="translate(${x} ${y}) scale(${sc})"><clipPath id="pc${Math.round(x)}"><path d="M${-w / 2} ${-h}h${w}l-8 ${h}h${-(w - 16)}z"/></clipPath>
+    <g clip-path="url(#pc${Math.round(x)})"><rect x="${-w / 2}" y="${-h + fy}" width="${w}" height="${h}" fill="#FFE97A"/></g>
+    <path d="M${-w / 2} ${-h}h${w}l-8 ${h}h${-(w - 16)}z" fill="none" stroke="${C.ink}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M${w / 2 - 4} ${-h + 26}q34 6 26 46q-6 22 -32 22" fill="none" stroke="${C.ink}" stroke-width="5"/>
+    ${txt(0, 46, label, 36, {w: 800, fill: label === '?' ? C.accent : C.ink})}</g>`;
+}
+const strikeT = (t, a) => pop(t, a, .35);
+
+/* ---------- background + chrome ---------- */
+const VIDEO = { titles: {1: 'Welcome to the bake sale!', 2: 'Big idea 1 · Line up the points', 3: 'Big idea 2 · Subtracting', 4: 'Big idea 3 · Counting money', 5: 'Big idea 4 · Making change', 6: 'Big idea 5 · Two-step problems', 7: 'Big idea 6 · Comparing & models', 8: 'Pop quiz!', 9: 'See you soon!'}, icon: '🧁', label: 'Dottie’s Decimal Bake Sale' };
+const SPEAKERS = { dottie: { name: 'Dottie', color: C.accent }, biscuit: { name: 'Biscuit', color: '#A0612A' } };
+function background(){
+  return `<defs><pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="13" cy="13" r="2.2" fill="#FFDDE9"/></pattern>
+    <pattern id="cloth" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#fff"/><rect width="20" height="20" fill="#FFD3E3"/><rect x="20" y="20" width="20" height="20" fill="#FFD3E3"/></pattern></defs>
+  <rect width="1280" height="720" fill="#FFF4F8"/><rect width="1280" height="720" fill="url(#dots)"/>
+  <rect x="0" y="560" width="1280" height="160" fill="url(#cloth)" opacity=".75"/><line x1="0" y1="560" x2="1280" y2="560" stroke="${C.line}" stroke-width="4"/>`;
+}
+
+/* ---------- scenes ---------- */
+const scenes = {};
+
+scenes[1] = t => {
+  let s = '';
+  const aw = pop(t, .2, .5);
+  if (aw > 0){ s += `<g transform="translate(780 96) scale(${aw}) translate(-780 -96)">`;
+    for (let i = 0; i < 10; i++) s += `<path d="M${400 + i * 76} 80h76v40q-38 34 -76 0z" fill="${i % 2 ? '#fff' : C.pop}" stroke="${C.ink}" stroke-width="3"/>`;
+    s += `<rect x="390" y="66" width="780" height="18" rx="9" fill="${C.ink}"/></g>`; }
+  s += txt(720, 226, 'Dottie’s Bake Sale', 78 * pop(t, S('d1') + .2) * until(t, W('d2', 'penny')), {w: 800, fill: C.accent});
+  // table with treats and price tags
+  s += `<rect x="360" y="430" width="560" height="130" rx="14" fill="url(#cloth)" stroke="${C.ink}" stroke-width="4"/><rect x="360" y="430" width="560" height="20" rx="8" fill="${C.soft}" stroke="${C.ink}" stroke-width="4"/>`;
+  const T = [['🧁', '$2.35', 'prices'], ['🍪', '$0.85', 'adding'], ['🥧', '$3.45', 'subtracting'], ['🥤', '$1.25', 'change']];
+  T.forEach(([e, p, w], i) => { const sc = pop(t, W('d1', w)); if (sc > 0) s += `<g transform="translate(${430 + i * 140} 400) scale(${sc})">${txt(0, 0, e, 80)}</g>` + tag(430 + i * 140, 320, .8, p, sc); });
+  // cash register
+  const cr = pop(t, E('d1'));
+  if (cr > 0) s += `<g transform="translate(1010 480) scale(${cr})"><rect x="-80" y="-60" width="160" height="90" rx="12" fill="${C.accent}" stroke="${C.ink}" stroke-width="4"/><rect x="-60" y="-110" width="120" height="54" rx="8" fill="#2E2433" stroke="${C.ink}" stroke-width="4"/>${txt(0, -72, t > W('b1', 'kaching') ? '$$$' : '0.00', 28, {w: 800, fill: '#7BE3BE'})}<rect x="-90" y="26" width="180" height="40" rx="8" fill="${C.popSoft}" stroke="${C.ink}" stroke-width="4"/>${[0, 1, 2].map(i => `<circle cx="${-40 + i * 40}" cy="-14" r="10" fill="#fff" stroke="${C.ink}" stroke-width="2.5"/>`).join('')}</g>`;
+  s += banner(720, 210, 'Every penny adds up!', 42, pop(t, W('d2', 'penny')));
+  const zA = S('b1') - .9;
+  if (t >= zA){
+    const p = prog(t, zA, zA + .9);
+    s += biscuit(t, lerp(1420, 1180, ease(p)), 600, 1.1, {face: -1, rot: p < 1 ? Math.sin(p * Math.PI) * -14 : 0, wagFast: t > W('b1', 'ring')});
+    if (t > W('b1', 'kaching') && t < W('b1', 'kaching') + 1.2) s += txt(1010, 330, '✨', 54 * pop(t, W('b1', 'kaching')));
+  }
+  s += dottie(t, 40, 380, 2.0 * pop(t, .9, .5), {happy: t < S('d1') + .5 || (t > E('d2') - .3)});
+  return s;
+};
+
+scenes[2] = t => {
+  let s = '';
+  // A: the rule (d3)
+  const aOp = fade(t, S('d3'), S('b2'), .4);
+  if (aOp > 0){
+    s += `<g opacity="${aOp}">` + banner(760, 140, 'Line up the decimal points!', 40, pop(t, W('d3', 'line')));
+    const c = pop(t, W('d3', 'tenths'));
+    s += colMath(760, 330, ['2.35', '1.4'], {cols: c, paint: (k, i) => i === 1 ? {sc: 1 + .4 * Math.max(0, Math.sin((t - W('d3', 'points')) * 6)) * until(t, W('d3', 'then'))} : null});
+    s += `</g>`;
+  }
+  // B: Biscuit lines up the last digits (b2, d4)
+  const bOp = fade(t, S('b2'), S('d5') + .1, .4);
+  if (bOp > 0){
+    const ans = t > W('b2', 'five', 1) ? '5.71' : '____';
+    s += `<g opacity="${bOp}">` + colMath(740, 220, ['4.6', '1.25'], {right: true, ans, paint: (k, i) => {
+      if (t > S('d4') && ((k === 0 && i === 2) || (k === 1 && i === 3))) return {fill: C.oops};
+      return k === 2 ? {fill: C.muted} : null; }});
+    s += xMark(760, 412, 120, pop(t, S('d4')));
+    if (t > W('d4', 'tenths')) s += pill(760, 520, '6 tenths ≠ 5 hundredths!', 30, C.oopsSoft, C.oops, pop(t, W('d4', 'tenths')));
+    s += `</g>`;
+  }
+  // C: lined up, with a zero (d5, d6)
+  const cOp = fade(t, S('d5'), S('d7'), .4);
+  if (cOp > 0){
+    const z = pop(t, W('d5', 'zero'));
+    const row0 = z > 0 ? '4.60' : '4.6';
+    const ans = reveal(t, '5.85', [W('d6', 'four') + .9, W('d6', 'five', 3) - .2, W('d6', 'tenths'), W('d6', 'hundredths')]);
+    s += `<g opacity="${cOp}">` + colMath(760, 220, [row0, '1.25'], {cols: 1, ans: t > S('d6') ? ans : null, paint: (k, i) => k === 0 && i === 3 ? {fill: C.accent, sc: z} : null});
+    s += pill(760, 540, 'a zero at the end doesn’t change it: 4.6 = 4.60', 26, C.popSoft, C.popText, pop(t, W('d5', 'change')) * until(t, S('d6')));
+    s += `</g>`;
+  }
+  // D: regrouping, 3.47 + 3.47 (d7)
+  const dOp = fade(t, S('d7'), SC('3') + 1, .4);
+  if (dOp > 0){
+    const ans = reveal(t, '6.94', [W('d7', 'six'), W('d7', 'six'), W('d7', 'nine'), W('d7', 'write')]);
+    s += `<g opacity="${dOp}">` + colMath(760, 220, ['3.47', '3.47'], {cols: 1, ans: t > W('d7', 'fourteen') ? ans : null, marks: [[0, 2, '1', pop(t, W('d7', 'regroup', 1))]]});
+    s += pill(760, 70 + 470, '14 hundredths = 1 tenth + 4 hundredths', 26, C.mint, C.mintText, pop(t, W('d7', 'fourteen')) * until(t, W('d7', 'three', 2)));
+    s += pill(760, 540, 'Two jars: $3.47 + $3.47 = $6.94', 28, C.pop, C.ink, pop(t, W('d7', 'ninetyfour')));
+    s += `</g>`;
+  }
+  const bA = S('b2') - .9, bB = S('d5') + .4;
+  if (t > bA && t < bB){
+    s += biscuit(t, enter(t, bA, 1420, 1170), 600, 1.0, {face: -1, dizzy: t > S('d4') + .4});
+    s += bubble(1110, 400, 'line up the last digits!', 22, pop(t, S('b2') + .3) * until(t, S('d4') + .2), pop(t, S('d4')));
+  }
+  s += dottie(t, 40, 380, 2.0, {happy: (t > W('d6', 'five', 3) && t < S('d7')) || t > W('d7', 'ninetyfour')});
+  return s;
+};
+
+scenes[3] = t => {
+  let s = '';
+  // A: ribbons, then 2.6 - 1.9 (d9 .. d11)
+  const aOp = fade(t, S('d9'), S('d12'), .4);
+  if (aOp > 0){
+    s += `<g opacity="${aOp}">`;
+    if (t < S('b3')){
+      const g = prog(t, W('d9', 'green'), W('d9', 'green') + .8), b = prog(t, W('d9', 'blue'), W('d9', 'blue') + .8);
+      s += `<rect x="360" y="190" width="${780 * ease(g)}" height="40" rx="20" fill="#4FCB9F" stroke="${C.ink}" stroke-width="3"/>` + txt(1180, 222, '2.6 m', 34 * pop(t, W('d9', 'six')), {w: 800, anchor: 'start'});
+      s += `<rect x="360" y="290" width="${570 * ease(b)}" height="40" rx="20" fill="${C.shade}" stroke="${C.ink}" stroke-width="3"/>` + txt(950, 322, '1.9 m', 34 * pop(t, W('d9', 'nine')), {w: 800, anchor: 'start'});
+      const q = pop(t, W('d9', 'longer'));
+      if (q > 0) s += `<g opacity="${Math.min(1, q)}"><line x1="930" y1="300" x2="1140" y2="300" stroke="${C.accent}" stroke-width="5" stroke-dasharray="10 8"/>${txt(1035, 380, '? m', 44, {w: 800, fill: C.accent})}</g>`;
+    } else {
+      const tr = W('d11', 'trade');
+      const ans = reveal(t, '0.7', [W('d11', 'zero', 0) - .1, W('d11', 'zero', 1) - .2, W('d11', 'seven')]);
+      s += colMath(760, 220, ['2.6', '1.9'], {op: '−', cols: 1, ans: t > W('d11', 'sixteen', 1) ? ans : null,
+        strike: [[0, 0, strikeT(t, tr)], [0, 2, strikeT(t, W('d11', 'sixteen'))]],
+        marks: [[0, 0, '1', pop(t, tr + .3)], [0, 2, '16', pop(t, W('d11', 'sixteen'))]]});
+      s += pill(760, 540, '1 whole = 10 tenths', 30, C.mint, C.mintText, pop(t, W('d11', 'ten')) * until(t, W('d11', 'zero', 1)));
+      s += pill(760, 540, 'green is 0.7 m longer', 30, C.pop, C.ink, pop(t, W('d11', 'meters')));
+    }
+    s += `</g>`;
+  }
+  // B: 1.8 - 1.36 (d12, d13)
+  const bOp = fade(t, S('d12'), SC('4') + 1, .4);
+  if (bOp > 0){
+    const z = pop(t, W('d12', 'zero', 1));
+    const rg = W('d12', 'regroup');
+    const ans = reveal(t, '0.44', [W('d12', 'zero', 2), W('d12', 'zero', 2), W('d12', 'four', 1), W('d12', 'four', 0)]);
+    s += `<g opacity="${bOp}">` + colMath(760, 220, [z > 0 ? '1.80' : '1.8', '1.36'], {op: '−', cols: 1, ans: t > rg ? ans : null,
+      paint: (k, i) => k === 0 && i === 3 ? {fill: C.accent, sc: z} : null,
+      strike: [[0, 2, strikeT(t, rg)], [0, 3, strikeT(t, rg + .4)]],
+      marks: [[0, 2, '7', pop(t, rg + .3)], [0, 3, '10', pop(t, rg + .6)]]});
+    s += pill(760, 540, 'Check: 0.44 + 1.36 = 1.80 ✓', 30, C.goodSoft, C.mintText, pop(t, W('d13', 'one', 1)));
+    s += `</g>`;
+  }
+  const bA = S('b3') - .9, bB = S('d11') + .3;
+  if (t > bA && t < bB){
+    s += biscuit(t, enter(t, bA, 1420, 1170), 600, 1.0, {face: -1});
+    s += bubble(1080, 420, '9 − 6 … 1.7!', 30, pop(t, W('b3', 'one') - .1) * until(t, S('d11')), pop(t, S('d10')));
+  }
+  s += dottie(t, 40, 380, 2.0, {happy: (t > W('d11', 'meters') && t < S('d12')) || t > W('d13', 'one', 1), paw: Math.sin(Math.PI * prog(t, W('d11', 'trade') - .3, W('d11', 'trade') + .6))});
+  return s;
+};
+
+scenes[4] = t => {
+  let s = '';
+  // A: count from biggest to smallest (d14, d15)
+  const aOp = fade(t, S('d14'), S('b4'), .4);
+  if (aOp > 0){
+    s += `<g opacity="${aOp}">`;
+    if (t < S('d15')){
+      s += emojiRow(760, 280, [['💵', 'bills', W('d14', 'bills')], ['🪙', 'quarters', W('d14', 'coins')], ['🪙', 'dimes', W('d14', 'coins') + .25], ['🪙', 'nickels', W('d14', 'coins') + .5], ['🟤', 'pennies', W('d14', 'smallest')]], t, 170);
+      s += pill(760, 470, 'biggest → smallest', 32, C.popSoft, C.popText, pop(t, W('d14', 'count')));
+    } else {
+      let cents = 0;
+      for (let i = 0; i < 3; i++){ const a = W('d15', 'three') + i * .2; if (t >= a){ s += bill2(430 + i * 170, enter(t, a, 60, 190, .35), 1, '$5'); cents += 500; } }
+      const Q = [[25, 'quarters'], [25, 'quarters'], [25, 'quarters'], [10, 'eightyfive'], [10, 'ninetyfive'], [1, 'ninetysix'], [1, 'ninetyseven'], [1, 'ninetyeight'], [1, 'ninetynine']];
+      Q.forEach(([v, w], i) => { const a = W('d15', w) + (i < 3 ? i * .18 : 0); if (t >= a){ s += coinV(390 + i * 72, enter(t, a, 250, 330, .3), v, .9); cents += v; } });
+      s += `<rect x="960" y="140" width="270" height="140" rx="30" fill="#fff" stroke="${C.line}" stroke-width="4"/>` + txt(1095, 180, 'Total', 28, {w: 700, fill: C.muted}) + txt(1095, 250, '$' + (cents / 100).toFixed(2), 62, {w: 800, fill: C.accentText});
+      s += pill(760, 470, '3 × $5 + 75¢ + 20¢ + 4¢ = $15.99', 30, C.pop, C.ink, pop(t, W('d15', 'fifteen', 1)));
+    }
+    s += `</g>`;
+  }
+  // B: more coins vs more money (b4 .. d17)
+  const bOp = fade(t, S('b4'), SC('5') + 1, .4);
+  if (bOp > 0){
+    s += `<g opacity="${bOp}">`;
+    const mine = [10, 10, 10, 5, 5, 5, 1, 1], theo = [25, 25, 5];
+    s += `<rect x="340" y="150" width="440" height="220" rx="26" fill="#fff" stroke="${C.line}" stroke-width="4"/>` + txt(560, 196, 'Biscuit · 8 coins', 30, {w: 800, fill: '#A0612A'});
+    mine.forEach((v, i) => { s += coinV(390 + (i % 4) * 100, 250 + Math.floor(i / 4) * 80, v, .9); });
+    s += `<rect x="830" y="150" width="380" height="220" rx="26" fill="#fff" stroke="${C.line}" stroke-width="4"/>` + txt(1020, 196, 'Theo · 3 coins', 30, {w: 800, fill: C.accentText});
+    theo.forEach((v, i) => { s += coinV(910 + i * 90, 280, v, 1.05); });
+    s += txt(560, 420, '47¢', 64 * pop(t, W('d16', 'fortyseven')), {w: 800});
+    s += txt(1020, 420, '55¢', 64 * pop(t, W('d16', 'fiftyfive')), {w: 800, fill: C.accentText});
+    if (t > W('d16', 'fiftyfive') + .4) s += txt(790, 425, '<', 70 * pop(t, W('d16', 'fiftyfive') + .4), {w: 800, fill: C.accent});
+    s += pill(780, 520, 'more coins ≠ more money', 34, C.pop, C.ink, pop(t, W('d17', 'more')));
+    s += `</g>`;
+    const bA = S('b4') - .9;
+    s += biscuit(t, enter(t, bA, 1420, 1180), 600, 1.0, {face: -1, wagFast: t < S('d16')});
+    s += bubble(1060, 500, '8 coins > 3 coins!', 26, pop(t, S('b4') + .3) * until(t, S('b5')), pop(t, W('d16', 'fiftyfive')));
+  }
+  s += dottie(t, 40, 380, 2.0, {happy: t > W('d15', 'fifteen', 1) && t < S('b4')});
+  return s;
+};
+
+scenes[5] = t => {
+  let s = '';
+  // A: the sale and Biscuit's $4 (d18, b6, d19)
+  const aOp = fade(t, S('d18'), S('d20'), .4);
+  if (aOp > 0){
+    s += `<g opacity="${aOp}">`;
+    const ck = pop(t, W('d18', 'cake'));
+    if (ck > 0) s += `<g transform="translate(560 250) scale(${ck})">${cake(0, 0, 1.6)}</g>` + tag(560, 400, 1, '$16.87', pop(t, W('d18', 'sixteen')));
+    const bl = pop(t, W('d18', 'twenty'));
+    if (bl > 0) s += bill2(860, 250, 1.3 * bl, '$20') + txt(860, 360, 'paid', 30 * bl, {w: 700, fill: C.muted});
+    if (t > W('b6', 'here')) s += bill2(860, 460, .8, '$1') + bill2(880, 470, .8, '$1') + bill2(900, 480, .8, '$1') + bill2(920, 490, .8, '$1') + xMark(890, 475, 90, pop(t, S('d19')));
+    s += pill(560, 520, 'the cents count too!', 30, C.oopsSoft, C.oops, pop(t, W('d19', 'cents')));
+    s += `</g>`;
+  }
+  // B: 20.00 - 16.87 (d20)
+  const bOp = fade(t, S('d20'), S('d21'), .4);
+  if (bOp > 0){
+    const z = pop(t, W('d20', 'zero'));
+    const rg = W('d20', 'nines');
+    const ans = reveal(t, '3.13', [W('d20', 'three', 1), W('d20', 'three', 1), W('d20', 'one'), W('d20', 'three', 0)]);
+    s += `<g opacity="${bOp}">` + colMath(780, 220, [z > 0 ? '20.00' : '20', '16.87'], {op: '−', cols: 1, ans: t > W('d20', 'ten', 1) ? ans : null,
+      paint: (k, i) => k === 0 && i >= 2 ? {fill: C.accent, sc: z} : null,
+      strike: [[0, 0, strikeT(t, rg - .5)], [0, 1, strikeT(t, rg - .3)], [0, 3, strikeT(t, rg)], [0, 4, strikeT(t, W('d20', 'ten'))]],
+      marks: [[0, 0, '1', pop(t, rg - .4)], [0, 1, '9', pop(t, rg - .2)], [0, 3, '9', pop(t, rg + .1)], [0, 4, '10', pop(t, W('d20', 'ten'))]]});
+    s += pill(780, 540, 'change = $3.13', 34, C.pop, C.ink, pop(t, W('d20', 'thirteen')));
+    s += `</g>`;
+  }
+  // C: count up (d21)
+  const cOp = fade(t, S('d21'), SC('6') + 1, .4);
+  if (cOp > 0){
+    s += `<g opacity="${cOp}">`;
+    const stops = [['$16.87', S('d21') + .3], ['$16.90', W('d21', 'ninety')], ['$17.00', W('d21', 'seventeen')], ['$20.00', W('d21', 'twenty')]];
+    stops.forEach(([l, a], i) => { const sc = pop(t, a); s += pill(420 + i * 240, 200, l, 34, i === 3 ? C.pop : '#fff', C.ink, sc); if (i && sc > 0) s += txt(420 + i * 240 - 120, 212, '→', 44 * sc, {w: 800, fill: C.accent}); });
+    for (let i = 0; i < 3; i++){ const a = W('d21', 'pennies') + i * .2; if (t > a) s += coinV(600 + i * 60, enter(t, a, 260, 320, .3), 1); }
+    if (t > W('d21', 'dime')) s += coinV(800, enter(t, W('d21', 'dime'), 260, 320, .3), 10);
+    for (let i = 0; i < 3; i++){ const a = W('d21', 'bills') + i * .2; if (t > a) s += bill2(980 + i * 30, enter(t, a, 260, 330, .3) + i * 14, .8, '$1'); }
+    s += txt(780, 470, '3 pennies + 1 dime + $3 = $3.13', 44 * pop(t, W('d21', 'twenty') + .3), {w: 800, fill: C.accentText});
+    s += `</g>`;
+  }
+  const bA = S('b6') - .9, bB = S('d20') + .2;
+  if (t > bA && t < bB){
+    s += biscuit(t, enter(t, bA, 1420, 1180), 600, 1.0, {face: -1, holding: ''});
+    s += bubble(1100, 190, '20 − 16 = 4!', 30, pop(t, S('b6') + .2) * until(t, S('d20')), pop(t, S('d19')));
+  }
+  s += dottie(t, 40, 380, 2.0, {happy: (t > W('d20', 'thirteen') && t < S('d21')) || t > W('d21', 'twenty') + .3});
+  return s;
+};
+
+scenes[6] = t => {
+  let s = '';
+  // A: flour + 2 jars of sprinkles (d22 .. d24)
+  const aOp = fade(t, S('d22'), S('d25'), .4);
+  if (aOp > 0){
+    s += `<g opacity="${aOp}">`;
+    const it = (x, e, name, price, a) => { const sc = pop(t, a); return sc > 0 ? `<g transform="translate(${x} 200) scale(${sc})">${txt(0, 0, e, 70)}${txt(0, 50, name, 26, {w: 700, fill: C.muted})}</g>` + tag(x, 300, .8, price, sc) : ''; };
+    s += it(450, '🌾', 'flour', '$12.89', W('d22', 'flour'));
+    s += it(680, '🫙', 'sprinkles', '$3.47', W('d22', 'jars'));
+    s += it(860, '🫙', 'sprinkles', '$3.47', W('d22', 'jars') + .3);
+    const s1 = pop(t, W('d23', 'step'));
+    if (s1 > 0) s += card(1080, 230, 290, 120, s1, txt(0, -18, 'Step 1', 26, {w: 800, fill: C.muted}) + txt(0, 28, '3.47 + 3.47 = ' + (t > W('d23', 'ninetyfour') ? '6.94' : '?'), 30, {w: 800}));
+    const s2 = pop(t, W('d24', 'step'));
+    if (s2 > 0) s += card(780, 450, 520, 110, s2, txt(0, -14, 'Step 2', 26, {w: 800, fill: C.muted}) + txt(0, 30, '12.89 + 6.94 = ' + (t > W('d24', 'nineteen') ? '$19.83' : '?'), 34, {w: 800, fill: C.accentText}));
+    s += `</g>`;
+  }
+  // B: the missing pitcher (d25)
+  const bOp = fade(t, S('d25'), SC('7') + 1, .4);
+  if (bOp > 0){
+    s += `<g opacity="${bOp}">`;
+    s += pitcher(460, 330, .45, '0.45 L', pop(t, W('d25', 'zero')));
+    s += pitcher(640, 330, .7, '0.7 L', pop(t, W('d25', 'seven')));
+    const big = t > W('d25', 'liters', 1) - .4;
+    s += pitcher(840, 330, big ? .85 : .0, big ? '0.85 L' : '?', pop(t, W('d25', 'three')) * 1.1);
+    s += pill(1110, 180, 'total: 2 L', 28, C.popSoft, C.popText, pop(t, W('d25', 'liters') - .3));
+    s += pill(780, 470, '0.45 + 0.70 = 1.15', 30, C.mint, C.mintText, pop(t, W('d25', 'add')));
+    s += pill(780, 535, '2.00 − 1.15 = 0.85', 30, C.pop, C.ink, pop(t, W('d25', 'subtract')));
+    s += `</g>`;
+  }
+  const bA = S('b7') - .9, bB = S('d24') + .8;
+  if (t > bA && t < bB){
+    s += biscuit(t, enter(t, bA, 1420, 1180), 600, 1.0, {face: -1});
+    s += bubble(1050, 360, '12.89 + 3.47?', 28, pop(t, S('b7') + .2) * until(t, W('d24', 'step')), pop(t, S('d24')));
+  }
+  s += dottie(t, 40, 380, 2.0, {happy: (t > W('d24', 'nineteen') && t < S('d25')) || t > W('d25', 'liters', 1)});
+  return s;
+};
+
+scenes[7] = t => {
+  let s = '';
+  // A: compare $84.17 and $84.09 (d26, d27)
+  const aOp = fade(t, S('d26'), S('d28'), .4);
+  if (aOp > 0){
+    s += `<g opacity="${aOp}">`;
+    s += banner(760, 130, 'Compare left → right', 36, pop(t, W('d26', 'compare', 1)) * until(t, S('d27')));
+    const r1 = pop(t, W('d27', 'ivy')), r2 = pop(t, W('d27', 'rosa'));
+    const cx = 800, P = [-160, -90, 0, 90, 160];
+    const hl = t > W('d27', 'tenths', 0) ? 3 : t > W('d27', 'ones') ? 1 : t > W('d27', 'tens') ? 0 : -1;
+    if (hl >= 0){ const x = cx + [-150, -80, 0, 50, 120][hl]; s += `<rect x="${x - 36}" y="${215}" width="72" height="210" rx="16" fill="${hl === 3 ? C.pop : C.mint}" opacity=".7"/>`; }
+    const row = (y, str, name, sc, col) => sc > 0 ? `<g opacity="${Math.min(1, sc)}">${txt(cx - 300, y, name, 44, {w: 800, fill: col, anchor: 'end'})}${txt(cx - 220, y, '$', 76, {w: 800})}${txt(cx - 150, y, str[0], 86, {w: 800})}${txt(cx - 80, y, str[1], 86, {w: 800})}<circle cx="${cx - 20}" cy="${y - 10}" r="10" fill="${C.accent}"/>${txt(cx + 50, y, str[3], 86, {w: 800})}${txt(cx + 120, y, str[4], 86, {w: 800})}</g>` : '';
+    s += row(300, '84.17', 'Ivy', r1, C.accentText) + row(400, '84.09', 'Rosa', r2, '#2B7884');
+    const win = pop(t, W('d27', 'beats'));
+    if (win > 0) s += txt(cx + 260, 300, '👑', 60 * win) + pill(780, 520, '1 tenth > 0 tenths, so $84.17 > $84.09', 28, C.pop, C.ink, win);
+    s += `</g>`;
+  }
+  // B: flats, rods, cubes (d28, b8, d29)
+  const bOp = fade(t, S('d28'), SC('8') + 1, .4);
+  if (bOp > 0){
+    s += `<g opacity="${bOp}">`;
+    if (t < S('b8') + .3){
+      s += blocks(420, 380, 1, 0, 0, 16, pop(t, W('d28', 'flat'))) + txt(500, 440, '1 whole', 34 * pop(t, W('d28', 'flat')), {w: 800, fill: C.mintText});
+      s += blocks(720, 380, 0, 1, 0, 16, pop(t, W('d28', 'rod'))) + txt(728, 440, '0.1', 34 * pop(t, W('d28', 'rod')), {w: 800, fill: C.accentText});
+      s += blocks(900, 380, 0, 0, 1, 16, pop(t, W('d28', 'cube'))) + txt(908, 440, '0.01', 34 * pop(t, W('d28', 'cube')), {w: 800, fill: C.accentText});
+    } else {
+      const m1 = pop(t, S('b8') + .3);
+      s += blocks(360, 270, 2, 0, 9, 11, m1) + txt(880, 240, t > W('d29', 'zero') ? '2.09' : '?', 64 * m1, {w: 800, fill: t > W('d29', 'zero') ? C.accentText : C.muted});
+      const m2 = pop(t, W('d29', 'seven') - .4);
+      s += blocks(360, 440, 2, 7, 0, 11, m2) + txt(880, 410, '2.7', 64 * m2, {w: 800, fill: C.accentText});
+      s += pill(700, 110, 'rods are tenths, cubes are hundredths', 26, C.mint, C.mintText, pop(t, W('d29', 'rods')));
+      if (t > W('d29', 'seven')) s += pill(700, 530, '2.09 < 2.6 < 2.7', 34, C.pop, C.ink, pop(t, W('d29', 'seven') + .4));
+    }
+    s += `</g>`;
+    const bA = S('b8') - .9;
+    if (t > bA){
+      s += biscuit(t, enter(t, bA, 1420, 1180), 600, 1.0, {face: -1});
+      s += bubble(1060, 300, 'tons of cubes = more!', 24, pop(t, S('b8') + .3) * until(t, W('d29', 'seven')), pop(t, S('d29')));
+    }
+  }
+  s += dottie(t, 40, 380, 2.0, {happy: t > W('d27', 'beats') && t < S('d28')});
+  return s;
+};
+
+scenes[8] = t => {
+  let s = '';
+  s += txt(780, 300, 'POP QUIZ!', 110 * pop(t, S('d30')) * until(t, S('d31') - .1), {w: 800, fill: C.accent});
+  s += txt(780, 380, 'Say your answer out loud!', 38 * pop(t, W('d30', 'say')) * until(t, S('d31') - .1), {w: 600, fill: C.muted});
+  const QA = [['d31', 'd32'], ['d33', 'd34'], ['d35', 'd36'], ['d37', 'd38']];
+  const PIC = {
+    d31: () => txt(780, 370, '3.2 + 0.58 = ?', 70, {w: 800}),
+    d33: () => `${tag(640, 350, 1, '$3.65', 1)}${txt(780, 362, '→', 60, {w: 800, fill: C.accent})}${bill2(930, 350, .9, '$5')}`,
+    d35: () => `${coinV(560, 350, 25, 1.2)}${coinV(650, 350, 25, 1.2)}${txt(780, 364, 'or', 44, {w: 700, fill: C.muted})}${[0, 1, 2, 3].map(i => coinV(880 + i * 66, 352, 10, 1.15)).join('')}`,
+    d37: () => txt(780, 370, '2.09  or  2.1', 74, {w: 800})
+  };
+  QA.forEach(([q, a], i) => {
+    const end = i < 3 ? S(QA[i + 1][0]) - .1 : SC('9') - .1;
+    if (t < S(q) - .1 || t >= end) return;
+    const qtext = L[q].caption.replace(/^\w+\.\s*/, '');
+    const sc = pop(t, S(q) - .1);
+    s += `<g transform="translate(780 300) scale(${sc}) translate(-780 -300)"><rect x="350" y="120" width="860" height="350" rx="28" fill="#fff" stroke="${C.ink}" stroke-width="4"/>
+      <circle cx="410" cy="180" r="36" fill="${C.accent}"/>${txt(410, 194, String(i + 1), 40, {w: 800, fill: '#fff'})}
+      ${wrap(qtext, 36).map((ln, j) => txt(800, 192 + j * 46, ln, 36, {w: 700})).join('')}`;
+    if (t < S(a) - .05) s += PIC[q]();
+    if (t >= E(q) && t < S(a)){
+      const rem = S(a) - t, n = Math.ceil(rem / ((S(a) - E(q)) / 3));
+      const fr = (rem % ((S(a) - E(q)) / 3)) / ((S(a) - E(q)) / 3);
+      s += `<circle cx="1130" cy="410" r="40" fill="${C.popSoft}" stroke="${C.line}" stroke-width="8"/><circle cx="1130" cy="410" r="40" fill="none" stroke="${C.pop}" stroke-width="8" stroke-dasharray="${251 * fr} 400" transform="rotate(-90 1130 410)"/>${txt(1130, 425, String(n), 42, {w: 800})}`;
+    }
+    if (t >= S(a) - .05){
+      const ans = wrap(L[a].caption, 40);
+      const ap = pop(t, S(a) - .05);
+      s += `<g transform="translate(780 ${370 - (ans.length - 1) * 20}) scale(${ap})"><rect x="-400" y="-34" width="800" height="${54 + ans.length * 38}" rx="20" fill="${C.goodSoft}" stroke="${C.good}" stroke-width="4"/>${ans.map((ln, j) => txt(0, 6 + j * 38, (j === 0 ? '✓ ' : '') + ln, 30, {w: 700, fill: '#11704F'})).join('')}</g>`;
+    }
+    s += `</g>`;
+  });
+  const thinking = QA.some(([q, a]) => t >= E(q) && t < S(a));
+  s += biscuit(t, 1180, 600, .85, {face: -1, wagFast: thinking});
+  if (thinking) s += txt(1200, 500, '🤔', 44);
+  s += dottie(t, 40, 380, 2.0, {happy: QA.some(([, a]) => t >= S(a) && t < E(a) + .5)});
+  return s;
+};
+
+scenes[9] = t => {
+  let s = '';
+  const cp = pop(t, S('d39'));
+  if (cp > 0){
+    s += `<g transform="translate(800 210) scale(${cp})">${cake(0, 0, 1.6)}<text x="0" y="-62" font-size="56" text-anchor="middle">⭐</text></g>`;
+    s += txt(800, 360, 'You’re a bake sale superstar!', 54 * cp, {w: 800, fill: C.accent});
+  }
+  s += pill(800, 440, '⭐ Try the quiz for stars! ⭐', 28, C.popSoft, C.ink, pop(t, W('d39', 'quiz')));
+  for (let i = 0; i < 8; i++){ const a = S('d39') + .4 + i * .2; if (t > a){ const tw = .6 + .4 * Math.sin(t * 4 + i); s += txt(400 + ((i * 173) % 800), 110 + ((i * 97) % 120), '✦', 34 * tw, {fill: C.pop}); } }
+  const x = lerp(1420, 1170, ease(prog(t, S('d39') + .6, S('d39') + 1.4)));
+  const spinA = E('d40') + .2;
+  const rot = t > spinA ? 360 * ease(prog(t, spinA, spinA + .8)) : 0;
+  const hop = t > spinA ? Math.abs(Math.sin((t - spinA) * 6)) * 22 : undefined;
+  s += biscuit(t, x, 560, 1.15, {face: -1, rot, hop, wagFast: t > S('b9')});
+  s += pill(1040, 270, 'line up the points, not the digits!', 22, C.mint, C.mintText, pop(t, W('b9', 'points')) * until(t, spinA));
+  s += dottie(t, 40, 380, 2.0, {happy: t > E('d40')});
+  const endP = pop(t, spinA + 1.0);
+  if (endP > 0) s += banner(780, 540, 'The End!', 48, endP);
+  return s;
+};
+
+/* ---------- frame ---------- */
+runVideo({ scenes, background, bg: '#FFF4F8' });
+
+window.SFX = () => {
+  const c = [];
+  const add = (t, k) => c.push({t, k});
+  add(.2, 'whoosh'); add(S('d1') + .2, 'ding');
+  ['prices', 'adding', 'subtracting', 'change'].forEach(w => add(W('d1', w), 'pop'));
+  add(E('d1'), 'click'); add(S('b1') - .9, 'whoosh'); add(W('b1', 'kaching'), 'coin');
+  add(W('d2', 'penny'), 'boop');
+  add(W('d3', 'line'), 'pop');
+  add(W('b2', 'five', 1), 'boop'); add(S('d4'), 'wrong');
+  add(W('d5', 'zero'), 'pop');
+  [W('d6', 'hundredths'), W('d6', 'tenths'), W('d6', 'four') + .9].forEach(x => add(x, 'tick')); add(W('d6', 'five', 3) - .2, 'ding');
+  add(W('d7', 'regroup', 1), 'pop'); add(W('d7', 'ninetyfour'), 'ding');
+  add(W('d9', 'green'), 'whoosh'); add(W('d9', 'blue'), 'whoosh');
+  add(W('b3', 'one') - .1, 'boop'); add(S('d10'), 'wrong');
+  add(W('d11', 'trade'), 'pop'); add(W('d11', 'seven'), 'tick'); add(W('d11', 'meters'), 'ding');
+  add(W('d12', 'zero', 1), 'pop'); add(W('d12', 'regroup'), 'pop'); add(W('d12', 'zero', 2), 'ding');
+  add(W('d13', 'one', 1), 'ding');
+  for (let i = 0; i < 3; i++) add(W('d15', 'three') + i * .2, 'click');
+  for (let i = 0; i < 3; i++) add(W('d15', 'quarters') + i * .18, 'coin');
+  ['eightyfive', 'ninetyfive', 'ninetysix', 'ninetyseven', 'ninetyeight', 'ninetynine'].forEach(w => add(W('d15', w), 'coin'));
+  add(W('d15', 'fifteen', 1), 'ding');
+  add(S('b4') - .9, 'whoosh'); add(W('d16', 'fiftyfive'), 'wrong'); add(W('d17', 'more'), 'ding');
+  add(W('d18', 'cake'), 'pop'); add(W('d18', 'twenty'), 'whoosh');
+  add(W('b6', 'here'), 'click'); add(S('d19'), 'wrong');
+  add(W('d20', 'zero'), 'pop'); add(W('d20', 'nines'), 'pop'); add(W('d20', 'thirteen'), 'ding');
+  for (let i = 0; i < 3; i++) add(W('d21', 'pennies') + i * .2, 'coin');
+  add(W('d21', 'dime'), 'coin'); add(W('d21', 'twenty'), 'ding');
+  add(W('d23', 'step'), 'pop'); add(W('b7', 'sixteen'), 'boop'); add(S('d24'), 'wrong'); add(W('d24', 'nineteen'), 'ding');
+  add(W('d25', 'add'), 'pop'); add(W('d25', 'subtract'), 'pop'); add(W('d25', 'liters', 1) - .4, 'splash');
+  add(W('d27', 'beats'), 'ding');
+  ['flat', 'rod', 'cube'].forEach(w => add(W('d28', w), 'pop'));
+  add(S('d29'), 'wrong'); add(W('d29', 'seven'), 'ding');
+  [['d31', 'd32'], ['d33', 'd34'], ['d35', 'd36'], ['d37', 'd38']].forEach(([q, a]) => { const d = (S(a) - E(q)) / 3; for (let i = 0; i < 3; i++) add(E(q) + i * d, 'tick'); add(S(a) - .05, 'ding'); });
+  add(S('d39') + .1, 'tada'); add(E('d40') + .2, 'whoosh'); add(E('d40') + 1.2, 'tada');
+  return c;
+};
+seek(0);
+</script>
+</body></html>
