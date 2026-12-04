@@ -1,11 +1,16 @@
 {
-  // Tells `wrangler deploy` to publish dist/ as a static-assets-only
-  // Worker — no custom script/logic, it just serves the files as-is
-  // (equivalent to what Cloudflare Pages does). dist/ is what
-  // `npm run build` (Vite) writes, so a deploy is always: build, then
-  // deploy. `_headers` is copied into dist/ by the build (from public/)
-  // and picked up automatically from this directory.
+  // Tells `wrangler deploy` to publish dist/ as a static-assets Worker: it
+  // serves the files as-is (equivalent to what Cloudflare Pages does).
+  // dist/ is what `npm run build` (Vite) writes, so a deploy is always:
+  // build, then deploy. `_headers` is copied into dist/ by the build (from
+  // public/) and picked up automatically from this directory.
+  //
+  // The one exception is the lesson videos, which go through the small
+  // script in worker/index.js first (see run_worker_first below): Static
+  // Assets ignores Range requests, and Safari on iPad won't play a video
+  // without them.
   "name": "study-detective-agency",
+  "main": "worker/index.js",
   "compatibility_date": "2026-08-24",
   // Wrangler runs this itself before `deploy` / `versions upload`, so the
   // deploy cannot see a stale or missing dist/ no matter what invokes it —
@@ -22,6 +27,12 @@
     // not relying on an unstated default. Every internal link in this
     // site is written extension-less to match, and the cleanUrls()
     // plugin in vite.config.mjs mimics the same resolution in dev.
-    "html_handling": "auto-trailing-slash"
+    "html_handling": "auto-trailing-slash",
+    // The Worker reaches the files through this binding (env.ASSETS).
+    "binding": "ASSETS",
+    // Only these paths run the Worker; everything else is served straight
+    // from Static Assets, free and uncounted. Each match is a Worker request
+    // against the plan's daily limit, so keep this to the videos.
+    "run_worker_first": ["/assets/*.mp4"]
   }
 }

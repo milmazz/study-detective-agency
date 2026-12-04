@@ -124,7 +124,14 @@ the deploy cannot see a stale or missing `dist/` no matter what invokes it.
 The only prerequisite is installed dependencies, which Workers Builds'
 automatic `npm clean-install` step already covers.
 
-- `wrangler.jsonc` — deploy config (asset directory, clean-URL handling)
+- `wrangler.jsonc` — deploy config (asset directory, clean-URL handling,
+  and which paths run the Worker)
+- `worker/index.js` — a small Worker that only the lesson videos
+  (`/assets/*.mp4`) go through. Static Assets ignores `Range` requests, and
+  Safari on iPhone and iPad won't play a `<video>` unless the server answers
+  them with `206 Partial Content`, so the Worker slices the file itself.
+  Everything else is served straight from Static Assets without running it.
+  `test/range-worker.test.js` covers it and the routing.
 - `public/` — files the build copies into `dist/` verbatim: `_headers`
   (Cache-Control rules Cloudflare applies per path) and the og:image,
   which needs a stable URL because social scrapers cache by URL
