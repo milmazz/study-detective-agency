@@ -4,7 +4,7 @@
 **Length:** about 7 minutes (estimated; the real narration sets it).
 **Cast:**
 - **DOTTIE**: the bunny baker from the Decimal Bakery, now running a bake sale. Main narrator.
-- **BISCUIT**: her puppy apprentice, on the cash register. His mistakes are the study guide's wrong answer choices: lining up the last digits instead of the points (4.6 + 1.25 = 5.71), flipping a subtraction (2.6 − 1.9 = 1.7), more coins = more money, change without the cents ($20 − $16.87 = $4), counting one jar instead of two ($16.36), and "lots of cubes" being bigger than 2.6.
+- **BISCUIT**: her puppy apprentice, on the cash register. His mistakes are the study guide's wrong answer choices: lining up the last digits instead of the points (4.6 + 1.25 = 1.71), flipping a subtraction (2.6 − 1.9 = 1.7), more coins = more money, change without the cents ($20 − $16.87 = $4), counting one jar instead of two ($16.36), and "lots of cubes" being bigger than 2.6.
 
 *Lines in italics are what's on screen and are never read aloud.*
 
@@ -23,11 +23,11 @@
 
 ## Scene 2: Line up the points (adding)
 
-*"Line up the decimal points!" over 2.35 + 1.4 with the tenths and hundredths columns tinted. Biscuit stacks 4.6 over 1.25 by the last digit and gets 5.71 (crossed out: "6 tenths ≠ 5 hundredths"). Then 4.60 + 1.25 lined up, the zero popping in, answer 5.85 written right to left. Then 3.47 + 3.47 with a regrouped 1 over the tenths: $6.94.*
+*"Line up the decimal points!" over 2.35 + 1.4 with the tenths and hundredths columns tinted. Biscuit stacks 4.6 over 1.25 by the last digit and gets 1.71 (crossed out: "6 tenths ≠ 5 hundredths"). Then 4.60 + 1.25 lined up, the zero popping in, answer 5.85 written right to left. Then 3.47 + 3.47 with a regrouped 1 over the tenths: $6.94.*
 
 **DOTTIE:** Big idea number one: to add decimals, line up the decimal points. Then tenths sit on tenths, and hundredths sit on hundredths.
 
-**BISCUIT:** Watch me! Four point six plus one point two five. I'll line up the last digits. Five point seven one!
+**BISCUIT:** Watch me! Four point six plus one point two five. I'll line up the last digits. One point seven one!
 
 **DOTTIE:** Oops! You lined up the digits on the right, so the six tenths landed on top of five hundredths.
 

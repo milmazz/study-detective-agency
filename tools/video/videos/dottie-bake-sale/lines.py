@@ -22,7 +22,7 @@ SCRIPT = [
     # 2: Line up the points (adding)
     ("d3", D, "Big idea number one: to add decimals, line up the decimal points. Then tenths sit on tenths, and hundredths sit on hundredths.", 2),
     ("pause", 0.8, 2),
-    ("b2", B, "[confidently] Watch me! Four point six plus one point two five. I'll line up the last digits. Five point seven one!", 2),
+    ("b2", B, "[confidently] Watch me! Four point six plus one point two five. I'll line up the last digits. One point seven one!", 2),
     ("pause", 0.4, 2),
     ("d4", D, "[gently] Oops! You lined up the digits on the right, so the six tenths landed on top of five hundredths.", 2),
     ("d5", D, "Line up the points instead. Four point six has an empty hundredths place, so write a zero: four point six zero. That zero doesn't change the number.", 2),

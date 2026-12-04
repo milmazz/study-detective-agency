@@ -296,7 +296,7 @@ scenes[2] = t => {
   // B: Biscuit lines up the last digits (b2, d4)
   const bOp = fade(t, S('b2'), S('d5') + .1, .4);
   if (bOp > 0){
-    const ans = t > W('b2', 'five', 1) ? '5.71' : '____';
+    const ans = t > W('b2', 'one', 1) ? '1.71' : '____';
     s += `<g opacity="${bOp}">` + colMath(740, 220, ['4.6', '1.25'], {right: true, ans, paint: (k, i) => {
       if (t > S('d4') && ((k === 0 && i === 2) || (k === 1 && i === 3))) return {fill: C.oops};
       return k === 2 ? {fill: C.muted} : null; }});
@@ -619,7 +619,7 @@ window.SFX = () => {
   add(E('d1'), 'click'); add(S('b1') - .9, 'whoosh'); add(W('b1', 'kaching'), 'coin');
   add(W('d2', 'penny'), 'boop');
   add(W('d3', 'line'), 'pop');
-  add(W('b2', 'five', 1), 'boop'); add(S('d4'), 'wrong');
+  add(W('b2', 'one', 1), 'boop'); add(S('d4'), 'wrong');
   add(W('d5', 'zero'), 'pop');
   [W('d6', 'hundredths'), W('d6', 'tenths'), W('d6', 'four') + .9].forEach(x => add(x, 'tick')); add(W('d6', 'five', 3) - .2, 'ding');
   add(W('d7', 'regroup', 1), 'pop'); add(W('d7', 'ninetyfour'), 'ding');
