@@ -29,7 +29,12 @@ const ASSET_HEADERS = {
 
 export default {
   async fetch(request, env) {
-    return withByteRanges(request, await env.ASSETS.fetch(request));
+    // TEMP DIAGNOSTIC (remove before merge): what does the Worker receive?
+    const res = withByteRanges(request, await env.ASSETS.fetch(request));
+    const h = new Headers(res.headers);
+    h.set('X-Debug-Range', request.headers.get('Range') ?? '(none)');
+    h.set('X-Debug-Header-Names', [...request.headers.keys()].join(','));
+    return new Response(res.body, { status: res.status, headers: h });
   }
 };
 
