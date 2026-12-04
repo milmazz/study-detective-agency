@@ -294,8 +294,8 @@ scenes[4] = t => {
       g += txt(x + 26, 515, 'Month ' + (i + 1), 15, {w: 700, fill: C.muted}); });
     // trend arrows
     const up = pop(t, W('n16', 'warmer')) * (1 - down), dn = pop(t, W('n17', 'down'));
-    if (up > 0) g += `<path d="M400 300L590 250" stroke="${C.good}" stroke-width="7" stroke-linecap="round" marker-end="url(#ah)" opacity="${up}"/><path d="M700 330L890 270" stroke="${C.good}" stroke-width="7" stroke-linecap="round" opacity="${up}"/>`;
-    if (dn > 0) g += `<path d="M400 250L590 310" stroke="${C.oops}" stroke-width="7" stroke-linecap="round" opacity="${dn}"/><path d="M700 300L890 360" stroke="${C.oops}" stroke-width="7" stroke-linecap="round" opacity="${dn}"/>`;
+    if (up > 0) g += `<path d="M400 300L590 250" stroke="${C.good}" stroke-width="7" stroke-linecap="round" marker-end="url(#ah)" opacity="${up}"/><path d="M700 310L890 220" stroke="${C.good}" stroke-width="7" stroke-linecap="round" opacity="${up}"/>`;
+    if (dn > 0) g += `<path d="M400 250L590 310" stroke="${C.oops}" stroke-width="7" stroke-linecap="round" opacity="${dn}"/><path d="M700 282L890 342" stroke="${C.oops}" stroke-width="7" stroke-linecap="round" opacity="${dn}"/>`;
     s += g + `</g>`;
   }
   // the answer cards

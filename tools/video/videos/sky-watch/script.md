@@ -3,8 +3,8 @@
 **Topic:** Patterns in the Natural World unit study guide: why seasons happen, the seasonal patterns of temperature, daylight and the Sun's height, predicting the next season from a table or graph, the Moon's reflected light, the same side facing Earth, the eight phases in order, waxing and waning, and the lunar cycle.
 **Length:** about 6 minutes (the real narration sets it).
 **Cast:**
-- **NOVA**: an owl astronomer with a telescope in her tree. Main narrator. Voice: Matilda (ElevenLabs stock voice), warm and friendly.
-- **GUS**: a groundhog who predicts seasons for a living. His mix-ups are the classic wrong answers: seasons come from distance to the Sun, the Sun is high in winter, rising numbers mean colder, the Moon makes its own light, the phases are Earth's shadow, and waxing means shrinking. Voice: Liam (ElevenLabs stock voice), young and energetic.
+- **NOVA**: an owl astronomer with a telescope in her tree. Main narrator. Voice: Emma - Bright Kids Educator (ElevenLabs voice library), warm and bright.
+- **GUS**: a groundhog who predicts seasons for a living. His mix-ups are the classic wrong answers: seasons come from distance to the Sun, the Sun is high in winter, rising numbers mean colder, the Moon makes its own light, the phases are Earth's shadow, and waxing means shrinking. Voice: Gus - Natural Goofy Best Friend (ElevenLabs voice library), cheery and goofy.
 
 Generated from `lines.py`, which is what gets narrated; edit that file, then regenerate this one. *Lines in italics are what's on screen and are never read aloud.*
 

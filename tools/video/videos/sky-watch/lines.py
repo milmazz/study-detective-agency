@@ -89,7 +89,7 @@ SCRIPT = [
     ("n31", N, "Earth is tilted on its axis as it orbits the Sun, so different places get different amounts of sunlight.", 8),
     ("pause", 1.0, 8),
     ("n32", N, "Two. The temperatures go down: ninety-one, eighty-two, seventy-one degrees. Which season is coming next?", 8),
-    ("pause", 3.5, 8),
+    ("pause", 0.6, 8),  # the recording of n32 already ends in 3 s of quiet
     ("n33", N, "Winter! Getting cooler means fall, and winter comes after fall.", 8),
     ("pause", 1.0, 8),
     ("n34", N, "Three. Where does moonlight come from?", 8),
@@ -97,7 +97,7 @@ SCRIPT = [
     ("n35", N, "The Sun! The Moon reflects sunlight.", 8),
     ("pause", 1.0, 8),
     ("n36", N, "Four. Tonight's moon is a waxing gibbous. Which phase comes next?", 8),
-    ("pause", 0.6, 8),  # the recording of n36 already ends in 3 s of quiet
+    ("pause", 3.5, 8),
     ("n37", N, "A full moon!", 8),
     ("pause", 1.2, 8),
 
@@ -109,9 +109,10 @@ SCRIPT = [
     ("pause", 3.6, 9),
 ]
 
-# ElevenLabs stock voices (no other video uses them): Matilda for Nova, warm
-# and friendly; Liam for Gus, young and energetic.
-VOICES = {N: "XrExE9yKIg1WjnnlVkGX", G: "TX3LPaxmHKxFdv7VOQHJ"}
+# From the ElevenLabs voice library, picked from samples (see script.md):
+# "Emma - Bright Kids Educator" for Nova, "Gus - Natural Goofy Best Friend"
+# for Gus.
+VOICES = {N: "oClOrzqamOXmtcB8iqTj", G: "wGkprrTXgBM5EC3Znt6U"}
 
 # Second at which `make.sh <dir> install` grabs the poster frame.
 POSTER_AT = 9
