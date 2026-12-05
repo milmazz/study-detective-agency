@@ -897,3 +897,24 @@ test('gift days: a save from before gifts loads, and a broken gift is dropped, n
   assert.equal(done.lastGiftDay, 3);
   assert.equal(finishDay({ ...got, today: { plan, log: [], tips: 0, sold: 0, gift: null } }, { day: 3, rows: [], tips: 0 }).lastGiftDay, -1);
 });
+
+import { biscuitSVG, stallSVG, itemSVG, giftBoxSVG } from '../assets/js/bake-sale-stand-art.js';
+
+test('art: every item is drawn where it goes, and has a shop picture', () => {
+  for (const c of CATALOG) {
+    if (c.shelf === 'outfit') {
+      assert.match(biscuitSVG({ [c.slot]: c.id }), new RegExp(`data-worn="${c.id}"`), `${c.id} on Biscuit`);
+      assert.match(stallSVG({ [c.slot]: c.id }), new RegExp(`data-worn="${c.id}"`), `${c.id} on Biscuit at the stall`);
+    } else {
+      const s = stallSVG({ [c.slot]: c.id });
+      assert.match(s, new RegExp(`data-part="${c.id}"`), `${c.id} on the stall`);
+      if (c.slot === 'tablecloth') assert.doesNotMatch(s, /plain-cloth/, `${c.id} replaces the plain cloth`);
+      if (c.slot === 'awning') assert.doesNotMatch(s, /plain-awning/, `${c.id} replaces the plain awning`);
+    }
+    const icon = itemSVG(c.id);
+    assert.match(icon, /^<svg [^>]*viewBox="-?[\d.]+ -?[\d.]+ [\d.]+ [\d.]+"/, `${c.id} has a shop picture`);
+    assert.ok(icon.length > 200, `${c.id}'s picture is empty`);
+  }
+  assert.match(stallSVG({}), /plain-cloth/);
+  assert.match(giftBoxSVG(), /^<svg /);
+});
