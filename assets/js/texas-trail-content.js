@@ -27,7 +27,7 @@ export function chickSVG(mood){
 }
 
 const TEXAS_TRAIL = {
-  key: 'bianca-texas-trail-v1',
+  key: 'texas-trail-v1',
   mascot: chickSVG,
   confetti: ['#1F74C9','#FFBE2E','#FF8FA4','#2B9A57','#8FD3FF'],
   confettiEmoji: '🐣',

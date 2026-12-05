@@ -51,6 +51,8 @@ const strip = s => String(s).replace(/<[^>]*>/g, '');
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
 let S = { cur: 0, res: {} };
+/* Progress saved before this page's storage key was shortened sits under "<prefix>-<key>": move it over once. */
+try { if (localStorage.getItem(P.key) === null) { const old = Object.keys(localStorage).find((k) => k.endsWith('-' + P.key)); if (old) { localStorage.setItem(P.key, localStorage.getItem(old)); localStorage.removeItem(old); } } } catch (e) {}
 try { const raw = localStorage.getItem(P.key); if (raw) { const o = JSON.parse(raw); if (o && o.res) S = o; } } catch (e) {}
 if (!(S.cur >= 0 && S.cur < Q.length)) S.cur = 0;
 function save(){ try { localStorage.setItem(P.key, JSON.stringify(S)); } catch (e) {} }

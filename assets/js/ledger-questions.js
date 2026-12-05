@@ -397,7 +397,7 @@ var LEDGER_QUESTIONS = (function(){
   }
   /* ================= CASE 04: which equation fits ================= */
 
-  var PEOPLE = ['Noah','Lena','Sofia','Carlos','Ava','Mia','Jamal','Keira','Ethan','Bianca'];
+  var PEOPLE = ['Noah','Lena','Sofia','Carlos','Ava','Mia','Jamal','Keira','Ethan','Zoe'];
   function twoPeople(){ return shuffle(PEOPLE).slice(0,2); }
   // `value` is what the equation comes to. It is not rendered -- it is what
   // genWhichEquation checks the four options against before offering them.

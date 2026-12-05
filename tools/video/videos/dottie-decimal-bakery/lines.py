@@ -112,7 +112,7 @@ SCRIPT = [
 ]
 
 # Laura (an ElevenLabs default voice: upbeat, quirky) for Dottie. Biscuit uses
-# Moxy, the cartoon-mouse voice from the Energy Lab's Pip, which Bianca asked
+# Moxy, the cartoon-mouse voice from the Energy Lab's Pip, which my kid asked
 # for. To audition others:
 #   python3 tools/video/pipeline/voices.py search "cheerful young woman"
 VOICES = {D: "FGY2WhTYpPnrIDTdsKH5", B: "mdzEgLpu0FjTwYs5oot0"}

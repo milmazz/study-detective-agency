@@ -125,7 +125,7 @@ export const G = {
 const F = G.mx, FR = G.fr;
 
 const DECIMAL_BAKERY = {
-  key: 'bianca-decimal-bakery-v1',
+  key: 'decimal-bakery-v1',
   mascot: bunSVG,
   confetti: ['#D63F86','#FFC531','#8ED1DC','#4FCB9F','#FFB3C7'],
   confettiEmoji: '🧁',

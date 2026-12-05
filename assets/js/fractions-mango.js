@@ -306,7 +306,9 @@ const Q = [
 
 export function start(){
   /* ---------- state ---------- */
-  const KEY = 'bianca-fractions-cats-v1';
+  const KEY = 'fractions-cats-v1';
+  // Progress saved before this key was shortened sits under "<prefix>-<key>": move it over once.
+  try { if (localStorage.getItem(KEY) === null) { const old = Object.keys(localStorage).find((k) => k.endsWith('-' + KEY)); if (old) { localStorage.setItem(KEY, localStorage.getItem(old)); localStorage.removeItem(old); } } } catch(e){}
   let saved = {solved:[], cur:0};
   try { const raw = localStorage.getItem(KEY); if(raw) saved = Object.assign(saved, JSON.parse(raw)); } catch(e){}
   const solved = new Set(saved.solved);

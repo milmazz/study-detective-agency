@@ -117,7 +117,7 @@ const H = {
 const LBL = (label, svg) => G.labeled(label, svg);
 
 const DECIMAL_BAKE_SALE = {
-  key: 'bianca-decimal-bake-sale-v1',
+  key: 'decimal-bake-sale-v1',
   mascot: bunSVG,
   confetti: ['#D63F86', '#FFC531', '#8ED1DC', '#4FCB9F', '#FFB3C7'],
   confettiEmoji: '🪙',
