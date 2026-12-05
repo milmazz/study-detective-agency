@@ -52,6 +52,7 @@
 
 /* top bar */
 .bsbar{max-width:900px}
+.bsbar .home-link{display:inline-flex;align-items:center;min-height:44px}
 .bstitle{flex:1;font-family:var(--display);font-weight:800;font-size:1.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .soundbtn{border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:700;cursor:pointer;min-height:44px;white-space:nowrap}
 .soundbtn:hover{border-color:var(--accent)}
@@ -147,6 +148,12 @@
 .daytable thead th{background:transparent;color:var(--muted);font-size:.85rem;padding-bottom:0}
 .daytable tbody th{border-radius:14px 0 0 14px;font-weight:700}
 .daytable tbody td:last-child{border-radius:0 14px 14px 0}
+/* a phone: the four columns wrap to fit, so "How it went" never hides off to the side */
+@media (max-width:520px){
+  .daytable{min-width:0;font-size:.88rem}
+  .daytable th,.daytable td{padding:7px 6px}
+  .daytable .pill{white-space:normal;display:inline-block;border-radius:10px}
+}
 .rtotals{font-weight:600}
 .allfirst{font-family:var(--display);font-weight:800;font-size:1.3rem;color:var(--pop-text)}
 .pastday{text-align:left;border:2px solid var(--line);border-radius:16px;padding:8px 12px;margin:10px 0}
@@ -161,7 +168,7 @@
 .item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px;border:2px solid var(--line);border-radius:18px;background:var(--bg)}
 .item.owned{border-color:var(--good)}
 .itemart{height:64px;display:flex;align-items:center;justify-content:center}
-.itemart svg{max-height:64px;width:auto;max-width:130px}
+.itemart svg{height:56px;width:auto;max-width:130px}
 .iname{font-family:var(--display);line-height:1.2}
 .price{font-family:var(--display);font-weight:800;color:var(--accent-text)}
 .item .btn{min-height:44px;padding:6px 14px;font-size:.98rem;width:100%}
