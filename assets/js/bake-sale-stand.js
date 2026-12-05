@@ -194,7 +194,7 @@ export function start(C, opts = {}){
       <p class="small">Every customer brings one decimal job: ring up an order, make change, stock the shelf and more. Tips go in your jar, and the shop turns them into outfits for Biscuit and decorations for the stall.</p>
       ${S.days ? `<p class="startstats">Days done: <b>${S.days}</b> · Tips: <b>${money(S.tips)}</b></p>` : ''}
       <div class="screenbtns">
-        <button type="button" class="btn primary" id="openBtn">${going ? `▶ Keep going: customer ${going.log.length + 1} of ${N}` : `🧁 Open the stall: day ${S.days + 1}`}</button>
+        <button type="button" class="btn primary" id="openBtn">${!going ? `🧁 Open the stall: day ${S.days + 1}` : going.log.length >= N ? `🧾 Close up day ${S.days + 1}` : `▶ Keep going: customer ${going.log.length + 1} of ${N}`}</button>
         <button type="button" class="btn" id="shopBtn">🛍️ Shop</button>
         ${S.receipts.length ? '<button type="button" class="btn" id="pastBtn">🧾 Past days</button>' : ''}
       </div>
@@ -254,6 +254,7 @@ export function start(C, opts = {}){
       ${p.fig ? `<div class="fig">${p.fig}</div>` : ''}
       <div class="answer" id="answer">${widget(p)}</div>
       <div class="fb" id="fb"></div>
+      <p class="fb info" id="note" role="status"></p>
       <div class="explain" id="worked" hidden></div>
       <div class="qact" id="qact"></div>
     </article>`;
@@ -279,7 +280,7 @@ export function start(C, opts = {}){
     if (p.kind === 'multi') return optsHTML(p) + checkBtn();
     if (p.kind === 'change') {
       return `<div class="drawer">
-        <p class="handlabel">In your hand for ${customer.who}: <b id="handSum">${money(0)}</b></p>
+        <p class="handlabel">In your hand for ${customer.who}: <b id="handWords">nothing yet</b></p>
         <div class="pile hand" id="hand"><span class="empty">Tap money in the drawer to add it.</span></div>
         <div class="coinbtns" role="group" aria-label="The cash drawer">${Object.keys(C.PIECES).map((k) => `<button type="button" class="coinbtn piece" data-k="${k}" aria-label="Add a ${C.PIECE_NAME[k][0]}">${pieceSVG(k)}<span>${C.PIECE_NAME[k][0]}</span></button>`).join('')}</div>
         <div class="qact"><button type="button" class="btn primary" id="checkBtn">Hand it over ✔</button><button type="button" class="btn" id="emptyBtn">Empty my hand</button></div>
@@ -299,13 +300,13 @@ export function start(C, opts = {}){
       if (job.done) return;
       const i = +o.dataset.i;
       if (job.sel.has(i)) job.sel.delete(i); else job.sel.add(i);
-      mark(); fb('', '');
+      mark(); note('');
     }));
     if (p.kind === 'change') {
-      $$('.piece', box).forEach((b) => b.addEventListener('click', () => { if (job.done) return; job.hand.push(b.dataset.k); drawHand(); fb('', ''); }));
+      $$('.piece', box).forEach((b) => b.addEventListener('click', () => { if (job.done) return; job.hand.push(b.dataset.k); drawHand(); note(''); }));
       $('#emptyBtn', box).addEventListener('click', () => { if (job.done) return; job.hand = []; drawHand(); });
     }
-    if (p.kind === 'order') $$('.card-chip', box).forEach((b) => b.addEventListener('click', () => { if (job.done) return; job.order.push(+b.dataset.i); drawOrder(); fb('', ''); }));
+    if (p.kind === 'order') $$('.card-chip', box).forEach((b) => b.addEventListener('click', () => { if (job.done) return; job.order.push(+b.dataset.i); drawOrder(); note(''); }));
   }
   function mark(){ $$('#answer .opt').forEach((o) => { const on = job.sel.has(+o.dataset.i); o.classList.toggle('on', on); $('.pick', o).setAttribute('aria-pressed', String(on)); }); }
 
@@ -324,11 +325,12 @@ export function start(C, opts = {}){
     const v = $('#regVal');
     v.textContent = e || 'type the amount';
     v.classList.toggle('empty', !e);
-    fb('', '');
+    note('');
   }
   function drawHand(){
-    const hand = $('#hand'), sum = job.hand.reduce((s, k) => s + C.PIECES[k], 0);
-    $('#handSum').textContent = money(sum);
+    const hand = $('#hand'), counts = {};
+    for (const k of job.hand) counts[k] = (counts[k] || 0) + 1;
+    $('#handWords').textContent = C.pieceWords(counts);
     hand.innerHTML = job.hand.length ? job.hand.map((k, j) => `<button type="button" class="inhand" data-j="${j}" aria-label="Take back a ${C.PIECE_NAME[k][0]}">${pieceSVG(k)}</button>`).join('') : '<span class="empty">Tap money in the drawer to add it.</span>';
     $$('.inhand', hand).forEach((b) => b.addEventListener('click', () => { if (job.done) return; job.hand.splice(+b.dataset.j, 1); drawHand(); $('#hand .inhand')?.focus(); }));
   }
@@ -344,6 +346,8 @@ export function start(C, opts = {}){
     $$('#pool .card-chip').forEach((b) => { b.hidden = job.order.includes(+b.dataset.i); });
   }
 
+  /* A short note under the answer ("pick two first"). Typing clears it; Biscuit's hint in #fb stays up for the whole second try. */
+  function note(text){ const el = $('#note'); if (el) el.textContent = text; }
   function fb(html, kind){ const el = $('#fb'); if (!el) return; el.className = 'fb' + (kind ? ' ' + kind : ''); el.innerHTML = html; }
 
   /* ---------- checking an answer ---------- */
@@ -372,19 +376,23 @@ export function start(C, opts = {}){
     return { ok: g.ok, note: `${g.inPlace} of ${p.items.length} are in the right spot.` };
   }
 
+  const handKey = () => [...job.hand].sort().join('');
   function check(){
     if (!job || job.done) return;
-    const g = grade();
-    if (g.need) { fb(g.need, 'info'); return; }
+    const p = job.p, g = grade();
+    if (g.need) { note(g.need); return; }
+    // The same answer as the miss, checked again (a second Enter, a double tap), is not her second try.
+    if (job.tries === 1 && (p.kind === 'typed' ? job.fresh : p.kind === 'change' && handKey() === job.missHand)) { note('Change your answer, then check it again.'); return; }
     job.tries++;
     if (g.ok) { finish(true); return; }
     if (job.tries >= 2) { finish(false); return; }
     // The first miss: Biscuit's hint and another go.
-    const p = job.p;
+    note('');
     if (p.kind === 'mc') { $$('#answer .opt').forEach((o) => { if (job.sel.has(+o.dataset.i)) { o.classList.add('wrong', 'crossed'); $('.pick', o).disabled = true; } }); job.sel.clear(); mark(); }
     if (p.kind === 'multi') { job.sel.clear(); mark(); }
     if (p.kind === 'typed') { job.fresh = true; $('#answer .register').classList.add('wrongin'); }
     if (p.kind === 'order') { job.order = []; drawOrder(); }
+    if (p.kind === 'change') job.missHand = handKey();
     const id = pick(['b_try1', 'b_try2', 'b_try3']);
     fb(`<div class="fbrow">${biscuitSVG(S.worn, 'think')}<div><strong>${VOICE[id].text}</strong> ${g.note || ''}<p class="hint"><b>Hint:</b> ${p.hint}</p></div></div>`, 'oops');
     talk(id);
@@ -395,6 +403,7 @@ export function start(C, opts = {}){
 
   function finish(right){
     job.done = true;
+    note('');
     const p = job.p, t = S.today;
     const how = right ? (job.tries === 1 ? 'first' : 'second') : 'shown';
     lockAnswer(right);
@@ -547,17 +556,18 @@ export function start(C, opts = {}){
   const pressable = (el) => !!(el && el.closest && el.closest('button, a[href], summary, input, select, textarea'));
   const isSpace = (e) => e.key === ' ' || e.key === 'Spacebar';
   document.addEventListener('keydown', (e) => {
-    if (mode !== 'day') return;
     // A held Enter or Space must not press the button that appears under it,
-    // and skip a hint or a worked answer.
+    // skip a hint or a worked answer, or flip a shop item on and off.
     if (e.repeat && (e.key === 'Enter' || isSpace(e))) { e.preventDefault(); return; }
+    if (mode !== 'day') return;
     // Space never scrolls the page during a day; on a button it still presses it.
     if (isSpace(e)) { if (!pressable(e.target)) e.preventDefault(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (!job || job.done || job.p.kind !== 'typed' || !$('#regShow')) return;
     // The register reads the real keyboard anywhere on the page, so no text
     // box pulls up an iPad's keyboard over the job.
-    if (e.key === 'Enter') { if (pressable(e.target)) return; e.preventDefault(); check(); return; }
+    // Enter on a register key (it has focus after a click) rings up; it doesn't type that key again.
+    if (e.key === 'Enter') { if (pressable(e.target) && !e.target.closest('.keypad')) return; e.preventDefault(); check(); return; }
     const k = /^\d$/.test(e.key) ? e.key : e.key === '.' || e.key === ',' ? '.' : e.key === 'Backspace' || e.key === 'Delete' ? '⌫' : null;
     if (k) { e.preventDefault(); typeKey(k); }
   });

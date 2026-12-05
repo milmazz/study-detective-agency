@@ -6,7 +6,7 @@
 */
 import TUNING from './bake-sale-stand-tuning.js';
 import {
-  JOBS, JOB_IDS, SKILLS, NAMES, PIECES, PIECE_NAME, money, dec, readCents, gradeChange, gradeOrder,
+  JOBS, JOB_IDS, SKILLS, NAMES, PIECES, PIECE_NAME, pieceWords, money, dec, readCents, gradeChange, gradeOrder,
   planDay, comeback, noteJob, levelFor, makeProblem,
 } from './bake-sale-stand-problems.js';
 import { CATALOG, SLOTS, newSave, loadSave, tipFor, buy, wear, takeOff, finishDay } from './bake-sale-stand-progress.js';
@@ -14,7 +14,7 @@ import { CATALOG, SLOTS, newSave, loadSave, tipFor, buy, wear, takeOff, finishDa
 const BAKE_SALE_STAND = {
   key: 'bake-sale-stand-v1',
   TUNING,
-  JOBS, JOB_IDS, SKILLS, NAMES, PIECES, PIECE_NAME, money, dec, readCents, gradeChange, gradeOrder,
+  JOBS, JOB_IDS, SKILLS, NAMES, PIECES, PIECE_NAME, pieceWords, money, dec, readCents, gradeChange, gradeOrder,
   planDay, comeback, noteJob, levelFor, makeProblem,
   CATALOG, SLOTS, newSave, loadSave, tipFor, buy, wear, takeOff, finishDay,
 };

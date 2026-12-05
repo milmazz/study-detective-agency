@@ -1298,3 +1298,101 @@ test('Bake Sale Stand: on a phone, the next customer’s order is brought back i
   assert.ok(await jobReady(win));
   assert.ok(shown > before, 'the counter was not scrolled back into view');
 });
+
+/* Found in the final review. A day in progress that starts on a given job. */
+const dayOf = (first, log = []) => ({ plan: [first, 'ringUp', 'checkTape', 'countPayment', 'biggerOrder', 'stockShelf', 'fillTrays', 'makeChange'].map((job) => ({ job, why: 'base' })), log, tips: 0, sold: 0 });
+
+test('Bake Sale Stand: pressing Check again on the same wrong answer doesn’t use up the second try', { skip }, async (t) => {
+  for (const first of ['ringUp', 'makeChange']) {
+    const win = openStand(t, { save: bssSave({ today: dayOf(first) }) });
+    const doc = win.document;
+    click(win, doc.querySelector('#openBtn'));
+    await jobReady(win);
+    answer(win, false);
+    assert.match(doc.querySelector('#fb').className, /oops/, first);
+    if (first === 'ringUp') key(win, doc.body, 'Enter'); else click(win, doc.querySelector('#checkBtn'));
+    assert.ok(doc.querySelector('#worked').hidden, `${first}: the same answer again showed the worked answer`);
+    assert.equal(tipsShown(doc), '$0.00', first);
+    assert.match(doc.querySelector('#answer').closest('article').textContent, /Change your answer/, `${first}: no nudge to change it`);
+    if (first === 'makeChange') click(win, doc.querySelector('#emptyBtn'));
+    answer(win, true);
+    assert.equal(tipsShown(doc), '$0.45', `${first}: the real second try counts`);
+  }
+});
+
+test('Bake Sale Stand: Biscuit’s hint stays up while she works on her second try', { skip }, async (t) => {
+  for (const first of ['makeChange', 'ringUp', 'checkTape', 'stockShelf']) {
+    const win = openStand(t, { save: bssSave({ today: dayOf(first) }) });
+    const doc = win.document;
+    click(win, doc.querySelector('#openBtn'));
+    await jobReady(win);
+    const p = win.__p;
+    answer(win, false);
+    const hint = stripTags(p.hint).slice(0, 40);
+    const page = () => doc.querySelector('#counter').textContent;
+    assert.ok(page().includes(hint), `${first}: no hint`);
+    if (first === 'makeChange') click(win, doc.querySelector('#answer .piece'));
+    else if (first === 'ringUp') key(win, doc.body, '1');
+    else if (first === 'checkTape') click(win, doc.querySelector('#answer .opt .pick'));
+    else click(win, doc.querySelector('#pool .card-chip'));
+    assert.ok(page().includes(hint), `${first}: the hint went away at the first tap`);
+    if (first === 'checkTape' || first === 'stockShelf') {   // one pick of two, one card of four: a “pick first” note, not a try
+      click(win, doc.querySelector('#checkBtn'));
+      assert.match(doc.querySelector('#note').textContent, /first|before/, `${first}: no “pick first” note`);
+      assert.ok(page().includes(hint), `${first}: the hint went away for a “pick first” note`);
+    }
+  }
+});
+
+test('Bake Sale Stand: the change hand lists its coins but never adds them up', { skip }, async (t) => {
+  const win = openStand(t, { save: bssSave({ today: dayOf('makeChange') }) });
+  const doc = win.document;
+  click(win, doc.querySelector('#openBtn'));
+  await jobReady(win);
+  for (const k of ['d', 'd', 'p']) click(win, doc.querySelector(`#answer .piece[data-k="${k}"]`));
+  const drawer = doc.querySelector('.drawer');
+  assert.ok(!doc.querySelector('#handSum'), 'a running total');
+  assert.doesNotMatch(drawer.textContent, /\$0\.21|21¢/, 'the hand shows its total');
+  assert.match(drawer.textContent, /2 dimes/, 'the hand says what is in it');
+});
+
+test('Bake Sale Stand: Enter on a focused register key rings it up, and doesn’t type the key again', { skip }, async (t) => {
+  const win = openStand(t);
+  const doc = win.document;
+  click(win, doc.querySelector('#openBtn'));
+  await jobReady(win);
+  const p = win.__p;
+  let last;
+  for (const ch of String(p.answer / 100)) { last = doc.querySelector(`#answer .key[data-k="${ch}"]`); click(win, last); }
+  last.focus();
+  assert.ok(key(win, last, 'Enter').defaultPrevented, 'Enter would press the key');
+  assert.equal(tipsShown(doc), '$0.85', 'Enter rang it up');
+});
+
+test('Bake Sale Stand: after the last customer, a reload offers to close up, not customer 9 of 8', { skip }, async (t) => {
+  const log = Array.from({ length: 8 }, () => ({ job: 'ringUp', how: 'first', who: 'Fig' }));
+  const win = openStand(t, { save: bssSave({ today: dayOf('ringUp', log) }) });
+  const doc = win.document;
+  const open = doc.querySelector('#openBtn');
+  assert.doesNotMatch(open.textContent, /9 of 8/);
+  assert.match(open.textContent, /Close up day 2/);
+  click(win, open);
+  assert.ok(await until(() => doc.querySelector('#receipt')), 'no receipt');
+});
+
+test('Bake Sale Stand: a broken receipt in the save doesn’t break Past days', { skip }, async (t) => {
+  const win = openStand(t, { save: JSON.stringify({ ...bssSave(), receipts: [null, { day: 1, rows: [null, { job: 'ringUp', how: 'first', who: 'Fig' }] }] }) });
+  const doc = win.document;
+  click(win, doc.querySelector('#pastBtn'));
+  assert.ok(doc.querySelector('#pastTitle'), 'Past days did not open');
+});
+
+test('Bake Sale Stand: a held Enter in the shop doesn’t flip an item on and off', { skip }, async (t) => {
+  const win = openStand(t, { save: bssSave({ tips: 1000 }) });
+  const doc = win.document;
+  click(win, doc.querySelector('#shopBtn'));
+  click(win, doc.querySelector('.item[data-id="beret"] .buy'));
+  const wear = doc.querySelector('.item[data-id="beret"] .wear');
+  assert.ok(key(win, wear, 'Enter', { repeat: true }).defaultPrevented, 'a held Enter');
+  assert.ok(key(win, wear, ' ', { repeat: true }).defaultPrevented, 'a held Space');
+});

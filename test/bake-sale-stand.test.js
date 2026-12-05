@@ -584,3 +584,44 @@ test('sound: every line the game says has its words on screen and its sound file
   for (const [id, url] of Object.entries(SFX)) assert.ok(url && fs.existsSync(fileURLToPath(url)), `sound effect ${id}`);
   assert.deepEqual(Object.keys(SFX).sort(), ['bell', 'cheer', 'coins', 'register']);
 });
+
+/* ---------- found in the final review ---------- */
+
+test('fill the trays: no choice for the empty spot equals a tray already in the row', () => {
+  let n = 0;
+  for (const p of draws('fillTrays', { lvl: 2 }, 7)) {
+    if (p.variant !== 'between') continue;
+    n++;
+    const vals = p.opts.map((o) => cents(strip(o)));
+    for (const v of vals) assert.ok(!p.values.includes(v), `${strip(p.opts.join(', '))} offers a tray in the row ${p.values}: it fits “in order” and would be a third right answer`);
+  }
+  assert.ok(n > 30, 'too few between draws');
+});
+
+test('stock the shelf: the hint only talks about numbers the way the tags show them', () => {
+  for (const p of draws('stockShelf', { lvl: 2 }, 3)) {
+    if (p.variant === 'prices') assert.doesNotMatch(p.hint, /Write /, `price tags already show two places: ${p.items}`);
+    for (const m of p.hint.matchAll(/Write ([\d.]+) as/g)) assert.ok(p.items.some((t) => t.startsWith(m[1] + ' ')), `the hint names ${m[1]}, not on a tag: ${p.items}`);
+  }
+});
+
+test('progress: a broken receipt or an unknown job in a full day never reaches the page', () => {
+  const plan = Array.from({ length: 8 }, () => ({ job: 'ringUp', why: 'base' }));
+  plan[5] = { job: 'nope', why: 'base' };
+  const raw = JSON.stringify({ v: 1, today: { plan, log: [] }, receipts: [
+    null, 'x', { rows: 'no' },
+    { day: 'two', rows: [null, { job: 'nope', how: 'first', who: 'Fig' }, { job: 'ringUp', how: 'later', who: 'Fig' }, { job: 'makeChange', how: 'second', who: 'Fig' }] },
+    { day: 1, rows: [{ job: 'ringUp', how: 'first', who: 'Tofu' }], tips: 'x', bonus: 100 },
+  ] });
+  const got = loadSave(raw);
+  assert.equal(got.today, null, 'a plan naming an unknown job is dropped');
+  assert.equal(got.receipts.length, 2);
+  for (const rc of got.receipts) {
+    assert.ok(Number.isInteger(rc.day) && rc.day >= 1, `day ${rc.day}`);
+    assert.ok(Number.isInteger(rc.tips) && Number.isInteger(rc.bonus));
+    for (const row of rc.rows) {
+      assert.ok(JOB_IDS.includes(row.job) && ['first', 'second', 'shown'].includes(row.how) && typeof row.who === 'string', JSON.stringify(row));
+    }
+  }
+  assert.deepEqual(got.receipts[0].rows.map((r) => r.job), ['makeChange']);
+});

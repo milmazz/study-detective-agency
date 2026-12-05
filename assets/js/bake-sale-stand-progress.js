@@ -93,6 +93,10 @@ function readToday(t){
   return { ...t, tips: cents(t.tips), sold: cents(t.sold) };
 }
 
+/* A kept receipt, newest first: only rows the page can draw, and a day number it can print. */
+const readRow = (r) => (isObj(r) && JOB_IDS.includes(r.job) && HOWS.includes(r.how) ? { ...r, who: typeof r.who === 'string' ? r.who : 'A customer' } : null);
+const readReceipt = (x, day) => ({ ...x, day: Number.isInteger(x.day) && x.day >= 1 ? x.day : Math.max(1, day), rows: x.rows.map(readRow).filter(Boolean), tips: cents(x.tips), bonus: cents(x.bonus) });
+
 /** Never throws: anything it can't read falls back to a fresh start for that part. */
 export function loadSave(raw){
   let s;
@@ -113,7 +117,7 @@ export function loadSave(raw){
     worn,
     days: cents(s.days),
     missed: Array.isArray(s.missed) ? [...new Set(s.missed.filter((j) => JOB_IDS.includes(j)))] : [],
-    receipts: Array.isArray(s.receipts) ? s.receipts.filter((x) => isObj(x) && Array.isArray(x.rows)).slice(0, TUNING.receiptsKept) : [],
+    receipts: Array.isArray(s.receipts) ? s.receipts.filter((x) => isObj(x) && Array.isArray(x.rows)).slice(0, TUNING.receiptsKept).map((x, k) => readReceipt(x, cents(s.days) - k)) : [],
     today: readToday(s.today),
     muted: s.muted === true,
   };

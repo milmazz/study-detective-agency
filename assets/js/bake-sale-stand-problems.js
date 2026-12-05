@@ -517,7 +517,7 @@ function stockShelf(r = Math.random, { lvl = 2 } = {}){
       say: variant === 'weights' ? 'I brought bags of cookies for the shelf. Can you line them up by weight?' : 'These treats need their price tags lined up on the shelf!',
       q: `Put the ${variant === 'weights' ? 'cookie bags (in pounds)' : 'price tags'} in order from <b>${dir === 'up' ? 'least to greatest' : 'greatest to least'}</b>.`,
       items: shown.map(label), values: shown, answer,
-      hint: `Compare the whole numbers first. If they match, compare the tenths, then the hundredths.${short !== undefined ? ` Write ${dec(short)} as ${dec(short, 2)} so every number has two places.` : ''}`,
+      hint: `Compare the whole numbers first. If they match, compare the tenths, then the hundredths.${variant === 'weights' && short !== undefined ? ` Write ${dec(short)} as ${dec(short, 2)} so every number has two places.` : ''}`,
       worked: `<p>With two places each: ${shown.map((v) => dec(v, 2)).join(', ')}.</p><ol>${sorted.map((v) => `<li><b>${label(v)}</b></li>`).join('')}</ol><p>From ${dir === 'up' ? 'least to greatest' : 'greatest to least'}.</p>`,
       nums: values, sale: 0 };
   }
@@ -563,9 +563,9 @@ function fillTrays(r = Math.random, { lvl = 2 } = {}){
       const lo = row[gap - 1], hi = row[gap];
       if (new Set(row).size < 4 || hi - lo < 15 || !ok(...row)) continue;
       const fits = [int(r, lo + 1, hi - 1), int(r, lo + 1, hi - 1)];
-      const outs = [int(r, 1, lo), int(r, hi, 99), r() < 0.5 ? lo : int(r, 1, lo - 1)];
+      const outs = [int(r, 1, lo - 1), int(r, hi + 1, 99), int(r, 1, lo - 1)];
       const opts = shuffle([...fits, ...outs], r);
-      if (new Set(opts).size < 5 || opts.some((v) => v < 1 || v > 99) || !ok(...opts) || opts.some((v) => row.includes(v) && v !== lo)) continue;
+      if (new Set(opts).size < 5 || opts.some((v) => v < 1 || v > 99) || !ok(...opts) || opts.some((v) => row.includes(v))) continue;  // a tray already in the row would fit “in order” too
       const full = [...row.slice(0, gap), null, ...row.slice(gap)];
       const ord = ['1st', '2nd', '3rd', '4th', '5th'];
       return { ...base, kind: 'multi', values: row, lo, hi,
