@@ -13,8 +13,9 @@
     missed: [job],   // job types missed, oldest first (see planDay)
     owed: [job],     // job types the last day never got to (see planDay and comeback)
     receipts: [],    // the last few days, newest first
-    today,           // the day in progress, or null
+    today,           // the day in progress, or null; today.gift = { at, id, opened } or null (see rollGift)
     muted,           // the Sound button
+    lastGiftDay,     // the day number of the last gift day, -1 before the first
   }
 */
 import TUNING from './bake-sale-stand-tuning.js';
@@ -122,13 +123,15 @@ export function finishDay(save, receipt){
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const cents = (x) => (Number.isInteger(x) && x >= 0 ? x : 0);
 
-const readGift = (g) => (isObj(g) && Number.isInteger(g.at) && g.at >= 0 && g.at < TUNING.customersPerDay && GIFTS.includes(g.id)
+/* A gift box still closed holds something she doesn't own yet: one that would hold an owned item is dropped, so no box opens on nothing. */
+const readGift = (g, owned) => (isObj(g) && Number.isInteger(g.at) && g.at >= 0 && g.at < TUNING.customersPerDay && GIFTS.includes(g.id)
+  && (g.opened === true || !owned.includes(g.id))
   ? { at: g.at, id: g.id, opened: g.opened === true } : null);
-function readToday(t){
+function readToday(t, owned){
   if (!isObj(t) || !Array.isArray(t.plan) || t.plan.length !== TUNING.customersPerDay || !Array.isArray(t.log)) return null;
   if (!t.plan.every((s) => isObj(s) && JOB_IDS.includes(s.job))) return null;
   if (t.log.length > t.plan.length || !t.log.every((l) => isObj(l) && JOB_IDS.includes(l.job) && HOWS.includes(l.how))) return null;
-  return { ...t, tips: cents(t.tips), sold: cents(t.sold), ...('gift' in t ? { gift: readGift(t.gift) } : {}) };
+  return { ...t, tips: cents(t.tips), sold: cents(t.sold), ...('gift' in t ? { gift: readGift(t.gift, owned) } : {}) };
 }
 
 /* A kept receipt, newest first: only rows the page can draw, and a day number it can print. */
@@ -157,7 +160,7 @@ export function loadSave(raw){
     missed: Array.isArray(s.missed) ? [...new Set(s.missed.filter((j) => JOB_IDS.includes(j)))] : [],
     owed: Array.isArray(s.owed) ? [...new Set(s.owed.filter((j) => JOB_IDS.includes(j)))] : [],
     receipts: Array.isArray(s.receipts) ? s.receipts.filter((x) => isObj(x) && Array.isArray(x.rows)).slice(0, TUNING.receiptsKept).map((x, k) => readReceipt(x, cents(s.days) - k)) : [],
-    today: readToday(s.today),
+    today: readToday(s.today, owned),
     muted: s.muted === true,
     lastGiftDay: Number.isInteger(s.lastGiftDay) && s.lastGiftDay >= -1 ? s.lastGiftDay : -1,
   };

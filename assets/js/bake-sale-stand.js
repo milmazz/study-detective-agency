@@ -226,6 +226,7 @@ export function start(C, opts = {}){
     $('#openGift')?.addEventListener('click', openGift);
     $('#pastBtn')?.addEventListener('click', showPast);
     $('#overBtn')?.addEventListener('click', askStartOver);
+    if (giftWaiting()) say('A mystery customer left you a gift box. Open it with the Open it button.');
     if (fromButton) focusTop($('#startTitle'));
   }
 
@@ -492,6 +493,7 @@ export function start(C, opts = {}){
       ? `<div class="giftbox" id="giftBox">${giftBoxSVG()}<p><b>🎁 ${customer.who} left a gift box!</b> It was a mystery customer. Busy? It’ll wait for you at closing time.</p><button type="button" class="btn" id="openGift">Open it 🎁</button></div>` : '';
     $('#qact').innerHTML = `${box}<button type="button" class="btn primary" id="nextBtn" disabled>${last ? 'Close up for the day 🧾' : 'Next customer 🛎️'}</button>`;
     $('#openGift')?.addEventListener('click', openGift);
+    if (box) say(`${customer.who} left a gift box! It was a mystery customer.`);
     const go = $('#nextBtn');
     go.addEventListener('click', () => { if (!last) talk(pick(['b_next1', 'b_next2'])); nextCustomer(); });
     // A shown answer takes focus to its heading, so a held key can't skip it.
@@ -533,9 +535,11 @@ export function start(C, opts = {}){
     S = C.takeGift(S, g.id); g.opened = true;
     save(); sfx('cheer');
     $('#giftBox').innerHTML = revealHTML(g.id);
+    say(giftSaid(g.id));
     talk('b_gift');
     wireWear(g.id).focus({ preventScroll: true });
   }
+  const giftSaid = (id) => `In the gift box: ${itemName(id)}! It’s on the Gifts shelf now.`;
   /* What was in the box: the gift, and a button to put it on there and then. */
   function revealHTML(id, lead = ''){
     const it = C.CATALOG.find((c) => c.id === id);
@@ -547,6 +551,11 @@ export function start(C, opts = {}){
       S = C.wear(S, id); save(); drawStall('happy'); seeStall();
       if (it.shelf === 'outfit') talk('b_wear');
       wearBtn.disabled = true; wearBtn.textContent = it.shelf === 'outfit' ? 'Wearing ✔' : 'Up ✔';
+      // The Biscuits already on this screen put it on too.
+      $$('.biscuit-svg', counter).forEach((el) => { el.outerHTML = biscuitSVG(S.worn, el.dataset.mood); });
+      // The button just turned off, so the focus goes on to what comes next. Next waits for its tip to drop, then takes it.
+      const next = $('#nextBtn');
+      if (next) { if (!next.disabled) next.focus({ preventScroll: true }); } else $('#openBtn')?.focus({ preventScroll: true });
     });
     return wearBtn;
   }
@@ -562,7 +571,7 @@ export function start(C, opts = {}){
     customer = null; job = null; setMode('receipt');
     // The jar stays full on the receipt: it is today's jar until the next day opens.
     drawStall(); drawJar(N); drawTips();
-    say('The stall is closed for today.');
+    say(`The stall is closed for today.${surprise ? ` ${giftSaid(surprise)}` : ''}`);
     const rc = S.receipts[0];
     showReceipt(rc, surprise);
     talk('b_closed', rc.rows.every((r) => r.how === 'first') ? 'd_allfirst' : 'd_dayend', ...(surprise ? ['b_gift'] : []));
@@ -612,7 +621,7 @@ export function start(C, opts = {}){
     if (fresh) { tapeHTML = ''; talk('d_shop'); }
     const card = (c) => {
       const owned = c.free || S.owned.includes(c.id), on = S.worn[c.slot] === c.id;
-      if (c.gift && !owned) return `<li class="item gift mystery" data-id="${c.id}"><div class="itemart">${giftBoxSVG()}</div><b class="iname">?</b><span class="price">Found on a gift day</span></li>`;
+      if (c.gift && !owned) return `<li class="item gift mystery" data-id="${c.id}"><div class="itemart">${giftBoxSVG()}</div><b class="iname" aria-hidden="true">?</b><span class="vh">A mystery gift. </span><span class="price">Found on a gift day</span></li>`;
       const btn = !owned
         ? `<button type="button" class="btn buy" data-id="${c.id}" aria-label="Buy the ${c.name} for ${money(c.price)}">Buy · ${money(c.price)}</button>`
         : `<button type="button" class="btn wear${on ? ' on' : ''}" data-id="${c.id}" aria-pressed="${on}">${on ? (c.shelf === 'outfit' ? 'Wearing ✔' : 'Up ✔') : (c.shelf === 'outfit' ? 'Put it on' : 'Hang it up')}</button>`;

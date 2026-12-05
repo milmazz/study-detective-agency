@@ -21,7 +21,7 @@ Live divisions:
   ordering, and decimal models. *Biscuit's Bake Sale Stand* is a study game
   on the same skills: run the stall with Biscuit the puppy, where every
   customer brings one decimal job, and spend the tips in the shop (eight
-  outfits and eight decorations). About one day in three a mystery customer
+  outfits and eight decorations). About one day in four a mystery customer
   leaves a gift box with something the shop never sells.
 - **Words Division** (ELA) — author's purpose, central message, figurative
   language, text formatting clues; plus a second file on *Kitoto the Mighty*
@@ -133,7 +133,7 @@ The suites:
   each answer once among the choices, exactly two right in a "pick two",
   no number copied from the study guide or the quiz; the day planner's mix
   and comebacks; tips, the shop's register tape, gift days (about one in
-  three, never two in a row), every item drawn, and reading a broken save.
+  four, never two in a row), every item drawn, and reading a broken save.
 - **`test/spelling-hive.test.js`** — the Spelling Hive's word list and
   helpers: every definition and sentence can be shown without giving the
   spelling away, alternate spellings count, and the answer box tells

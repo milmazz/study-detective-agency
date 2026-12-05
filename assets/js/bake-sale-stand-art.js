@@ -72,7 +72,7 @@ export function biscuitG(worn = {}, mood = 'idle'){
 }
 
 export function biscuitSVG(worn, mood){
-  return `<svg class="mascot biscuit-svg" viewBox="0 0 120 148" aria-hidden="true" focusable="false">${biscuitG(worn, mood)}</svg>`;
+  return `<svg class="mascot biscuit-svg" data-mood="${mood || 'idle'}" viewBox="0 0 120 148" aria-hidden="true" focusable="false">${biscuitG(worn, mood)}</svg>`;
 }
 
 /* Dottie, the bunny from the Bake Sale page, hosts the start, shop and receipt. */

@@ -22,8 +22,8 @@ const TUNING = {
   /* Shop prices: one per item in bake-sale-stand-progress.js. */
   prices: {
     beret: 235,            // strawberry beret
-    bowtie: 310,           // polka-dot bow tie
-    stars: 465,            // star sunglasses
+    bowtie: 315,           // polka-dot bow tie
+    stars: 470,            // star sunglasses
     'rainbow-apron': 680,  // rainbow apron
     hearts: 280,           // heart bunting
     twinkle: 395,          // twinkle lights
@@ -32,9 +32,9 @@ const TUNING = {
     'cupcake-hat': 590,    // cupcake hat
     scarf: 360,            // striped scarf
     'round-specs': 295,    // round specs
-    'cherry-apron': 405,   // cherry apron
+    'cherry-apron': 410,   // cherry apron
     'gingham-cloth': 480,  // gingham tablecloth
-    'flag-bunting': 335,   // rainbow flag bunting
+    'flag-bunting': 330,   // rainbow flag bunting
     lanterns: 615,         // paper lanterns
     'lemon-awning': 570,   // lemon striped awning
   },
@@ -42,9 +42,9 @@ const TUNING = {
   /* Make change: the most bills and coins her hand holds. Plenty for any change, and it stops a hundred pennies. */
   handMax: 30,
 
-  /* Gift boxes: about one day in three a mystery customer leaves an item the
-     shop doesn't sell. Never on the day after a gift day, so the share of
-     gift days comes out a little under this chance. */
+  /* Gift boxes: a mystery customer leaves an item the shop doesn't sell.
+     Each day rolls this chance, but never the day after a gift day, so gift
+     days come out about one day in four (25.4% over a million days). */
   gift: { chance: 0.34 },
 
   /* The parent's report: how many days' receipts are kept. */
