@@ -1,0 +1,183 @@
+@import './bonus.css';
+
+/* Biscuit's Bake Sale Stand: the Decimal Bake Sale's frosting pink and
+   sprinkle yellow (palette and the shared figure rules copied from
+   decimal-bake-sale.css), plus the stall, the jar, the register's keypad, the
+   cash drawer, the receipt and the shop. */
+:root{
+  --display:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+  --body:ui-rounded,"SF Pro Rounded","Segoe UI","Helvetica Neue",system-ui,sans-serif;
+  --bg:#FFF4F8; --dotc:#FFDDE9; --surface:#FFFFFF; --bar:rgba(255,244,248,.9);
+  --ink:#3A2233; --muted:#7A5670; --line:#F4CFDF;
+  --accent:#D63F86; --accent-ink:#FFFFFF; --accent-soft:#FFE4F0; --accent-text:#AE2766;
+  --pop:#FFC531; --pop-soft:#FFF3C9; --pop-text:#8A5A00;
+  --good:#1C9A73; --good-soft:#D8F4E9; --good-text:#11704F;
+  --oops:#E0603F; --oops-soft:#FFE5DC; --oops-text:#B03E20;
+  --focus:#D63F86; --bun:#FFFFFF; --bunline:#3A2233; --blush:#FFB3C7; --earin:#FFC2D8; --nose:#F0609E;
+  --shade:#8ED1DC; --gline:#3A2233; --mint:#C9F1E3; --mint-text:#17694F;
+  --sky:#DDF2FF; --ground:#F7DDB0;
+  --pattern:radial-gradient(circle at 50% 50%, var(--dotc) 2px, transparent 2.6px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#24131E; --dotc:#3A2030; --surface:#30192A; --bar:rgba(36,19,30,.9);
+    --ink:#FFEFF6; --muted:#E2B6CC; --line:#523046;
+    --accent:#FF7DB5; --accent-ink:#24131E; --accent-soft:#4A2140; --accent-text:#FFA6CB;
+    --pop:#FFD45C; --pop-soft:#3D3318; --pop-text:#FFD970;
+    --good:#4FCB9F; --good-soft:#173B31; --good-text:#7BE3BE;
+    --oops:#FF8B6B; --oops-soft:#442520; --oops-text:#FFAA90;
+    --focus:#FFA6CB; --bun:#FFF6FA; --bunline:#24131E; --blush:#FF9DB8; --earin:#FFB3CC; --nose:#F0609E;
+    --shade:#3E8C99; --gline:#E2B6CC; --mint:#1D3F35; --mint-text:#86E3C2;
+    --sky:#2E2246; --ground:#4A3540;
+    color-scheme:dark;
+  }
+}
+
+/* figures shared with the Bake Sale: grids, strips, blocks, money, tables */
+.gshade{fill:var(--shade)}
+.glines{stroke:var(--gline);stroke-width:.8;fill:none;opacity:.65}
+.gborder{fill:none;stroke:var(--gline);stroke-width:2}
+.gbox{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;font-family:var(--display)}
+.money{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+.money svg text{font-family:var(--display);font-weight:800}
+.purse{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:8px 10px;min-width:150px}
+.purse b{font-family:var(--display)}
+.ptable,.ticket{border-collapse:collapse;margin:8px auto;min-width:min(300px,100%);background:var(--surface);border-radius:14px;overflow:hidden}
+.ptable th,.ptable td,.ticket th,.ticket td{border:2px solid var(--line);padding:6px 12px;text-align:left}
+.ptable thead th{background:var(--accent-soft);font-family:var(--display)}
+.ptable td,.ticket td{font-family:var(--display);font-weight:700;white-space:nowrap}
+.ticket caption{font-family:var(--display);font-weight:800;color:var(--muted);padding-bottom:4px}
+.ticket th{font-weight:600}
+
+/* top bar */
+.bsbar{max-width:900px}
+.bstitle{flex:1;font-family:var(--display);font-weight:800;font-size:1.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.soundbtn{border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:700;cursor:pointer;min-height:44px;white-space:nowrap}
+.soundbtn:hover{border-color:var(--accent)}
+.soundbtn.off{background:var(--oops-soft);border-color:var(--oops)}
+.tipjar b{font-variant-numeric:tabular-nums}
+@media (max-width:560px){.bstitle{display:none}.bsbar{justify-content:space-between}}
+
+/* the stall and the jar sit side by side: nothing is drawn under the jar */
+.bswrap{max-width:900px}
+.scene{display:flex;gap:10px;align-items:flex-end;margin:14px 0 6px}
+.stallart{flex:1;min-width:0}
+.stallart svg{display:block;width:100%;height:auto;max-height:42vh;border-radius:22px;border:2px solid var(--line)}
+.jar{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.jar svg{width:64px;height:auto}
+.jarcount{font-family:var(--display);font-weight:800;color:var(--muted);font-size:.95rem}
+.pupsay{margin:4px 0 0;padding:8px 14px;border-radius:16px;background:var(--pop-soft);font-weight:600;text-align:center}
+@media (prefers-reduced-motion:no-preference){
+  .cust.arriving{animation:walkin .7s ease-out}
+  .bulb{animation:twinkle 1.6s ease-in-out infinite;animation-delay:calc(var(--k) * .17s)}
+  .sparkles{animation:twinkle 2.2s ease-in-out infinite}
+  .tippop{display:inline-block;animation:pop .5s ease-out}
+}
+@keyframes walkin{from{transform:translateX(110px);opacity:0}to{transform:none;opacity:1}}
+@keyframes twinkle{50%{opacity:.35}}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:none}}
+
+/* the counter: start, job, receipt, shop and past days */
+.counter{margin:10px 0 24px;background:var(--surface);border:2px solid var(--line);border-radius:26px;padding:18px 18px 20px;box-shadow:0 6px 0 var(--line)}
+.counter h2:focus,.counter h3:focus{outline:none}
+.counter h2:focus-visible,.counter h3:focus-visible{outline:3px solid var(--focus)}
+.screenbox{text-align:center}
+.screenbox p{max-width:36em;margin-left:auto;margin-right:auto}
+.screenbtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0 4px}
+.duo{display:flex;justify-content:center;align-items:flex-end;gap:4px}
+.duo .mascot{width:110px;height:auto}
+.startstats{font-weight:600}
+.overrow{margin-top:18px;border-top:3px dashed var(--line);padding-top:12px}
+.btn.danger{background:var(--oops);border-color:var(--oops);color:#fff}
+.waiting{text-align:center;font-family:var(--display);font-weight:700;font-size:1.15rem;margin:18px 0}
+
+.bubble{display:flex;gap:10px;align-items:center;background:var(--accent-soft);border-radius:18px;padding:10px 14px;margin-bottom:10px}
+.bubble svg{width:52px;height:auto;flex:none}
+.bubble p{margin:0;font-size:1.08rem}
+.again{font-weight:700;color:var(--accent-text);margin:0 0 6px}
+.hint{margin:.4em 0 0}
+.tippop{font-family:var(--display);font-weight:800;color:var(--pop-text);background:var(--pop-soft);border-radius:999px;padding:1px 10px;white-space:nowrap}
+.fbrow .mascot{width:58px;height:auto;flex:none}
+
+/* the register: a display and a keypad (keys are 56px, past the 44px minimum) */
+.register{display:flex;flex-direction:column;align-items:center;gap:10px}
+.regshow{display:flex;align-items:baseline;justify-content:flex-end;gap:4px;min-width:min(260px,100%);min-height:58px;padding:6px 16px;border-radius:14px;background:#1F2A24;color:#9BF0B8;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:2rem;font-weight:700;border:3px solid var(--line)}
+.regshow .regval.empty{font-size:1rem;color:#8FB7A0;font-family:var(--body)}
+.register.wrongin .regshow{border-color:var(--oops)}
+.register.rightin .regshow{border-color:var(--good)}
+.register.shownin .regshow{border-color:var(--pop)}
+.keypad{display:grid;grid-template-columns:repeat(3,64px);gap:8px}
+.key{min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-family:var(--display);font-weight:800;font-size:1.5rem;cursor:pointer;touch-action:manipulation}
+.key:hover{border-color:var(--accent)}
+.key:active{transform:translateY(2px)}
+.key:disabled{opacity:.5;cursor:default}
+.ring{min-width:min(260px,100%)}
+.howto{text-align:center}
+
+/* the cash drawer */
+.drawer{text-align:center}
+.handlabel{font-weight:600}
+.hand{min-height:70px}
+.hand .empty{color:var(--muted)}
+.inhand{border:none;background:none;padding:2px;cursor:pointer;min-width:44px;min-height:44px;border-radius:10px}
+.coinbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.coinbtn{border:2px solid var(--line);background:var(--surface);border-radius:16px;padding:6px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:700;font-size:.85rem;min-width:76px;min-height:76px;color:var(--ink);touch-action:manipulation}
+.coinbtn:hover{border-color:var(--accent)}
+.coinbtn:disabled,.inhand:disabled{opacity:.6;cursor:default}
+.drawer .qact,.answer .qact{justify-content:center;flex-wrap:wrap}
+
+/* the shelf: tap the tags into the spots */
+.slots .placed{font-family:var(--display);font-weight:800;font-size:1.15rem;min-height:50px}
+.pool .card-chip{font-family:var(--display);font-weight:800;font-size:1.2rem;min-height:50px;min-width:96px}
+.pool .card-chip[hidden]{display:none}
+
+/* worked answers: the sum in columns, points lined up */
+.colwork table{border-collapse:collapse;margin:8px auto;font-family:var(--display);font-weight:800;font-size:1.6rem}
+.colwork td{text-align:center;min-width:28px;padding:0 1px}
+.colwork td.cop{color:var(--accent-text);min-width:24px}
+.colwork td.cpt{color:var(--accent-text)}
+.colwork tr.cbar td{height:3px;padding:0;background:var(--ink)}
+.csteps{text-align:left}
+
+/* the receipt */
+.receipt h2,.receipt h3{text-align:center}
+.daytable{width:100%;border-collapse:separate;border-spacing:0 6px;min-width:460px}
+.daytable th,.daytable td{text-align:left;padding:8px 10px;background:var(--bg)}
+.daytable thead th{background:transparent;color:var(--muted);font-size:.85rem;padding-bottom:0}
+.daytable tbody th{border-radius:14px 0 0 14px;font-weight:700}
+.daytable tbody td:last-child{border-radius:0 14px 14px 0}
+.rtotals{font-weight:600}
+.allfirst{font-family:var(--display);font-weight:800;font-size:1.3rem;color:var(--pop-text)}
+.pastday{text-align:left;border:2px solid var(--line);border-radius:16px;padding:8px 12px;margin:10px 0}
+.pastday summary{cursor:pointer;font-family:var(--display);font-weight:700;min-height:44px;display:flex;align-items:center}
+
+/* the shop */
+.shophead{display:flex;gap:12px;align-items:center;justify-content:center;text-align:left}
+.shophead .mascot{width:80px;height:auto;flex:none}
+.shophead p{margin:0}
+.shop h3{margin-top:18px}
+.items{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px;border:2px solid var(--line);border-radius:18px;background:var(--bg)}
+.item.owned{border-color:var(--good)}
+.itemart{height:64px;display:flex;align-items:center;justify-content:center}
+.itemart svg{max-height:64px;width:auto;max-width:130px}
+.iname{font-family:var(--display);line-height:1.2}
+.price{font-family:var(--display);font-weight:800;color:var(--accent-text)}
+.item .btn{min-height:44px;padding:6px 14px;font-size:.98rem;width:100%}
+.item .wear.on{background:var(--good-soft);border-color:var(--good)}
+.tape{max-width:300px;margin:10px auto;padding:10px 16px;background:#FFFDF5;color:#3A2233;border-radius:6px;box-shadow:0 3px 0 var(--line);font-family:ui-monospace,"SF Mono",Menlo,monospace;
+  background-image:linear-gradient(135deg,transparent 6px,#FFFDF5 0),linear-gradient(225deg,transparent 6px,#FFFDF5 0)}
+.tape p{margin:.2em 0}
+.tapehead{font-weight:700}
+.tapesum{margin:0 auto;font-size:1.25rem;font-weight:700}
+.tapesum td{padding:0 6px;text-align:right}
+.tapesum tr.tbar td{border-top:2px solid #3A2233}
+
+.bsabout{margin:10px 0 50px}
+@media (max-width:520px){
+  .counter{padding:14px 12px 16px;border-radius:20px}
+  .jar,.jar svg{width:52px}
+  .keypad{grid-template-columns:repeat(3,60px)}
+  .qtext{font-size:1.18rem}
+}

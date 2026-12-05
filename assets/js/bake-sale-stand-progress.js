@@ -13,6 +13,7 @@
     missed: [job],   // job types missed, oldest first (see planDay)
     receipts: [],    // the last few days, newest first
     today,           // the day in progress, or null
+    muted,           // the Sound button
   }
 */
 import TUNING from './bake-sale-stand-tuning.js';
@@ -41,7 +42,7 @@ const byId = (id) => CATALOG.find((c) => c.id === id);
 const HOWS = ['first', 'second', 'shown'];
 
 export const newSave = () => ({
-  v: 1, tips: 0, owned: [], worn: { hat: 'chef-hat' }, days: 0, missed: [], receipts: [], today: null,
+  v: 1, tips: 0, owned: [], worn: { hat: 'chef-hat' }, days: 0, missed: [], receipts: [], today: null, muted: false,
 });
 
 export const tipFor = (how) => (HOWS.includes(how) ? TUNING.tips[how] : 0);
@@ -114,5 +115,6 @@ export function loadSave(raw){
     missed: Array.isArray(s.missed) ? [...new Set(s.missed.filter((j) => JOB_IDS.includes(j)))] : [],
     receipts: Array.isArray(s.receipts) ? s.receipts.filter((x) => isObj(x) && Array.isArray(x.rows)).slice(0, TUNING.receiptsKept) : [],
     today: readToday(s.today),
+    muted: s.muted === true,
   };
 }
