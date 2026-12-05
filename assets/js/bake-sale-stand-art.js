@@ -14,23 +14,23 @@ import { bunSVG, G } from './decimal-bakery-content.js';
 import { H } from './decimal-bake-sale-content.js';
 
 const INK = '#3A2233', FUR = '#F3D3A6', DARK = '#B9773D', MUZZLE = '#FFF1DE', BLUSH = '#FFB3C7';
-const WOOD = '#E8B878', WOOD_DARK = '#C98A5A';
+const WOOD = '#E8B878', WOOD_DARK = '#C98A5A', STRING = '#9C8BAA';
 
 /* ---------- Biscuit: a 120 x 146 box, facing the customer ---------- */
 
 /* Each outfit piece, drawn where it sits on him. */
 const OUTFIT = {
-  'chef-hat': `<rect x="40" y="28" width="40" height="11" rx="3" fill="#fff" stroke="${INK}" stroke-width="2.5"/><path d="M41 30q-14-4-8-16q6-10 16-6q6-12 23-4q14-2 14 12q6 10-6 14z" fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M52 22q2 4 0 8M66 20q2 5 0 10" stroke="#E7DCE3" stroke-width="2" fill="none"/>`,
+  'chef-hat': `<rect x="40" y="29" width="40" height="11" rx="3" fill="#fff" stroke="${INK}" stroke-width="2.5"/><path d="M41 31q-14-4-8-16q6-10 16-6q6-12 23-4q14-2 14 12q6 10-6 14z" fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M52 23q2 4 0 8M66 21q2 5 0 10" stroke="#E7DCE3" stroke-width="2" fill="none"/>`,
   beret: `<path d="M30 38q4-20 30-22q30 0 32 16q-2 8-30 10q-28 0-32-4z" fill="#FF5F7E" stroke="${INK}" stroke-width="2.5"/><path d="M58 17q-2-7 3-9" stroke="#2F9E5B" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M60 15q8-6 12 0q-6 3-12 0z" fill="#3DBB6E" stroke="${INK}" stroke-width="1.5"/><g fill="#FFF3C9"><ellipse cx="44" cy="30" rx="1.6" ry="2.4"/><ellipse cx="56" cy="26" rx="1.6" ry="2.4"/><ellipse cx="70" cy="27" rx="1.6" ry="2.4"/><ellipse cx="80" cy="33" rx="1.6" ry="2.4"/><ellipse cx="62" cy="35" rx="1.6" ry="2.4"/></g>`,
   bowtie: `<path d="M60 101l-15-9v18zM60 101l15-9v18z" fill="#4DA3FF" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><g fill="#fff"><circle cx="50" cy="97" r="1.8"/><circle cx="51" cy="105" r="1.8"/><circle cx="70" cy="97" r="1.8"/><circle cx="69" cy="105" r="1.8"/></g><circle cx="60" cy="101" r="4.5" fill="#2F7FD6" stroke="${INK}" stroke-width="2"/>`,
   stars: `<path d="M58 61h4" stroke="${INK}" stroke-width="3"/>${[49, 71].map((x) => `<path d="${star(x, 62, 12, 5.5)}" fill="#2B2440" stroke="#FF5FA2" stroke-width="3" stroke-linejoin="round"/><path d="M${x - 4} ${58}l3 -2" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>`).join('')}`,
-  'cupcake-hat': `<path d="M40 42l4-14h32l4 14z" fill="#FF8FB1" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M50 29l-1 13M60 29v13M70 29l1 13" stroke="#D63F86" stroke-width="2"/><path d="M38 29q0-20 22-20q22 0 22 20q-3 4-7 1q-4 4-8 0q-4 4-7 0q-4 4-7 0q-4 4-8 0q-4 3-7-1z" fill="#FFF3C9" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><g stroke-width="2.5" stroke-linecap="round"><path d="M48 18l3 2" stroke="#5DA9FF"/><path d="M66 15l3-1" stroke="#4FCB9F"/><path d="M57 22l-2 2" stroke="#FF5F7E"/><path d="M73 22l2 2" stroke="#A77BF3"/></g><circle cx="60" cy="7" r="4.5" fill="#E0303F" stroke="${INK}" stroke-width="2"/><path d="M60 3q2-5 6-5" stroke="#2F9E5B" stroke-width="2" fill="none"/>`,
-  scarf: `<path d="M35 95q25 11 50 0v10q-25 11-50 0z" fill="#5DA9FF" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M43 97.5v9.5M52 99.5v10M68 99.5v10M77 97.5v9.5" stroke="#fff" stroke-width="3"/><path d="M68 104l5 26h-11l-1-24z" fill="#5DA9FF" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M65 113h7M66 121h7" stroke="#fff" stroke-width="3"/><path d="M62 130l-1 4M66 130v4M70 130l1 4" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`,
+  'cupcake-hat': `<path d="M40 42l4-14h32l4 14z" fill="#FF8FB1" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M50 29l-1 13M60 29v13M70 29l1 13" stroke="#D63F86" stroke-width="2"/><path d="M38 29q0-20 22-20q22 0 22 20q-3 4-7 1q-4 4-8 0q-4 4-7 0q-4 4-7 0q-4 4-8 0q-4 3-7-1z" fill="#FFF3C9" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><g stroke-width="2.5" stroke-linecap="round"><path d="M48 18l3 2" stroke="#5DA9FF"/><path d="M66 15l3-1" stroke="#4FCB9F"/><path d="M57 22l-2 2" stroke="#FF5F7E"/><path d="M73 22l2 2" stroke="#A77BF3"/></g><circle cx="60" cy="9" r="4.5" fill="#E0303F" stroke="${INK}" stroke-width="2"/><path d="M60 6q2-5 6-5" stroke="#2F9E5B" stroke-width="2" fill="none"/>`,
+  scarf: `<path d="M35 95q25 11 50 0v10q-25 11-50 0z" fill="#5DA9FF" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M43 97.5v9.5M52 99.5v10M68 99.5v10M77 97.5v9.5" stroke="#fff" stroke-width="3"/><path d="M64 104l5 26h-11l-1-24z" fill="#5DA9FF" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M61 113h7M62 121h7" stroke="#fff" stroke-width="3"/><path d="M58 130l-1 4M62 130v4M66 130l1 4" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`,
   'round-specs': `<g fill="#DDF3FF" fill-opacity=".45" stroke="#7A4B9E" stroke-width="3"><circle cx="49" cy="61" r="9.5"/><circle cx="71" cy="61" r="9.5"/></g><path d="M58.5 60q1.5-3 3 0M39.5 59l-8-3M80.5 59l8-3" stroke="#7A4B9E" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 57l3-3M66 57l3-3" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`,
-  'cherry-apron': `<path d="M47 106l-6-10M73 106l6-10" stroke="#fff" stroke-width="3"/><path d="M42 106h36l5 42h-46z" fill="#FFFFFF" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M37.5 142h45" stroke="#FF5F7E" stroke-width="4"/>${[[50, 118], [68, 116], [58, 132]].map(([x, y]) => `<path d="M${x} ${y - 4}q3-8 8-9M${x + 7} ${y - 3}q0-6 1-10" stroke="#2F9E5B" stroke-width="1.8" fill="none"/><circle cx="${x}" cy="${y}" r="4" fill="#E0303F" stroke="${INK}" stroke-width="1.5"/><circle cx="${x + 7}" cy="${y + 1}" r="4" fill="#E0303F" stroke="${INK}" stroke-width="1.5"/>`).join('')}`,
+  'cherry-apron': `<path d="M49 102l-6-10M71 102l6-10" stroke="#fff" stroke-width="3"/><path d="M46 102h28l11 46h-50z" fill="#FFFFFF" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M36.5 142h47" stroke="#FF5F7E" stroke-width="4"/>${[[47, 115.5], [73, 115.5], [49, 124], [76, 124], [60, 124], [54, 137], [67, 137]].map(([x, y]) => `<path d="M${x} ${y - 3.4}q1-5 4-6" stroke="#2F9E5B" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="3.4" fill="#E0303F" stroke="${INK}" stroke-width="1.5"/>`).join('')}`,
   crown: `<path d="M37 40l-3-24l13 10l13-17l13 17l13-10l-3 24z" fill="#FFC531" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><rect x="37" y="34" width="46" height="7" fill="#F2A900" stroke="${INK}" stroke-width="2"/><circle cx="60" cy="27" r="4" fill="#FF5F7E" stroke="${INK}" stroke-width="1.5"/><circle cx="46" cy="31" r="2.8" fill="#5DA9FF" stroke="${INK}" stroke-width="1.2"/><circle cx="74" cy="31" r="2.8" fill="#4FCB9F" stroke="${INK}" stroke-width="1.2"/><circle cx="34" cy="16" r="2.5" fill="#FFE066" stroke="${INK}" stroke-width="1.2"/><circle cx="60" cy="9" r="2.5" fill="#FFE066" stroke="${INK}" stroke-width="1.2"/><circle cx="86" cy="16" r="2.5" fill="#FFE066" stroke="${INK}" stroke-width="1.2"/>`,
   medal: `<path d="M47 92l9 8h8l9-8" fill="none" stroke="#D63F86" stroke-width="6" stroke-linejoin="round"/><circle cx="60" cy="106" r="9" fill="#FFC531" stroke="${INK}" stroke-width="2.5"/><path d="${star(60, 106, 6, 2.6)}" fill="#FFF3C9" stroke="#C98A00" stroke-width="1"/>`,
-  'rainbow-apron': `<path d="M47 106l-6-10M73 106l6-10" stroke="#fff" stroke-width="3"/>${['#FF6B6B', '#FFB347', '#FFE066', '#6BD47F', '#5DA9FF', '#A77BF3'].map((c, k) => `<rect x="${42 - k}" y="${106 + k * 7}" width="${36 + k * 2}" height="7.2" fill="${c}"/>`).join('')}<path d="M42 106h36l5 42h-46z" fill="none" stroke="${INK}" stroke-width="2.5"/><rect x="52" y="124" width="16" height="10" rx="2" fill="none" stroke="#fff" stroke-width="2"/>`,
+  'rainbow-apron': `<path d="M49 102l-6-10M71 102l6-10" stroke="#fff" stroke-width="3"/>${['#FF6B6B', '#FFB347', '#FFE066', '#6BD47F', '#5DA9FF', '#A77BF3'].map((c, k) => `<path d="M${(46 + (28 / 6) * k).toFixed(2)} 102H${(46 + (28 / 6) * (k + 1)).toFixed(2)}L${(35 + (50 / 6) * (k + 1)).toFixed(2)} 148H${(35 + (50 / 6) * k).toFixed(2)}z" fill="${c}"/>`).join('')}<path d="M46 102h28l11 46h-50z" fill="none" stroke="${INK}" stroke-width="2.5"/><rect x="52" y="111" width="16" height="10" rx="2" fill="none" stroke="#fff" stroke-width="2"/>`,
 };
 
 /* A five-pointed star path centred on (cx, cy). */
@@ -126,13 +126,13 @@ const STALL = {
     return `<g data-part="flag-bunting"><path d="M40 194q134 12 268 0" stroke="${INK}" stroke-width="2" fill="none"/>${f}</g>`;
   },
   balloons(){
-    const b = (x, y, c) => `<path d="M${x} ${y + 13}q-3 14 3 30" stroke="${INK}" stroke-width="1.5" fill="none"/><ellipse cx="${x}" cy="${y}" rx="10" ry="12.5" fill="${c}" stroke="${INK}" stroke-width="2"/><path d="M${x - 2} ${y + 12}l2 3l2-3z" fill="${c}" stroke="${INK}" stroke-width="1.2"/><path d="M${x - 5} ${y - 6}q2-4 5-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>`;
+    const b = (x, y, c) => `<path d="M${x} ${y + 13}q-3 14 3 30" stroke="${STRING}" stroke-width="1.5" fill="none"/><ellipse cx="${x}" cy="${y}" rx="10" ry="12.5" fill="${c}" stroke="${INK}" stroke-width="2"/><path d="M${x - 2} ${y + 12}l2 3l2-3z" fill="${c}" stroke="${INK}" stroke-width="1.2"/><path d="M${x - 5} ${y - 6}q2-4 5-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>`;
     return `<g data-part="balloons">${b(36, 74, '#FF5F7E')}${b(54, 66, '#FFE066')}${b(46, 92, '#5DA9FF')}${b(290, 66, '#4FCB9F')}${b(308, 76, '#A77BF3')}${b(298, 94, '#FF9DC2')}</g>`;
   },
   lanterns(){
     const cols = ['#FF5F7E', '#FFC531', '#4FCB9F', '#5DA9FF', '#A77BF3'];
     let l = '';
-    for (let k = 0; k < 6; k++) { const x = 62 + k * 44, y = 84 + (k % 2) * 4, c = cols[k % 5]; l += `<path d="M${x} ${y - 12}v5" stroke="${INK}" stroke-width="2"/><rect x="${x - 5}" y="${y - 8}" width="10" height="3" fill="${INK}"/><ellipse class="bulb" style="--k:${k}" cx="${x}" cy="${y + 5}" rx="11" ry="13" fill="${c}" stroke="${INK}" stroke-width="2"/><path d="M${x - 6} ${y - 6}q-3 11 0 22M${x + 6} ${y - 6}q3 11 0 22" stroke="${INK}" stroke-width="1" fill="none" opacity=".5"/><rect x="${x - 5}" y="${y + 17}" width="10" height="3" fill="${INK}"/>`; }
+    [82, 112, 226, 256].forEach((x, k) => { const y = 84 + (k % 2) * 4, c = cols[k % 5]; l += `<path d="M${x} ${y - 12}v5" stroke="${INK}" stroke-width="2"/><rect x="${x - 5}" y="${y - 8}" width="10" height="3" fill="${INK}"/><ellipse class="bulb" style="--k:${k}" cx="${x}" cy="${y + 5}" rx="11" ry="13" fill="${c}" stroke="${INK}" stroke-width="2"/><path d="M${x - 6} ${y - 6}q-3 11 0 22M${x + 6} ${y - 6}q3 11 0 22" stroke="${INK}" stroke-width="1" fill="none" opacity=".5"/><rect x="${x - 5}" y="${y + 17}" width="10" height="3" fill="${INK}"/>`; });
     return `<g data-part="lanterns"><path d="M36 70q68 14 136 2q68-12 136 2" stroke="${INK}" stroke-width="2" fill="none"/>${l}</g>`;
   },
 };
@@ -166,6 +166,15 @@ const treats = `<g aria-hidden="true">
   <ellipse cx="270" cy="156" rx="20" ry="5" fill="#D9955B" stroke="${INK}" stroke-width="2"/><ellipse cx="270" cy="150" rx="20" ry="5" fill="#E8A86B" stroke="${INK}" stroke-width="2"/><ellipse cx="270" cy="144" rx="20" ry="5" fill="#D9955B" stroke="${INK}" stroke-width="2"/><g fill="#6B3E26"><circle cx="262" cy="143" r="1.8"/><circle cx="274" cy="145" r="1.8"/><circle cx="280" cy="142" r="1.5"/></g>
 </g>`;
 
+/*
+  Biscuit at the stall. The gap between the awning's scallops (down to y 74)
+  and the counter (y 160) is shorter than he is, so he stands with his face
+  just below the scallops and his chest down to his local y 128 above the
+  counter: that is where the neckwear and apron patterns are drawn. His hat
+  pokes up into the awning, so it is drawn after it; so are the balloons.
+*/
+const AT = 'translate(112 42) scale(.92)';
+
 /**
  * The whole stall: worn = the save's worn map (outfit and decoration slots),
  * parts = { mood, customer: kind or null, arriving }.
@@ -175,10 +184,11 @@ export function stallSVG(worn = {}, { mood = 'idle', customer = null, arriving =
   <rect width="420" height="250" fill="var(--sky)"/><rect y="222" width="420" height="28" fill="var(--ground)"/>
   <rect x="44" y="40" width="10" height="184" fill="${WOOD_DARK}" stroke="${INK}" stroke-width="2"/><rect x="288" y="40" width="10" height="184" fill="${WOOD_DARK}" stroke="${INK}" stroke-width="2"/>
   ${hang(worn.lights)}
-  <g transform="translate(112 58) scale(.92)">${biscuitG(worn, mood)}</g>
+  <g transform="${AT}">${biscuitG({ ...worn, hat: null }, mood)}</g>
   <rect x="36" y="160" width="276" height="64" fill="${WOOD}" stroke="${INK}" stroke-width="2.5"/>
-  ${DECOR[worn.tablecloth] ? hang(worn.tablecloth) : STALL.cloth()}${treats}${hang(worn.bunting)}
-  ${DECOR[worn.awning] ? hang(worn.awning) : STALL.awning('#FF9DC2', 'plain-awning')}${STALL.sign(worn.sign)}
+  ${DECOR[worn.tablecloth] ? hang(worn.tablecloth) : STALL.cloth()}${treats}
+  ${DECOR[worn.awning] ? hang(worn.awning) : STALL.awning('#FF9DC2', 'plain-awning')}
+  ${worn.hat ? `<g transform="${AT}">${piece(worn.hat)}</g>` : ''}${hang(worn.bunting)}${STALL.sign(worn.sign)}
   ${customer ? `<g transform="translate(316 100)"><g class="cust${arriving ? ' arriving' : ''}">${customerG(customer)}</g></g>` : ''}
 </svg>`;
 }
@@ -233,7 +243,7 @@ const ICON_BOX = {
   'chef-hat': '24 2 72 44', beret: '24 6 72 40', bowtie: '36 84 48 34', stars: '30 44 60 36', 'rainbow-apron': '28 92 64 58',
   'cupcake-hat': '30 0 60 46', scarf: '30 86 60 50', 'round-specs': '28 48 64 28', 'cherry-apron': '30 92 60 58', crown: '28 4 64 40', medal: '40 86 40 32',
   'mint-awning': '30 24 120 52', 'glitter-sign': '102 0 138 38', hearts: '56 186 132 38', twinkle: '34 64 130 28',
-  'lemon-awning': '30 24 120 52', 'flag-bunting': '44 188 132 36', lanterns: '34 64 130 52', balloons: '22 50 46 90',
+  'lemon-awning': '30 24 120 52', 'flag-bunting': '44 188 132 36', lanterns: '60 62 76 52', balloons: '20 52 52 58',
   'gingham-cloth': '34 156 140 46', 'sparkle-cloth': '34 156 140 46',
 };
 export function itemSVG(id){
