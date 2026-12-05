@@ -1,0 +1,61 @@
+{
+ "source": "Look again! In winter, the Sun appears lowest in the sky.",
+ "text": "Look again! In winter, the Sun appears lowest in the sky.",
+ "words": [
+  [
+   "Look",
+   0.0,
+   0.24
+  ],
+  [
+   "again!",
+   0.32,
+   0.8
+  ],
+  [
+   "In",
+   1.013,
+   1.44
+  ],
+  [
+   "winter,",
+   1.497,
+   1.92
+  ],
+  [
+   "the",
+   1.94,
+   2.0
+  ],
+  [
+   "Sun",
+   2.08,
+   2.32
+  ],
+  [
+   "appears",
+   2.37,
+   2.72
+  ],
+  [
+   "lowest",
+   2.789,
+   3.2
+  ],
+  [
+   "in",
+   3.253,
+   3.36
+  ],
+  [
+   "the",
+   3.38,
+   3.44
+  ],
+  [
+   "sky.",
+   3.56,
+   4.24
+  ]
+ ]
+}

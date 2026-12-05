@@ -1,0 +1,61 @@
+{
+ "source": "[excited] The temperatures are going up, so it's getting colder. Winter's next!",
+ "text": "The temperatures are going up, so it's getting colder. Winter's next!",
+ "words": [
+  [
+   "The",
+   0.068,
+   0.08
+  ],
+  [
+   "temperatures",
+   0.129,
+   0.72
+  ],
+  [
+   "are",
+   0.76,
+   0.88
+  ],
+  [
+   "going",
+   0.947,
+   1.28
+  ],
+  [
+   "up,",
+   1.387,
+   1.92
+  ],
+  [
+   "so",
+   1.973,
+   2.08
+  ],
+  [
+   "it's",
+   2.133,
+   2.32
+  ],
+  [
+   "getting",
+   2.37,
+   2.72
+  ],
+  [
+   "colder.",
+   2.811,
+   3.44
+  ],
+  [
+   "Winter's",
+   3.6,
+   4.64
+  ],
+  [
+   "next!",
+   4.736,
+   5.44
+  ]
+ ]
+}

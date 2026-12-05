@@ -1,0 +1,61 @@
+{
+ "source": "[excited] The Moon is new again! We flew a whole lunar cycle!",
+ "text": "The Moon is new again! We flew a whole lunar cycle!",
+ "words": [
+  [
+   "The",
+   0.136,
+   0.16
+  ],
+  [
+   "Moon",
+   0.224,
+   0.48
+  ],
+  [
+   "is",
+   0.56,
+   0.72
+  ],
+  [
+   "new",
+   0.78,
+   0.96
+  ],
+  [
+   "again!",
+   1.04,
+   1.52
+  ],
+  [
+   "We",
+   1.707,
+   2.08
+  ],
+  [
+   "flew",
+   2.16,
+   2.48
+  ],
+  [
+   "a",
+   2.52,
+   2.56
+  ],
+  [
+   "whole",
+   2.627,
+   2.96
+  ],
+  [
+   "lunar",
+   3.027,
+   3.36
+  ],
+  [
+   "cycle!",
+   3.453,
+   4.23
+  ]
+ ]
+}

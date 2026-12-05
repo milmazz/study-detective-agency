@@ -1,0 +1,51 @@
+{
+ "source": "Every night, the Moon shows us a different side.",
+ "text": "Every night, the Moon shows us a different side.",
+ "words": [
+  [
+   "Every",
+   0.0,
+   0.16
+  ],
+  [
+   "night,",
+   0.213,
+   0.72
+  ],
+  [
+   "the",
+   0.74,
+   0.8
+  ],
+  [
+   "Moon",
+   0.864,
+   1.12
+  ],
+  [
+   "shows",
+   1.187,
+   1.52
+  ],
+  [
+   "us",
+   1.627,
+   1.84
+  ],
+  [
+   "a",
+   1.96,
+   2.08
+  ],
+  [
+   "different",
+   2.12,
+   2.48
+  ],
+  [
+   "side.",
+   2.576,
+   3.04
+  ]
+ ]
+}

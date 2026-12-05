@@ -111,7 +111,7 @@ SCRIPT = [
 ]
 
 # Same cast and voices as Dottie's Decimal Bakery: Laura (an ElevenLabs default
-# voice) for Dottie, and Moxy, the cartoon-mouse voice Bianca picked, for Biscuit.
+# voice) for Dottie, and Moxy, the cartoon-mouse voice my kid picked, for Biscuit.
 VOICES = {D: "FGY2WhTYpPnrIDTdsKH5", B: "mdzEgLpu0FjTwYs5oot0"}
 
 # Second at which `make.sh <dir> install` grabs the poster frame.

@@ -313,7 +313,7 @@ var WORD_PROBLEMS_QUESTIONS = (function(){
 
   /* ================= ARCHETYPE 4: group vs. group vs. goal ================= */
 
-  var NAME_POOL = ['Cole','Rios','Diaz','Nunez','Bianca','Omar','Priya','Sana','Marcus','Elle'];
+  var NAME_POOL = ['Cole','Rios','Diaz','Nunez','Maya','Omar','Priya','Sana','Marcus','Elle'];
   var ITEM_NOUNS = ['items','clues','photos','reports'];
 
   function genGroupVsGoalOnce(){

@@ -1,0 +1,51 @@
+{
+ "source": "[confidently] The Moon changes shape because Earth's shadow covers it!",
+ "text": "The Moon changes shape because Earth's shadow covers it!",
+ "words": [
+  [
+   "The",
+   0.14,
+   0.16
+  ],
+  [
+   "Moon",
+   0.256,
+   0.64
+  ],
+  [
+   "changes",
+   0.72,
+   1.28
+  ],
+  [
+   "shape",
+   1.373,
+   1.84
+  ],
+  [
+   "because",
+   1.94,
+   2.64
+  ],
+  [
+   "Earth's",
+   2.733,
+   3.28
+  ],
+  [
+   "shadow",
+   3.36,
+   3.84
+  ],
+  [
+   "covers",
+   3.931,
+   4.48
+  ],
+  [
+   "it!",
+   4.533,
+   4.72
+  ]
+ ]
+}

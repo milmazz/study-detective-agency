@@ -1,0 +1,31 @@
+{
+ "source": "[gently] Let's look at why, together.",
+ "text": "Let's look at why, together.",
+ "words": [
+  [
+   "Let's",
+   0.195,
+   0.32
+  ],
+  [
+   "look",
+   0.336,
+   0.4
+  ],
+  [
+   "at",
+   0.453,
+   0.56
+  ],
+  [
+   "why,",
+   0.64,
+   0.96
+  ],
+  [
+   "together.",
+   1.013,
+   1.6
+  ]
+ ]
+}

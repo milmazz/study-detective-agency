@@ -1,0 +1,36 @@
+{
+ "source": "Good thinking. Let's try once more.",
+ "text": "Good thinking. Let's try once more.",
+ "words": [
+  [
+   "Good",
+   0.0,
+   0.24
+  ],
+  [
+   "thinking.",
+   0.293,
+   0.96
+  ],
+  [
+   "Let's",
+   1.02,
+   1.28
+  ],
+  [
+   "try",
+   1.36,
+   1.6
+  ],
+  [
+   "once",
+   1.664,
+   1.92
+  ],
+  [
+   "more.",
+   1.984,
+   2.56
+  ]
+ ]
+}

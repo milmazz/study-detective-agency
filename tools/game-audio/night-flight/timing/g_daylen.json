@@ -1,0 +1,36 @@
+{
+ "source": "Days get longer in the fall.",
+ "text": "Days get longer in the fall.",
+ "words": [
+  [
+   "Days",
+   0.0,
+   0.24
+  ],
+  [
+   "get",
+   0.28,
+   0.4
+  ],
+  [
+   "longer",
+   0.457,
+   0.8
+  ],
+  [
+   "in",
+   0.853,
+   0.96
+  ],
+  [
+   "the",
+   0.98,
+   1.04
+  ],
+  [
+   "fall.",
+   1.104,
+   1.52
+  ]
+ ]
+}

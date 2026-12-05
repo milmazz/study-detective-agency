@@ -1,0 +1,46 @@
+{
+ "source": "[confidently] Earth stands up perfectly straight, like a flagpole!",
+ "text": "Earth stands up perfectly straight, like a flagpole!",
+ "words": [
+  [
+   "Earth",
+   0.207,
+   0.24
+  ],
+  [
+   "stands",
+   0.32,
+   0.8
+  ],
+  [
+   "up",
+   0.88,
+   1.04
+  ],
+  [
+   "perfectly",
+   1.104,
+   1.68
+  ],
+  [
+   "straight,",
+   1.733,
+   2.24
+  ],
+  [
+   "like",
+   2.368,
+   2.88
+  ],
+  [
+   "a",
+   2.92,
+   2.96
+  ],
+  [
+   "flagpole!",
+   3.056,
+   4.0
+  ]
+ ]
+}

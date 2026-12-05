@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nova’s Night Flight</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦉</text></svg>">
+<!-- A study game: fly, land, learn one fact, answer one question. One sheet,
+     which @imports bonus.css. Baloo 2 is self-hosted and preloaded like the
+     other bonus pages. -->
+<link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/baloo2-latin1.woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/css/night-flight.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap nfbar">
+    <a class="home-link" href="./sky-watch">← Sky Watch</a>
+    <span class="nftitle">Nova’s Night Flight</span>
+    <span class="stars" aria-label="Stars this flight">★ <b id="score">0</b></span>
+    <button type="button" class="soundbtn" id="mute">🔊 Sound on</button>
+  </div>
+</header>
+
+<main class="wrap nfwrap">
+  <h1 class="vh">Nova’s Night Flight</h1>
+
+  <div class="stage" id="stage" role="group" tabindex="0" aria-label="The night sky. Hold Space or the up arrow to fly up, let go to glide." aria-describedby="howto">
+    <svg id="sky" class="sky" aria-hidden="true" focusable="false"></svg>
+
+    <div class="hud">
+      <div class="hudleft">
+        <div class="mlight" id="mlight" role="progressbar" aria-label="Moonlight" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+          <span class="mlabel">🌙 Moonlight</span><span class="mbar"><i id="mfill"></i></span>
+        </div>
+        <div class="tracker" id="tracker" role="img"></div>
+      </div>
+      <div class="hudmoon"><p class="phasename" id="phaseName"></p><div class="skymoon" id="skyMoon"></div></div>
+    </div>
+
+    <div class="ctrls">
+      <button type="button" class="hudbtn" id="pauseBtn">⏸ Pause</button>
+      <button type="button" class="hudbtn land" id="landBtn">🪶 Land now</button>
+    </div>
+    <p class="holdhint" id="holdHint" hidden>Hold to fly up · let go to glide</p>
+    <!-- What Nova is saying in flight, on screen as well as out loud. -->
+    <p class="novasay" id="novaSay" aria-hidden="true" hidden></p>
+
+    <div class="screen" id="startScreen">
+      <div class="screenbox">
+        <div class="startart" id="startArt"></div>
+        <h2>Nova’s Night Flight</h2>
+        <p>Fly Nova through the night sky. Collect stars and dodge the sleepy clouds. When her moonlight runs out, she lands on a branch to teach you one sky fact, then asks you a question about it.</p>
+        <p class="small">Answer her question to refill her moonlight and move the Moon to its next phase. A right answer on the first try earns bonus stars. Fly all eight phases, from New Moon back to New Moon!</p>
+        <p class="startstats" id="startStats"></p>
+        <div class="screenbtns" id="startBtns"></div>
+      </div>
+    </div>
+
+    <div class="screen" id="pauseScreen" hidden>
+      <div class="screenbox small-box">
+        <h2 id="pauseTitle" tabindex="-1">Paused</h2>
+        <p>Nova is hovering and waiting for you.</p>
+        <div class="screenbtns"><button type="button" class="btn primary" id="resumeBtn">▶ Keep flying</button></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="stop" id="stop" role="dialog" aria-modal="true" aria-labelledby="stopTitle" hidden></section>
+  <section class="stop celebrate" id="celebrate" role="dialog" aria-modal="true" aria-labelledby="celebrateTitle" hidden></section>
+
+  <p class="vh" id="say" aria-live="polite"></p>
+
+  <section class="nfabout" id="howto">
+    <h2>How to play</h2>
+    <ul class="tidy">
+      <li><b>Fly up:</b> hold the Space bar or the up arrow, hold the mouse button, or keep your finger on the sky. <b>Glide:</b> let go.</li>
+      <li><b>Moonlight</b> is Nova’s energy. It runs down as she flies, and a bump into a cloud uses a little. When it runs out, she lands.</li>
+      <li>At each landing, Nova and Gus share a fact. Then answer one question. A wrong answer gets a hint and another try; a first-try answer earns <b>bonus stars</b>.</li>
+      <li><b>Land now</b> skips straight to the next fact, and <b>Pause</b> (or P) stops the sky.</li>
+      <li>Facts you miss come back later, so you get another go at them.</li>
+    </ul>
+    <p>Want to study the same facts at your own pace? <a href="./sky-watch">Nova’s Sky Watch</a> has the lesson video, the Year Wheel, the Moon Lab, and the quiz.</p>
+  </section>
+</main>
+
+<script type="module">
+// The game engine and this game's facts and questions. Vite bundles both
+// into the page's hashed entry chunk.
+import NightFlight from '../../assets/js/night-flight.js';
+import NIGHT_FLIGHT from '../../assets/js/night-flight-content.js';
+NightFlight.start(NIGHT_FLIGHT);
+</script>
+</body>
+</html>

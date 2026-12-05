@@ -1,0 +1,61 @@
+{
+ "source": "The Moon takes a whole year to go through its phases.",
+ "text": "The Moon takes a whole year to go through its phases.",
+ "words": [
+  [
+   "The",
+   0.0,
+   0.08
+  ],
+  [
+   "Moon",
+   0.208,
+   0.72
+  ],
+  [
+   "takes",
+   0.813,
+   1.28
+  ],
+  [
+   "a",
+   1.32,
+   1.36
+  ],
+  [
+   "whole",
+   1.413,
+   1.68
+  ],
+  [
+   "year",
+   1.776,
+   2.16
+  ],
+  [
+   "to",
+   2.24,
+   2.4
+  ],
+  [
+   "go",
+   2.453,
+   2.56
+  ],
+  [
+   "through",
+   2.59,
+   2.8
+  ],
+  [
+   "its",
+   2.84,
+   2.96
+  ],
+  [
+   "phases.",
+   3.051,
+   3.68
+  ]
+ ]
+}

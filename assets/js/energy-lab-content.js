@@ -28,7 +28,7 @@ export function catSVG(mood){
 }
 
 const ENERGY_LAB = {
-  key: 'bianca-energy-lab-v1',
+  key: 'energy-lab-v1',
   mascot: catSVG,
   confetti: ['#6E43F0','#FFC531','#FF8FB1','#4FCB9F','#8FD3FF'],
   confettiEmoji: '⚡',

@@ -1,0 +1,56 @@
+{
+ "source": "[dreamily] The Moon is nature's night-light. It glows all by itself!",
+ "text": "The Moon is nature's night-light. It glows all by itself!",
+ "words": [
+  [
+   "The",
+   0.068,
+   0.08
+  ],
+  [
+   "Moon",
+   0.16,
+   0.48
+  ],
+  [
+   "is",
+   0.587,
+   0.8
+  ],
+  [
+   "nature's",
+   0.857,
+   1.28
+  ],
+  [
+   "night-light.",
+   1.32,
+   2.24
+  ],
+  [
+   "It",
+   2.267,
+   2.32
+  ],
+  [
+   "glows",
+   2.4,
+   2.88
+  ],
+  [
+   "all",
+   3.0,
+   3.36
+  ],
+  [
+   "by",
+   3.413,
+   3.52
+  ],
+  [
+   "itself!",
+   3.611,
+   4.24
+  ]
+ ]
+}

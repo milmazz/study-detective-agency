@@ -1,0 +1,66 @@
+{
+ "source": "It changes, Gus! In summer, the Sun appears highest in the sky.",
+ "text": "It changes, Gus! In summer, the Sun appears highest in the sky.",
+ "words": [
+  [
+   "It",
+   0.0,
+   0.16
+  ],
+  [
+   "changes,",
+   0.22,
+   0.72
+  ],
+  [
+   "Gus!",
+   0.82,
+   1.2
+  ],
+  [
+   "In",
+   1.333,
+   1.6
+  ],
+  [
+   "summer,",
+   1.657,
+   2.16
+  ],
+  [
+   "the",
+   2.18,
+   2.24
+  ],
+  [
+   "Sun",
+   2.32,
+   2.56
+  ],
+  [
+   "appears",
+   2.62,
+   3.04
+  ],
+  [
+   "highest",
+   3.09,
+   3.44
+  ],
+  [
+   "in",
+   3.493,
+   3.6
+  ],
+  [
+   "the",
+   3.62,
+   3.68
+  ],
+  [
+   "sky.",
+   3.8,
+   4.494
+  ]
+ ]
+}

@@ -1,0 +1,46 @@
+{
+ "source": "Wow, on the first try! That's a bonus!",
+ "text": "Wow, on the first try! That's a bonus!",
+ "words": [
+  [
+   "Wow,",
+   0.0,
+   0.48
+  ],
+  [
+   "on",
+   0.533,
+   0.64
+  ],
+  [
+   "the",
+   0.66,
+   0.72
+  ],
+  [
+   "first",
+   0.787,
+   1.12
+  ],
+  [
+   "try!",
+   1.24,
+   1.68
+  ],
+  [
+   "That's",
+   1.792,
+   2.28
+  ],
+  [
+   "a",
+   2.3,
+   2.32
+  ],
+  [
+   "bonus!",
+   2.427,
+   3.28
+  ]
+ ]
+}
