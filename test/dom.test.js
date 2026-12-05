@@ -1784,3 +1784,29 @@ test('Bake Sale Stand: a screen reader hears about the gift box and what was in 
   assert.equal(card.querySelector('.iname').getAttribute('aria-hidden'), 'true', 'the “?” is read out');
   assert.match(card.textContent, /mystery gift/i);
 });
+
+test('Bake Sale Stand: “Put it on” before Next wakes up still hands the focus to Next, even after a shown answer', { skip }, async (t) => {
+  const win = openStand(t, { save: bssSave(), setup: giftDay({ at: 1, id: 'crown' }) });
+  const doc = win.document;
+  click(win, doc.querySelector('#openBtn'));
+  await serve(win, 1);
+  await nextCustomer(win);
+  assert.ok(await jobReady(win));
+  answer(win, false); answer(win, false);                // shown: the worked answer takes the focus
+  click(win, doc.querySelector('#openGift'));            // both before the tip has dropped into the jar
+  click(win, doc.querySelector('#wearGift'));
+  const go = await until(() => { const b = doc.querySelector('#nextBtn'); return b && !b.disabled && b; });
+  await until(() => doc.activeElement === go, 500);
+  assert.equal(doc.activeElement, go, `the focus was left on ${doc.activeElement.id || doc.activeElement.tagName}`);
+});
+
+test('Bake Sale Stand: “Hang it up” at closing time hands the focus to the receipt’s main button, not the next day', { skip }, async (t) => {
+  const win = openStand(t, { save: bssSave(), setup: giftDay({ at: 6, id: 'balloons' }) });
+  const doc = win.document;
+  click(win, doc.querySelector('#openBtn'));
+  await serve(win, 8);
+  await nextCustomer(win);
+  await until(() => doc.querySelector('#receipt'));
+  click(win, doc.querySelector('#wearGift'));
+  assert.equal(doc.activeElement, doc.querySelector('#shopBtn'), `the focus went to ${doc.activeElement.id}`);
+});

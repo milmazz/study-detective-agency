@@ -204,6 +204,7 @@ export function start(C, opts = {}){
   const focusTop = (el) => { bringUp(); if (el) el.focus({ preventScroll: true }); };
 
   /* ---------- the start screen ---------- */
+  let toldGift = false;
   function showStart(fromButton){
     setMode('start'); customer = null; job = null; drawAll();
     const going = S.today, started = S.days || S.tips || S.owned.length || going || S.receipts.length;
@@ -226,7 +227,8 @@ export function start(C, opts = {}){
     $('#openGift')?.addEventListener('click', openGift);
     $('#pastBtn')?.addEventListener('click', showPast);
     $('#overBtn')?.addEventListener('click', askStartOver);
-    if (giftWaiting()) say('A mystery customer left you a gift box. Open it with the Open it button.');
+    // Told once a visit, not each time she comes back from the shop.
+    if (giftWaiting() && !toldGift) { toldGift = true; say('A mystery customer left you a gift box. Open it with the Open it button.'); }
     if (fromButton) focusTop($('#startTitle'));
   }
 
@@ -503,8 +505,8 @@ export function start(C, opts = {}){
     later(T.waits.cheer, () => {
       if (!go.isConnected) return;
       go.disabled = false;
-      // An opened gift box keeps the focus on its own "Put it on".
-      if (how !== 'shown' && !$('#giftBox')?.contains(document.activeElement)) go.focus({ preventScroll: true });
+      // An opened gift box keeps the focus on its own "Put it on"; once that is pressed, Next takes it.
+      if (go.dataset.takeFocus || (how !== 'shown' && !$('#giftBox')?.contains(document.activeElement))) go.focus({ preventScroll: true });
       go.scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
     });
   }
@@ -553,9 +555,10 @@ export function start(C, opts = {}){
       wearBtn.disabled = true; wearBtn.textContent = it.shelf === 'outfit' ? 'Wearing ✔' : 'Up ✔';
       // The Biscuits already on this screen put it on too.
       $$('.biscuit-svg', counter).forEach((el) => { el.outerHTML = biscuitSVG(S.worn, el.dataset.mood); });
-      // The button just turned off, so the focus goes on to what comes next. Next waits for its tip to drop, then takes it.
+      // The button just turned off, so the focus goes on to what comes next: Next in a job (if its tip
+      // hasn't dropped yet, it takes the focus when it wakes up), else the screen's main button.
       const next = $('#nextBtn');
-      if (next) { if (!next.disabled) next.focus({ preventScroll: true }); } else $('#openBtn')?.focus({ preventScroll: true });
+      if (next) { if (next.disabled) next.dataset.takeFocus = '1'; else next.focus({ preventScroll: true }); } else $('.screenbtns .btn.primary', counter)?.focus({ preventScroll: true });
     });
     return wearBtn;
   }
