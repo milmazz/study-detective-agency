@@ -483,7 +483,8 @@ export function start(C, opts = {}){
     const id = how === 'first' ? pick(['b_right1', 'b_right2', 'b_right3', 'b_right4']) : how === 'second' ? pick(['b_second1', 'b_second2']) : pick(['b_shown1', 'b_shown2']);
     const tipPop = `<span class="tippop">+${tip}¢ tip in the jar</span>`;
     fb(`<div class="fbrow">${biscuitSVG(S.worn, how === 'shown' ? 'idle' : 'happy')}<div><strong>${VOICE[id].text}</strong> ${tipPop}${how === 'first' ? '' : '<br>This kind of order will come back, so you can go for the first-try tip.'}</div></div>`, how === 'shown' ? 'oops' : 'good');
-    talk(id);
+    // A mystery customer: Dottie spots the gift box right after Biscuit's line.
+    talk(id, ...(t.gift && t.gift.at === job.i && !t.gift.opened ? ['d_gift'] : []));
     const ex = $('#worked');
     if (how === 'shown') { ex.innerHTML = `<h3 id="workedTitle" tabindex="-1">Biscuit’s worked answer</h3>${p.worked}`; ex.hidden = false; }
     const last = t.log.length >= N;
@@ -533,7 +534,7 @@ export function start(C, opts = {}){
     const it = C.CATALOG.find((c) => c.id === g.id);
     const box = $('#giftBox');
     box.innerHTML = `<div class="itemart">${itemSVG(g.id)}</div><p><b>🎁 ${it.name}!</b> The shop doesn’t sell this one. It’s on the Gifts shelf now.</p><button type="button" class="btn primary" id="wearGift">${it.shelf === 'outfit' ? 'Put it on' : 'Hang it up'}</button>`;
-    say(`${it.name}! The shop doesn’t sell this one.`);
+    talk('b_gift');
     const wearBtn = $('#wearGift');
     wearBtn.addEventListener('click', () => {
       S = C.wear(S, g.id); save(); drawStall('happy');

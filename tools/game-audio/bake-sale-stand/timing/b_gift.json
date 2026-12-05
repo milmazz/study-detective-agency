@@ -1,0 +1,46 @@
+{
+ "source": "[excited] Woof! The shop doesn’t even sell this one!",
+ "text": "Woof! The shop doesn’t even sell this one!",
+ "words": [
+  [
+   "Woof!",
+   0.139,
+   0.4
+  ],
+  [
+   "The",
+   0.54,
+   0.96
+  ],
+  [
+   "shop",
+   1.04,
+   1.36
+  ],
+  [
+   "doesn’t",
+   1.4,
+   1.68
+  ],
+  [
+   "even",
+   1.744,
+   2.0
+  ],
+  [
+   "sell",
+   2.112,
+   2.56
+  ],
+  [
+   "this",
+   2.624,
+   2.88
+  ],
+  [
+   "one!",
+   2.96,
+   3.607
+  ]
+ ]
+}
