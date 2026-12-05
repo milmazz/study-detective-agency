@@ -515,7 +515,11 @@ export function start(C){
     const heads = run.leg === T.cometFromLeg ? 'Watch out: shooting stars! Dodge the glow.'
       : run.leg === T.stormFromLeg ? 'Watch out: a storm cloud! Shake it off or it grabs your stars.' : '';
     hideHint();
-    if (heads) { hintEl.textContent = heads; hintEl.hidden = false; hintTimer = setTimeout(hideHint, T.dangerHint * 1000); }
+    if (heads) {
+      hintEl.textContent = heads; hintEl.hidden = false; hintTimer = setTimeout(hideHint, T.dangerHint * 1000);
+      // No danger comes while the heads-up is still up: on a phone it covers part of the sky.
+      cometT = Math.max(cometT, T.dangerHint); stormT = Math.max(stormT, T.dangerHint);
+    }
     say(`Leg ${run.leg + 1} of 8. The Moon is a ${PHASES[run.leg].name}. Hold Space to fly up.${heads ? ' ' + heads : ''}`);
     prefetch('star', 'gold', 'bump', 'land', ...(plan.cometEvery !== null ? ['comet'] : []), ...(plan.stormEvery !== null ? ['storm'] : []));
   }

@@ -1024,7 +1024,8 @@ test('Night Flight: the third leg warns about shooting stars, then one costs moo
   const hint = doc.querySelector('#dangerHint');
   assert.equal(hint.hidden, false);
   assert.match(hint.textContent, /shooting stars/i);
-  assert.ok(await until(() => doc.querySelector('#sky .cometwarn'), 6000), 'no warning glow');
+  assert.ok(await until(() => doc.querySelector('#sky .cometwarn'), 9000), 'no warning glow');
+  assert.equal(hint.hidden, true, 'a warning came while the heads-up still covered part of the sky');
   assert.ok(await until(() => pops(doc).some((p) => /−8/.test(p)), 6000), 'the shooting star never hit a gliding Nova');
   assert.equal(doc.querySelector('#stop').hidden, true, 'a hit must not end the leg');
   assert.equal(doc.querySelector('#landBtn').disabled, false);
@@ -1054,7 +1055,7 @@ test('Night Flight: nothing new hits during the glide down, and a warning is cal
   const win = openFlight(t, { save: nfRun(2) });
   const doc = win.document;
   click(win, doc.querySelector('#cont'));
-  assert.ok(await until(() => doc.querySelector('#sky .cometwarn'), 6000));
+  assert.ok(await until(() => doc.querySelector('#sky .cometwarn'), 9000));
   click(win, doc.querySelector('#landBtn'));
   assert.equal(doc.querySelector('#sky .cometwarn'), null);
   assert.ok(await until(() => !doc.querySelector('#stop').hidden, 7000));
