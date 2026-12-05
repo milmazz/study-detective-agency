@@ -1,0 +1,56 @@
+{
+ "source": "[excited] Woof! The stall is open. Here comes our first customer!",
+ "text": "Woof! The stall is open. Here comes our first customer!",
+ "words": [
+  [
+   "Woof!",
+   0.139,
+   0.68
+  ],
+  [
+   "The",
+   0.75,
+   0.96
+  ],
+  [
+   "stall",
+   1.053,
+   1.52
+  ],
+  [
+   "is",
+   1.573,
+   1.68
+  ],
+  [
+   "open.",
+   1.792,
+   2.32
+  ],
+  [
+   "Here",
+   2.448,
+   2.96
+  ],
+  [
+   "comes",
+   3.013,
+   3.28
+  ],
+  [
+   "our",
+   3.32,
+   3.44
+  ],
+  [
+   "first",
+   3.507,
+   3.84
+  ],
+  [
+   "customer!",
+   3.911,
+   4.8
+  ]
+ ]
+}

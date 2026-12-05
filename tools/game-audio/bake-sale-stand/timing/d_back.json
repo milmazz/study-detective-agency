@@ -1,0 +1,46 @@
+{
+ "source": "[cheerfully] Welcome back! Biscuit saved your place in line.",
+ "text": "Welcome back! Biscuit saved your place in line.",
+ "words": [
+  [
+   "Welcome",
+   0.273,
+   0.32
+  ],
+  [
+   "back!",
+   0.4,
+   0.8
+  ],
+  [
+   "Biscuit",
+   0.96,
+   1.44
+  ],
+  [
+   "saved",
+   1.48,
+   1.68
+  ],
+  [
+   "your",
+   1.696,
+   1.76
+  ],
+  [
+   "place",
+   1.813,
+   2.08
+  ],
+  [
+   "in",
+   2.107,
+   2.16
+  ],
+  [
+   "line.",
+   2.24,
+   2.64
+  ]
+ ]
+}

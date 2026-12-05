@@ -1,0 +1,41 @@
+{
+ "source": "[warmly] Let’s work it out together. Here’s how.",
+ "text": "Let’s work it out together. Here’s how.",
+ "words": [
+  [
+   "Let’s",
+   0.136,
+   0.24
+  ],
+  [
+   "work",
+   0.288,
+   0.48
+  ],
+  [
+   "it",
+   0.507,
+   0.56
+  ],
+  [
+   "out",
+   0.62,
+   0.8
+  ],
+  [
+   "together.",
+   0.871,
+   1.52
+  ],
+  [
+   "Here’s",
+   1.632,
+   2.16
+  ],
+  [
+   "how.",
+   2.26,
+   2.88
+  ]
+ ]
+}

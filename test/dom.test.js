@@ -14,7 +14,9 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GAMES, openPage, prepareDom, click, press, siteModules } from '../test-support/load-game.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { GAMES, openPage, prepareDom, click, press, siteModules, stripTags } from '../test-support/load-game.js';
 import { MONTHS } from '../assets/js/sky-math.js';
 
 // Bundles each page's module graph to a classic script once, up front — jsdom
@@ -1010,4 +1012,582 @@ test('Night Flight: Gus waits for Nova to finish her landing line, then a beat o
   await wait(400);
   assert.ok(!log.includes('g_tilt'), 'no pause between Nova\u2019s landing line and Gus');
   assert.ok(await until(() => log.includes('g_tilt'), 2000), 'Gus never spoke');
+});
+
+/*
+  Biscuit's Bake Sale Stand (games/math/bake-sale-stand.html). The page's
+  start() call gets window.__testOpts here (see BONUS_DOM in load-game.js):
+  every wait is zero, and each problem is handed to the test as it is made, so
+  a test can answer it right or wrong without reading the answer off the page.
+*/
+const BSS_KEY = 'bake-sale-stand-v1';
+const { PIECES, dec: bssDec } = await import('../assets/js/bake-sale-stand-problems.js');
+function openStand(t, { save, setup } = {}) {
+  const win = openPage('bakeSaleStand', {
+    url: 'http://localhost/games/math/bake-sale-stand',
+    setup(w) {
+      w.__testOpts = { timeScale: 0, onProblem: (p) => { w.__p = p; } };
+      if (save !== undefined) w.localStorage.setItem(BSS_KEY, typeof save === 'string' ? save : JSON.stringify(save));
+      if (setup) setup(w);
+    },
+  });
+  t.after(() => win.close());
+  return win;
+}
+const bssSave = (over = {}) => ({ v: 1, tips: 0, owned: [], worn: { hat: 'chef-hat' }, days: 1, missed: [], receipts: [], today: null, muted: true, ...over });
+const typeOn = (win, text) => { for (const ch of text) key(win, win.document.body, ch); };
+const tipsShown = (doc) => doc.querySelector('#tips').textContent.trim();
+// Wait for the customer's job to be on the counter, ready for an answer.
+const jobReady = (win) => until(() => win.__p && win.document.querySelector('#answer') && win.document.querySelector('#jobTitle'));
+// Fewest bills and coins worth `c` cents.
+const piecesFor = (c) => Object.entries(PIECES).flatMap(([k, v]) => { const n = Math.floor(c / v); c -= n * v; return Array(n).fill(k); });
+/*
+  Answer the problem on the counter, right or wrong, the way a kid would. After
+  a miss her answer stays up, so each answer starts by taking the old one back;
+  and a second wrong answer is a different one, because the same answer again
+  is not a second try.
+*/
+function answer(win, right) {
+  const doc = win.document, p = win.__p;
+  const check = () => click(win, doc.querySelector('#checkBtn'));
+  const picks = () => [...doc.querySelectorAll('#answer .opt .pick')];
+  const nth = right ? 0 : (p.__wrongs = (p.__wrongs || 0) + 1);       // 1 for the first wrong answer, 2 for the second
+  if (p.kind === 'typed') {
+    typeOn(win, String((right ? p.answer : p.answer + nth) / 100));
+    key(win, doc.body, 'Enter');
+  } else if (p.kind === 'mc') {
+    click(win, right ? picks()[p.answer] : picks().find((b, i) => i !== p.answer && !b.disabled));
+  } else if (p.kind === 'multi') {
+    for (const b of picks()) if (b.getAttribute('aria-pressed') === 'true') click(win, b);
+    const wrong = picks().findIndex((b, i) => !p.answers.includes(i));
+    for (const i of right ? p.answers : [p.answers[nth === 1 ? 0 : 1], wrong]) click(win, picks()[i]);
+    check();
+  } else if (p.kind === 'change') {
+    click(win, doc.querySelector('#emptyBtn'));
+    for (const k of piecesFor(p.answer + nth)) click(win, doc.querySelector(`#answer .piece[data-k="${k}"]`));
+    check();
+  } else if (p.kind === 'order') {
+    for (let b = doc.querySelector('#slots .placed'); b; b = doc.querySelector('#slots .placed')) click(win, b);
+    const wrong = nth === 1 ? [...p.answer].reverse() : [...p.answer.slice(1), p.answer[0]];
+    for (const i of right ? p.answer : wrong) click(win, doc.querySelector(`#pool .card-chip[data-i="${i}"]`));
+    check();
+  } else throw new Error(`no way to answer a ${p.kind}`);
+}
+async function nextCustomer(win) {
+  const doc = win.document;
+  const go = await until(() => { const b = doc.querySelector('#nextBtn'); return b && !b.disabled && b; });
+  assert.ok(go, 'the Next button never woke up');
+  win.__p = null;
+  click(win, go);
+}
+
+test('Bake Sale Stand: a day opens with the gentle ring-up, and the real keyboard rings it up', { skip }, async (t) => {
+  const win = openStand(t);
+  const doc = win.document;
+  click(win, doc.querySelector('#openBtn'));
+  assert.ok(await jobReady(win), 'no customer came');
+  const p = win.__p;
+  assert.equal(p.job, 'ringUp');
+  assert.equal(p.lines.length, 2, 'a gentle two-item order');
+  const typed = String(p.answer / 100);                       // 3.5, not 3.50: the register reads both
+  typeOn(win, typed);
+  assert.ok(doc.querySelector('#regShow').textContent.includes(typed), 'the register shows what was typed');
+  key(win, doc.body, 'Enter');
+  assert.match(doc.querySelector('#fb').className, /good/);
+  assert.equal(tipsShown(doc), '$0.85');
+  assert.equal(JSON.parse(win.localStorage.getItem(BSS_KEY)).today.log.length, 1, 'the day in progress is saved');
+});
+
+test('Bake Sale Stand: a wrong answer gets Biscuit’s hint, then a second-try tip', { skip }, async (t) => {
+  const win = openStand(t);
+  const doc = win.document;
+  click(win, doc.querySelector('#openBtn'));
+  await jobReady(win);
+  const p = win.__p;
+  answer(win, false);
+  const fb = doc.querySelector('#fb');
+  assert.match(fb.className, /oops/);
+  assert.ok(fb.textContent.includes(stripTags(p.hint).slice(0, 40)), `the hint is not shown: ${fb.textContent}`);
+  assert.ok(doc.querySelector('#worked').hidden, 'one miss does not give the answer away');
+  assert.equal(tipsShown(doc), '$0.00');
+  answer(win, true);
+  assert.match(fb.className, /good/);
+  assert.equal(tipsShown(doc), '$0.45');
+});
+
+test('Bake Sale Stand: two wrong answers show the worked answer, focus its heading, and a held Enter can’t skip it', { skip }, async (t) => {
+  const win = openStand(t);
+  const doc = win.document;
+  click(win, doc.querySelector('#openBtn'));
+  await jobReady(win);
+  answer(win, false);
+  answer(win, false);
+  const worked = doc.querySelector('#worked');
+  assert.ok(!worked.hidden, 'no worked answer');
+  assert.match(worked.textContent, /Line up the decimal points/, 'the column work for a sum');
+  assert.equal(doc.activeElement, doc.querySelector('#workedTitle'));
+  assert.equal(tipsShown(doc), '$0.20', 'a little tip even when the answer was shown');
+  assert.ok(key(win, doc.activeElement, 'Enter', { repeat: true }).defaultPrevented, 'held Enter on the heading');
+  const go = await until(() => { const b = doc.querySelector('#nextBtn'); return b && !b.disabled && b; });
+  assert.ok(key(win, go, 'Enter', { repeat: true }).defaultPrevented, 'held Enter on Next');
+  assert.equal(key(win, go, 'Enter').defaultPrevented, false, 'a fresh Enter presses Next');
+  assert.deepEqual(JSON.parse(win.localStorage.getItem(BSS_KEY)).missed, ['ringUp'], 'the missed job comes back tomorrow');
+});
+
+test('Bake Sale Stand: Space never scrolls the page during a day, but still presses buttons', { skip }, async (t) => {
+  const win = openStand(t);
+  const doc = win.document;
+  assert.equal(key(win, doc.body, ' ').defaultPrevented, false, 'before the day, Space is the browser’s');
+  click(win, doc.querySelector('#openBtn'));
+  await jobReady(win);
+  assert.ok(key(win, doc.body, ' ').defaultPrevented, 'on the page');
+  assert.ok(key(win, doc.querySelector('#jobTitle'), ' ').defaultPrevented, 'on the question');
+  assert.equal(key(win, doc.querySelector('#answer button'), ' ').defaultPrevented, false, 'on a button');
+  assert.ok(key(win, doc.querySelector('#answer button'), ' ', { repeat: true }).defaultPrevented, 'a held Space on a button');
+});
+
+test('Bake Sale Stand: eight customers end in a receipt, and "every one first try" only when it is true', { skip }, async (t) => {
+  const win = openStand(t, { save: bssSave() });
+  const doc = win.document;
+  click(win, doc.querySelector('#openBtn'));
+  const kinds = new Set();
+  for (let i = 0; i < 8; i++) {
+    assert.ok(await jobReady(win), `customer ${i + 1} never came`);
+    kinds.add(win.__p.kind);
+    answer(win, true);
+    assert.match(doc.querySelector('#fb').className, /good/, `customer ${i + 1} (${win.__p.job}) was not marked right`);
+    await nextCustomer(win);
+  }
+  const rc = await until(() => doc.querySelector('#receipt'));
+  assert.ok(rc, 'no receipt');
+  assert.equal(rc.querySelectorAll('tbody tr').length, 8);
+  assert.match(rc.textContent, /every one first try/i);
+  assert.equal(tipsShown(doc), '$7.80', '8 first tries and the thank-you bonus');
+  const saved = JSON.parse(win.localStorage.getItem(BSS_KEY));
+  assert.equal(saved.days, 2);
+  assert.equal(saved.today, null);
+  assert.equal(saved.receipts.length, 1);
+  assert.ok(kinds.size >= 3, `a day mixes the jobs: ${[...kinds]}`);
+
+  // A day with one second try says nothing of the sort.
+  const plan = Array.from({ length: 8 }, () => ({ job: 'stockShelf', why: 'base' }));
+  const log = Array.from({ length: 7 }, (x, i) => ({ job: 'stockShelf', how: i === 3 ? 'second' : 'first', who: 'Pip' }));
+  const win2 = openStand(t, { save: bssSave({ today: { plan, log, tips: 640, sold: 0 } }) });
+  const doc2 = win2.document;
+  assert.match(doc2.querySelector('#openBtn').textContent, /customer 8 of 8/, 'a reload picks up at the next customer');
+  click(win2, doc2.querySelector('#openBtn'));
+  await jobReady(win2);
+  answer(win2, true);
+  await nextCustomer(win2);
+  const rc2 = await until(() => doc2.querySelector('#receipt'));
+  assert.doesNotMatch(rc2.textContent, /every one first try/i);
+  assert.match(rc2.textContent, /second try/i);
+});
+
+test('Bake Sale Stand: buying and wearing changes Biscuit and the stall, and survives a reload', { skip }, async (t) => {
+  const win = openStand(t, { save: bssSave({ tips: 1000 }) });
+  const doc = win.document;
+  click(win, doc.querySelector('#shopBtn'));
+  assert.ok(doc.querySelector('#shop'), 'no shop');
+  click(win, doc.querySelector('.item[data-id="beret"] .buy'));
+  assert.match(doc.querySelector('#tape').textContent, /\$10\.00\s*−\s*\$2\.35\s*=\s*\$7\.65/, 'the register tape');
+  assert.ok(doc.querySelector('#stallArt [data-worn="beret"]'), 'Biscuit puts the beret on');
+  assert.ok(!doc.querySelector('#stallArt [data-worn="chef-hat"]'), 'one hat at a time');
+  click(win, doc.querySelector('.item[data-id="glitter-sign"] .buy'));
+  assert.match(doc.querySelector('#tape').textContent, /\$7\.65\s*−\s*\$7\.25\s*=\s*\$0\.40/);
+  assert.ok(doc.querySelector('#stallArt [data-part="glitter-sign"]'), 'the sign is up');
+  click(win, doc.querySelector('.item[data-id="hearts"] .buy'));
+  assert.match(doc.querySelector('#tape').textContent, /\$2\.40 more/, 'too little: how much more she needs');
+  assert.ok(doc.querySelector('.item[data-id="hearts"] .buy'), 'the hearts were not bought');
+  assert.equal(tipsShown(doc), '$0.40');
+  const saved = win.localStorage.getItem(BSS_KEY);
+
+  const win2 = openStand(t, { save: saved });
+  const doc2 = win2.document;
+  assert.ok(doc2.querySelector('#stallArt [data-part="glitter-sign"]'), 'the sign is gone after a reload');
+  assert.ok(doc2.querySelector('#stallArt [data-worn="beret"]'), 'the beret is gone after a reload');
+  assert.equal(tipsShown(doc2), '$0.40');
+  click(win2, doc2.querySelector('#shopBtn'));
+  const wear = doc2.querySelector('.item[data-id="glitter-sign"] .wear');
+  assert.equal(wear.getAttribute('aria-pressed'), 'true');
+  click(win2, wear);
+  assert.ok(!doc2.querySelector('#stallArt [data-part="glitter-sign"]'), 'taking the sign down');
+});
+
+test('Bake Sale Stand: a broken save still opens the stall', { skip }, async (t) => {
+  for (const raw of ['garbage', '{"v":1,"today":{"plan":"x"},"tips":"lots","worn":{"hat":"nope"}}']) {
+    const win = openStand(t, { save: raw });
+    const doc = win.document;
+    assert.equal(tipsShown(doc), '$0.00', raw);
+    click(win, doc.querySelector('#openBtn'));
+    assert.ok(await jobReady(win), `no customer with save ${raw}`);
+  }
+});
+
+test('Bake Sale Stand: Start over asks first', { skip }, async (t) => {
+  const win = openStand(t, { save: bssSave({ tips: 500 }) });
+  const doc = win.document;
+  click(win, doc.querySelector('#overBtn'));
+  assert.equal(JSON.parse(win.localStorage.getItem(BSS_KEY)).tips, 500, 'one tap clears nothing');
+  assert.equal(doc.activeElement, doc.querySelector('#overNo'), 'the safe answer has focus');
+  click(win, doc.querySelector('#overNo'));
+  assert.equal(tipsShown(doc), '$5.00');
+  click(win, doc.querySelector('#overBtn'));
+  click(win, doc.querySelector('#overYes'));
+  assert.equal(tipsShown(doc), '$0.00');
+  assert.equal(JSON.parse(win.localStorage.getItem(BSS_KEY)).tips, 0);
+});
+
+test('Bake Sale page: one link to the stand, under the quiz start', { skip }, () => {
+  const html = fs.readFileSync(path.join(import.meta.dirname, '..', 'games/math/decimal-bake-sale.html'), 'utf8');
+  assert.equal((html.match(/href="\.\/bake-sale-stand"/g) || []).length, 1);
+  assert.ok(html.indexOf('href="./bake-sale-stand"') > html.indexOf('class="start-quiz"'));
+});
+
+test('Bake Sale Stand: nothing plays before the first tap, and one line ends (then a quiet beat) before the next', { skip }, async (t) => {
+  // A stand-in for Web Audio that records what starts (by file name, without
+  // the build's hash). A line ends only when the test says so.
+  const log = [], live = new Map();
+  const win = openStand(t, { save: bssSave({ muted: false }), setup(w) {
+    w.__testOpts.timeScale = 0.5;
+    w.fetch = (url) => Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve({ name: String(url).split('/').pop().replace(/(-[\w-]{8})?\.mp3$/, '') }) });
+    w.AudioContext = class {
+      constructor() { this.state = 'running'; this.currentTime = 0; this.destination = {}; w.__ac = this; }
+      resume() { return Promise.resolve(); }
+      suspend() { return Promise.resolve(); }
+      decodeAudioData(b, res) { res(b); return Promise.resolve(b); }
+      createGain() { return { gain: { value: 1 }, connect: (d) => d }; }
+      createBufferSource() {
+        const src = { buffer: null, onended: null, connect: (d) => d,
+          start() { log.push(src.buffer.name); live.set(src.buffer.name, src); },
+          stop() { log.push('cut ' + src.buffer.name); } };
+        return src;
+      }
+    };
+  } });
+  const doc = win.document;
+  const lines = () => log.filter((n) => /^[bd]_/.test(n));
+  await wait(300);
+  assert.equal(win.__ac, undefined, 'no sound before the first tap');
+  const open = doc.querySelector('#openBtn');
+  open.dispatchEvent(new win.PointerEvent('pointerdown', { bubbles: true }));
+  open.dispatchEvent(new win.PointerEvent('pointerup', { bubbles: true }));
+  click(win, open);
+  assert.ok(await until(() => lines().includes('b_open'), 2000), `Biscuit's opening line never played: ${log}`);
+  assert.ok(await jobReady(win));
+  answer(win, false);                                   // Biscuit's hint, while he's still talking
+  await wait(600);
+  assert.deepEqual(lines(), ['b_open'], `a line talked over another: ${log}`);
+  const ended = Date.now();
+  live.get('b_open').onended();
+  assert.ok(await until(() => lines().length === 2, 2000), 'the hint line never played');
+  assert.ok(Date.now() - ended >= 0.5 * 350 - 20, 'no quiet beat between the lines');
+  assert.match(lines()[1], /^b_try\d$/);
+  assert.ok(!log.some((n) => n.startsWith('cut ')), `a line was cut off: ${log}`);
+});
+
+test('Bake Sale Stand: on a phone, the next customer’s order is brought back into view', { skip }, async (t) => {
+  // Played in the preview at 375 x 812: after "Next customer" the page stayed
+  // scrolled down at the old Next button, and the new order and question were
+  // above the screen. Here the counter's top is 400px above the screen.
+  let shown = 0;
+  const win = openStand(t, { save: bssSave(), setup(w) {
+    const orig = w.Element.prototype.getBoundingClientRect;
+    w.Element.prototype.getBoundingClientRect = function () {
+      if (this.id === 'counter') return { top: -400, bottom: 900, left: 0, right: 375, width: 375, height: 1300, x: 0, y: -400 };
+      return orig.call(this);
+    };
+  } });
+  const doc = win.document;
+  doc.querySelector('#counter').scrollIntoView = () => { shown++; };
+  click(win, doc.querySelector('#openBtn'));
+  await jobReady(win);
+  answer(win, true);
+  const before = shown;
+  await nextCustomer(win);
+  assert.ok(await jobReady(win));
+  assert.ok(shown > before, 'the counter was not scrolled back into view');
+});
+
+/* Found in the final review. A day in progress that starts on a given job. */
+const dayOf = (first, log = [], more = {}) => ({ plan: [first, 'ringUp', 'checkTape', 'countPayment', 'biggerOrder', 'stockShelf', 'fillTrays', 'makeChange'].map((job) => ({ job, why: 'base' })), log, tips: 0, sold: 0, ...more });
+
+test('Bake Sale Stand: pressing Check again on the same wrong answer doesn’t use up the second try', { skip }, async (t) => {
+  for (const first of ['ringUp', 'makeChange']) {
+    const win = openStand(t, { save: bssSave({ today: dayOf(first) }) });
+    const doc = win.document;
+    click(win, doc.querySelector('#openBtn'));
+    await jobReady(win);
+    answer(win, false);
+    assert.match(doc.querySelector('#fb').className, /oops/, first);
+    if (first === 'ringUp') key(win, doc.body, 'Enter'); else click(win, doc.querySelector('#checkBtn'));
+    assert.ok(doc.querySelector('#worked').hidden, `${first}: the same answer again showed the worked answer`);
+    assert.equal(tipsShown(doc), '$0.00', first);
+    assert.match(doc.querySelector('#answer').closest('article').textContent, /Change your answer/, `${first}: no nudge to change it`);
+    if (first === 'makeChange') click(win, doc.querySelector('#emptyBtn'));
+    answer(win, true);
+    assert.equal(tipsShown(doc), '$0.45', `${first}: the real second try counts`);
+  }
+});
+
+test('Bake Sale Stand: Biscuit’s hint stays up while she works on her second try', { skip }, async (t) => {
+  for (const first of ['makeChange', 'ringUp', 'checkTape', 'stockShelf']) {
+    const win = openStand(t, { save: bssSave({ today: dayOf(first) }) });
+    const doc = win.document;
+    click(win, doc.querySelector('#openBtn'));
+    await jobReady(win);
+    const p = win.__p;
+    answer(win, false);
+    const hint = stripTags(p.hint).slice(0, 40);
+    const page = () => doc.querySelector('#counter').textContent;
+    assert.ok(page().includes(hint), `${first}: no hint`);
+    if (first === 'makeChange') click(win, doc.querySelector('#answer .piece'));
+    else if (first === 'ringUp') key(win, doc.body, '1');
+    else if (first === 'checkTape') click(win, doc.querySelector('#answer .opt .pick'));
+    else click(win, doc.querySelector('#slots .placed'));            // her cards stay on the shelf: she takes one back
+    assert.ok(page().includes(hint), `${first}: the hint went away at the first tap`);
+    if (first === 'checkTape' || first === 'stockShelf') {   // one pick of two, one card of four: a “pick first” note, not a try
+      click(win, doc.querySelector('#checkBtn'));
+      assert.match(doc.querySelector('#note').textContent, /first|before/, `${first}: no “pick first” note`);
+      assert.ok(page().includes(hint), `${first}: the hint went away for a “pick first” note`);
+    }
+  }
+});
+
+test('Bake Sale Stand: the change hand lists its coins but never adds them up', { skip }, async (t) => {
+  const win = openStand(t, { save: bssSave({ today: dayOf('makeChange') }) });
+  const doc = win.document;
+  click(win, doc.querySelector('#openBtn'));
+  await jobReady(win);
+  for (const k of ['d', 'd', 'p']) click(win, doc.querySelector(`#answer .piece[data-k="${k}"]`));
+  const drawer = doc.querySelector('.drawer');
+  assert.ok(!doc.querySelector('#handSum'), 'a running total');
+  assert.doesNotMatch(drawer.textContent, /\$0\.21|21¢/, 'the hand shows its total');
+  assert.match(drawer.textContent, /2 dimes/, 'the hand says what is in it');
+});
+
+test('Bake Sale Stand: Enter on a focused register key rings it up, and doesn’t type the key again', { skip }, async (t) => {
+  const win = openStand(t);
+  const doc = win.document;
+  click(win, doc.querySelector('#openBtn'));
+  await jobReady(win);
+  const p = win.__p;
+  let last;
+  for (const ch of String(p.answer / 100)) { last = doc.querySelector(`#answer .key[data-k="${ch}"]`); click(win, last); }
+  last.focus();
+  assert.ok(key(win, last, 'Enter').defaultPrevented, 'Enter would press the key');
+  assert.equal(tipsShown(doc), '$0.85', 'Enter rang it up');
+});
+
+test('Bake Sale Stand: after the last customer, a reload offers to close up, not customer 9 of 8', { skip }, async (t) => {
+  const log = Array.from({ length: 8 }, () => ({ job: 'ringUp', how: 'first', who: 'Fig' }));
+  const win = openStand(t, { save: bssSave({ today: dayOf('ringUp', log) }) });
+  const doc = win.document;
+  const open = doc.querySelector('#openBtn');
+  assert.doesNotMatch(open.textContent, /9 of 8/);
+  assert.match(open.textContent, /Close up day 2/);
+  click(win, open);
+  assert.ok(await until(() => doc.querySelector('#receipt')), 'no receipt');
+});
+
+test('Bake Sale Stand: a broken receipt in the save doesn’t break Past days', { skip }, async (t) => {
+  const win = openStand(t, { save: JSON.stringify({ ...bssSave(), receipts: [null, { day: 1, rows: [null, { job: 'ringUp', how: 'first', who: 'Fig' }] }] }) });
+  const doc = win.document;
+  click(win, doc.querySelector('#pastBtn'));
+  assert.ok(doc.querySelector('#pastTitle'), 'Past days did not open');
+});
+
+test('Bake Sale Stand: a held Enter in the shop doesn’t flip an item on and off', { skip }, async (t) => {
+  const win = openStand(t, { save: bssSave({ tips: 1000 }) });
+  const doc = win.document;
+  click(win, doc.querySelector('#shopBtn'));
+  click(win, doc.querySelector('.item[data-id="beret"] .buy'));
+  const wear = doc.querySelector('.item[data-id="beret"] .wear');
+  assert.ok(key(win, wear, 'Enter', { repeat: true }).defaultPrevented, 'a held Enter');
+  assert.ok(key(win, wear, ' ', { repeat: true }).defaultPrevented, 'a held Space');
+});
+
+/* Found in the review of the first build. */
+
+test('Bake Sale Stand: the same amount typed another way is not her second try', { skip }, async (t) => {
+  const win = openStand(t, { save: bssSave({ today: dayOf('ringUp') }) });
+  const doc = win.document;
+  click(win, doc.querySelector('#openBtn'));
+  await jobReady(win);
+  const p = win.__p;
+  const wrong = p.answer - (p.answer % 10) + 20;            // ends in a zero: 3.8 and 3.80 are one amount
+  typeOn(win, String(wrong / 100));
+  key(win, doc.body, 'Enter');
+  assert.match(doc.querySelector('#fb').className, /oops/);
+  typeOn(win, (wrong / 100).toFixed(2));
+  key(win, doc.body, 'Enter');
+  assert.ok(doc.querySelector('#worked').hidden, 'the same amount, typed with its zero, showed the worked answer');
+  assert.match(doc.querySelector('#note').textContent, /same amount/);
+  assert.equal(tipsShown(doc), '$0.00');
+  // After the nudge the next digits start a new amount: no leftover digits in front of them.
+  answer(win, true);
+  assert.equal(tipsShown(doc), '$0.45', 'the real second try counts');
+});
+
+test('Bake Sale Stand: after a miss her picks, her cards and her hand stay where she left them', { skip }, async (t) => {
+  const swap = { f: ['b', 'b', 'b', 'b', 'b'], b: ['q', 'q', 'q', 'q'], q: ['d', 'd', 'n'], d: ['n', 'n'], n: ['p', 'p', 'p', 'p', 'p'] };
+  for (const first of ['checkTape', 'stockShelf', 'makeChange']) {
+    const win = openStand(t, { save: bssSave({ today: dayOf(first) }) });
+    const doc = win.document;
+    click(win, doc.querySelector('#openBtn'));
+    await jobReady(win);
+    const p = win.__p;
+    answer(win, false);
+    assert.match(doc.querySelector('#fb').className, /oops/, first);
+    if (first === 'checkTape') assert.equal(doc.querySelectorAll('#answer .opt.on').length, 2, 'her two picks are still picked');
+    if (first === 'stockShelf') {
+      assert.equal(doc.querySelectorAll('#slots .placed').length, p.items.length, 'her cards are still on the shelf');
+      // A card on the shelf can't be put there twice.
+      click(win, doc.querySelector('#pool .card-chip'));
+      assert.equal(doc.querySelectorAll('#slots .placed').length, p.items.length);
+    }
+    if (first === 'makeChange') assert.ok(doc.querySelectorAll('#hand .inhand').length > 0, 'her hand was emptied');
+    // Checked again just as it is: a nudge, not her second try.
+    click(win, doc.querySelector('#checkBtn'));
+    assert.match(doc.querySelector('#note').textContent, /same (answer|amount)/, first);
+    assert.ok(doc.querySelector('#worked').hidden, first);
+    if (first === 'makeChange') {
+      // Other coins worth the same are the same amount.
+      const hand = piecesFor(p.answer + 1), k = hand.findIndex((x) => swap[x]);
+      hand.splice(k, 1, ...swap[hand[k]]);
+      click(win, doc.querySelector('#emptyBtn'));
+      for (const x of hand) click(win, doc.querySelector(`#answer .piece[data-k="${x}"]`));
+      click(win, doc.querySelector('#checkBtn'));
+      assert.match(doc.querySelector('#note').textContent, /same amount/, 'different coins, same amount');
+      assert.ok(doc.querySelector('#worked').hidden);
+    }
+    answer(win, true);
+    assert.equal(tipsShown(doc), '$0.45', `${first}: the second try`);
+  }
+});
+
+test('Bake Sale Stand: a reload mid-job brings back the same customer, the same numbers and the same try', { skip }, async (t) => {
+  const who = (doc) => doc.querySelector('.bubble b').textContent;
+  const w1 = openStand(t, { save: bssSave({ today: dayOf('ringUp', [], { seed: 20261214 }) }) });
+  click(w1, w1.document.querySelector('#openBtn'));
+  await jobReady(w1);
+  const p1 = w1.__p, name = who(w1.document);
+
+  // Reloaded before she answers: no new numbers to shop for.
+  const w2 = openStand(t, { save: w1.localStorage.getItem(BSS_KEY) });
+  click(w2, w2.document.querySelector('#openBtn'));
+  await jobReady(w2);
+  assert.equal(w2.__p.answer, p1.answer);
+  assert.equal(JSON.stringify(w2.__p.lines), JSON.stringify(p1.lines), 'the same order');
+  assert.equal(who(w2.document), name);
+  answer(w2, false);
+  const saved = w2.localStorage.getItem(BSS_KEY);
+  assert.equal(JSON.parse(saved).today.cur.tries, 1, 'the miss is in the save');
+
+  // Reloaded after a miss: the second try, with the hint, not a fresh first try.
+  const w3 = openStand(t, { save: saved });
+  const doc = w3.document;
+  click(w3, doc.querySelector('#openBtn'));
+  await jobReady(w3);
+  assert.equal(w3.__p.answer, p1.answer);
+  assert.equal(who(doc), name);
+  assert.match(doc.querySelector('#fb').className, /oops/);
+  assert.ok(doc.querySelector('#fb').textContent.includes(stripTags(p1.hint).slice(0, 40)), 'the hint is back up');
+  typeOn(w3, String((p1.answer + 1) / 100));                 // the amount she missed with, before the reload
+  key(w3, doc.body, 'Enter');
+  assert.match(doc.querySelector('#note').textContent, /same amount/);
+  assert.ok(doc.querySelector('#worked').hidden);
+  typeOn(w3, String((p1.answer + 2) / 100));
+  key(w3, doc.body, 'Enter');
+  assert.ok(!doc.querySelector('#worked').hidden, 'a second wrong answer after the reload was a new first try');
+  assert.equal(tipsShown(doc), '$0.20');
+  assert.equal(JSON.parse(w3.localStorage.getItem(BSS_KEY)).today.cur, undefined, 'the try is cleared with the job');
+});
+
+test('Bake Sale Stand: a day saved before days had a seed gets one, and a crossed-out choice stays crossed out after a reload', { skip }, async (t) => {
+  const w0 = openStand(t, { save: bssSave({ today: dayOf('ringUp') }) });
+  click(w0, w0.document.querySelector('#openBtn'));
+  await jobReady(w0);
+  assert.ok(Number.isInteger(JSON.parse(w0.localStorage.getItem(BSS_KEY)).today.seed));
+
+  let found = false;
+  for (let seed = 1; seed <= 40 && !found; seed++) {
+    const w1 = openStand(t, { save: bssSave({ today: dayOf('countPayment', [], { seed }) }) });
+    click(w1, w1.document.querySelector('#openBtn'));
+    await jobReady(w1);
+    if (w1.__p.kind !== 'mc') continue;
+    found = true;
+    answer(w1, false);
+    const crossed = [...w1.document.querySelectorAll('#answer .opt')].findIndex((o) => o.querySelector('.pick').disabled);
+    assert.ok(crossed >= 0 && crossed !== w1.__p.answer);
+    const w2 = openStand(t, { save: w1.localStorage.getItem(BSS_KEY) });
+    click(w2, w2.document.querySelector('#openBtn'));
+    await jobReady(w2);
+    const opts = [...w2.document.querySelectorAll('#answer .opt')];
+    assert.deepEqual(opts.map((o) => o.querySelector('.pick').disabled), opts.map((_, i) => i === crossed), 'the choice she missed with is still crossed out');
+    answer(w2, true);
+    assert.equal(tipsShown(w2.document), '$0.45');
+  }
+  assert.ok(found, 'no tap-one job turned up');
+});
+
+test('Bake Sale Stand: one menu a day, a name is always the same animal, and the jar is full on the receipt', { skip }, async (t) => {
+  const animal = new Map();
+  let twice = 0;
+  for (const seed of [7, 8, 9]) {
+    const today = { plan: Array.from({ length: 8 }, () => ({ job: 'ringUp', why: 'base' })), log: [], tips: 0, sold: 0, seed };
+    const win = openStand(t, { save: bssSave({ days: 3, today }) });
+    const doc = win.document;
+    assert.equal(doc.querySelector('main').dataset.mode, 'start');
+    click(win, doc.querySelector('#openBtn'));
+    const price = new Map();
+    for (let i = 0; i < 8; i++) {
+      assert.ok(await jobReady(win), `no customer ${i + 1}`);
+      assert.equal(doc.querySelector('main').dataset.mode, 'day');
+      for (const l of win.__p.lines) {
+        if (price.has(l.id)) assert.equal(l.price, price.get(l.id), `the ${l.one} changed price during the day`);
+        price.set(l.id, l.price);
+      }
+      const name = doc.querySelector('.bubble b').textContent, art = doc.querySelector('.bubble svg').outerHTML;
+      if (animal.has(name)) { twice++; assert.equal(art, animal.get(name), `${name} came back as a different animal`); }
+      animal.set(name, art);
+      answer(win, true);
+      await nextCustomer(win);
+    }
+    assert.ok(await until(() => doc.querySelector('#receipt')), 'no receipt');
+    assert.equal(doc.querySelector('main').dataset.mode, 'receipt');
+    assert.equal(doc.querySelector('#jar').getAttribute('aria-valuenow'), '8', 'the jar emptied on the receipt');
+    assert.ok(await until(() => /closed/.test(doc.querySelector('#say').textContent)), 'the last customer is still announced as at the counter');
+  }
+  assert.ok(twice > 0, 'no name came back on another day');
+});
+
+test('Bake Sale Stand: the change hand holds 30 pieces, and says so when it is full', { skip }, async (t) => {
+  const win = openStand(t, { save: bssSave({ today: dayOf('makeChange') }) });
+  const doc = win.document;
+  click(win, doc.querySelector('#openBtn'));
+  await jobReady(win);
+  for (let i = 0; i < 40; i++) click(win, doc.querySelector('#answer .piece[data-k="p"]'));
+  assert.equal(doc.querySelectorAll('#hand .inhand').length, 30);
+  assert.match(doc.querySelector('#note').textContent, /full/);
+});
+
+test('Bake Sale Stand: the stall, the jar and the caption sit in one panel, feedback is announced, and Buy says what it buys', { skip }, async (t) => {
+  const win = openStand(t, { save: bssSave({ tips: 100, today: dayOf('ringUp') }) });
+  const doc = win.document;
+  const side = doc.querySelector('#stallSide');
+  for (const id of ['stallArt', 'jar', 'pupSay']) assert.ok(side.querySelector(`#${id}`), `#${id} is not in the stall panel`);
+  click(win, doc.querySelector('#openBtn'));
+  await jobReady(win);
+  assert.equal(doc.querySelector('#fb').getAttribute('aria-live'), 'polite');
+  // The shop: every Buy button names its item and its price for a screen reader.
+  const w2 = openStand(t, { save: bssSave({ tips: 100 }) });
+  click(w2, w2.document.querySelector('#shopBtn'));
+  assert.equal(w2.document.querySelector('main').dataset.mode, 'shop');
+  const buys = [...w2.document.querySelectorAll('#shop .buy')];
+  assert.ok(buys.length >= 8);
+  for (const b of buys) {
+    const name = b.closest('.item').querySelector('.iname').textContent;
+    assert.ok(b.getAttribute('aria-label').includes(name) && /\$\d+\.\d\d/.test(b.getAttribute('aria-label')), b.getAttribute('aria-label'));
+  }
 });

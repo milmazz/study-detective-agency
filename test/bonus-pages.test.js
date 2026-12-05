@@ -32,6 +32,8 @@ const BONUS = {
   fractionsPeep: { page: 'games/math/fractions-peep.html', content: 'assets/js/fractions-peep.js', url: 'games/math/fractions-peep' },
   // Runs its own flight engine; its facts and questions are checked in test/night-flight.test.js.
   nightFlight: { page: 'games/science/night-flight.html', content: 'assets/js/night-flight-content.js', url: 'games/science/night-flight', engine: 'assets/js/night-flight.js' },
+  // Runs its own stall engine; its jobs, planner and shop are checked in test/bake-sale-stand.test.js.
+  bakeSaleStand: { page: 'games/math/bake-sale-stand.html', content: 'assets/js/bake-sale-stand-content.js', url: 'games/math/bake-sale-stand', engine: 'assets/js/bake-sale-stand.js' },
   // Runs its own spelling engine; its word list is checked in test/spelling-hive.test.js.
   spellingHive: { page: 'games/ela/spelling-hive.html', content: 'assets/js/spelling-hive-words.js', url: 'games/ela/spelling-hive', engine: 'assets/js/spelling-hive.js' },
 };

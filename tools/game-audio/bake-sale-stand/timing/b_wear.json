@@ -1,0 +1,26 @@
+{
+ "source": "[playfully] How do I look?",
+ "text": "How do I look?",
+ "words": [
+  [
+   "How",
+   0.21,
+   0.24
+  ],
+  [
+   "do",
+   0.293,
+   0.4
+  ],
+  [
+   "I",
+   0.48,
+   0.56
+  ],
+  [
+   "look?",
+   0.64,
+   1.218
+  ]
+ ]
+}

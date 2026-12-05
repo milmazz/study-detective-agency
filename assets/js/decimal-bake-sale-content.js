@@ -41,7 +41,7 @@ export function pupSVG(){
 /* ---------- drawing helpers for this page ---------- */
 const pl = G.pl;
 const usd = c => '$' + (c / 100).toFixed(2);           // cents -> "$12.34"
-const H = {
+export const H = {
   /* A 100-square grid shaded column by column (the study guide's style). */
   gridCol(n, size){
     const s = size || 100, c = s / 10, full = Math.floor(n / 10), part = n % 10;

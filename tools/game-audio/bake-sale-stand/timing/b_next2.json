@@ -1,0 +1,26 @@
+{
+ "source": "Who’s next in line?",
+ "text": "Who’s next in line?",
+ "words": [
+  [
+   "Who’s",
+   0.0,
+   0.24
+  ],
+  [
+   "next",
+   0.304,
+   0.56
+  ],
+  [
+   "in",
+   0.613,
+   0.72
+  ],
+  [
+   "line?",
+   0.816,
+   1.36
+  ]
+ ]
+}

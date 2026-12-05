@@ -1,0 +1,41 @@
+{
+ "source": "[playfully] Oops! Try once more with this hint.",
+ "text": "Oops! Try once more with this hint.",
+ "words": [
+  [
+   "Oops!",
+   0.47,
+   0.84
+  ],
+  [
+   "Try",
+   0.91,
+   1.12
+  ],
+  [
+   "once",
+   1.2,
+   1.52
+  ],
+  [
+   "more",
+   1.584,
+   1.84
+  ],
+  [
+   "with",
+   1.904,
+   2.16
+  ],
+  [
+   "this",
+   2.224,
+   2.48
+  ],
+  [
+   "hint.",
+   2.56,
+   2.96
+  ]
+ ]
+}

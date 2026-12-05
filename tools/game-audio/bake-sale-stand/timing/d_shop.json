@@ -1,0 +1,56 @@
+{
+ "source": "[cheerfully] Welcome to the shop! Spend your tips on something fun.",
+ "text": "Welcome to the shop! Spend your tips on something fun.",
+ "words": [
+  [
+   "Welcome",
+   0.273,
+   0.32
+  ],
+  [
+   "to",
+   0.347,
+   0.4
+  ],
+  [
+   "the",
+   0.42,
+   0.48
+  ],
+  [
+   "shop!",
+   0.56,
+   0.88
+  ],
+  [
+   "Spend",
+   0.96,
+   1.36
+  ],
+  [
+   "your",
+   1.392,
+   1.52
+  ],
+  [
+   "tips",
+   1.584,
+   1.84
+  ],
+  [
+   "on",
+   1.92,
+   2.08
+  ],
+  [
+   "something",
+   2.128,
+   2.56
+  ],
+  [
+   "fun.",
+   2.66,
+   3.04
+  ]
+ ]
+}

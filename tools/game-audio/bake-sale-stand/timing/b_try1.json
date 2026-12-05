@@ -1,0 +1,36 @@
+{
+ "source": "[thoughtfully] Hmm, not quite. Here’s a hint.",
+ "text": "Hmm, not quite. Here’s a hint.",
+ "words": [
+  [
+   "Hmm,",
+   0.34,
+   0.48
+  ],
+  [
+   "not",
+   0.6,
+   0.96
+  ],
+  [
+   "quite.",
+   1.053,
+   1.6
+  ],
+  [
+   "Here’s",
+   1.728,
+   2.32
+  ],
+  [
+   "a",
+   2.36,
+   2.4
+  ],
+  [
+   "hint.",
+   2.48,
+   2.96
+  ]
+ ]
+}

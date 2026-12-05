@@ -18,7 +18,9 @@ Live divisions:
   numbers, money, place value and the ×10 pattern, and number lines; and its
   sequel, *Dottie's Decimal Bake Sale*, on adding and subtracting decimals,
   counting money and making change, two-step money problems, comparing and
-  ordering, and decimal models.
+  ordering, and decimal models. *Biscuit's Bake Sale Stand* is a study game
+  on the same skills: run the stall with Biscuit the puppy, where every
+  customer brings one decimal job, and spend the tips in the shop.
 - **Words Division** (ELA) — author's purpose, central message, figurative
   language, text formatting clues; plus a second file on *Kitoto the Mighty*
   covering retelling, story elements, theme, author's craft, context clues,
@@ -55,6 +57,15 @@ Nova's Night Flight is a game, not a quiz page: it runs on its own engine,
 `assets/audio/night-flight/`, made ahead of time by `tools/game-audio/`
 (see its README); the page never calls a voice service, and plays fine
 with the sound off.
+
+Biscuit's Bake Sale Stand is built the same way: its engine is
+`assets/js/bake-sale-stand.js`; the seven jobs, the answer reading and the
+day planner are in `bake-sale-stand-problems.js`; tips, the shop and the
+save in `bake-sale-stand-progress.js`; the drawings in
+`bake-sale-stand-art.js`; and every tip, price and wait in
+`bake-sale-stand-tuning.js`. A day is eight customers; a job missed comes
+back later that day and early the next. Progress is saved in
+`localStorage` under one key, `bake-sale-stand-v1`.
 
 New games are announced in an **RSS feed** at
 [`/feed.xml`](https://studydetectiveagency.com/feed.xml), linked from the
@@ -115,6 +126,11 @@ The suites:
   every generated question's answer key, which fact comes next (new facts
   first, a missed fact back later), that the Moon lines never mention the
   seasons, and that every spoken line has its audio and word timings.
+- **`test/bake-sale-stand.test.js`** — the Bake Sale Stand's jobs: every
+  generator run hundreds of times and its answer re-worked in whole cents,
+  each answer once among the choices, exactly two right in a "pick two",
+  no number copied from the study guide or the quiz; the day planner's mix
+  and comebacks; tips, the shop's register tape, and reading a broken save.
 - **`test/spelling-hive.test.js`** — the Spelling Hive's word list and
   helpers: every definition and sentence can be shown without giving the
   spelling away, alternate spellings count, and the answer box tells
@@ -206,6 +222,7 @@ test/
   spelling-hive.test.js          The Spelling Hive's words and helpers
   sky-watch.test.js              The Sky Watch's Moon phases and year data
   night-flight.test.js           The Night Flight's questions and fact order
+  bake-sale-stand.test.js        The Bake Sale Stand's jobs, planner and shop
   rss-feed.test.js               The RSS feed built from the catalog
 assets/
   css/                           Each game page links ONE sheet — its subject

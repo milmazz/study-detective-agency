@@ -1,0 +1,41 @@
+{
+ "source": "[excited] Every customer, first try! What a day!",
+ "text": "Every customer, first try! What a day!",
+ "words": [
+  [
+   "Every",
+   0.267,
+   0.32
+  ],
+  [
+   "customer,",
+   0.391,
+   1.12
+  ],
+  [
+   "first",
+   1.173,
+   1.44
+  ],
+  [
+   "try!",
+   1.58,
+   2.08
+  ],
+  [
+   "What",
+   2.16,
+   2.48
+  ],
+  [
+   "a",
+   2.52,
+   2.56
+  ],
+  [
+   "day!",
+   2.7,
+   3.2
+  ]
+ ]
+}

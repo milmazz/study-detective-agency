@@ -1,0 +1,46 @@
+{
+ "source": "[cheerfully] Nice fix! Second try, and you got it.",
+ "text": "Nice fix! Second try, and you got it.",
+ "words": [
+  [
+   "Nice",
+   0.416,
+   0.48
+  ],
+  [
+   "fix!",
+   0.62,
+   1.36
+  ],
+  [
+   "Second",
+   1.406,
+   1.68
+  ],
+  [
+   "try,",
+   1.82,
+   2.4
+  ],
+  [
+   "and",
+   2.44,
+   2.56
+  ],
+  [
+   "you",
+   2.62,
+   2.8
+  ],
+  [
+   "got",
+   2.86,
+   3.04
+  ],
+  [
+   "it.",
+   3.147,
+   3.44
+  ]
+ ]
+}

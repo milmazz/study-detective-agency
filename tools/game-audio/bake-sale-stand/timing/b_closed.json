@@ -1,0 +1,51 @@
+{
+ "source": "[warmly] Time to close up the stall. Thanks for helping!",
+ "text": "Time to close up the stall. Thanks for helping!",
+ "words": [
+  [
+   "Time",
+   0.202,
+   0.24
+  ],
+  [
+   "to",
+   0.293,
+   0.4
+  ],
+  [
+   "close",
+   0.467,
+   0.8
+  ],
+  [
+   "up",
+   0.853,
+   0.96
+  ],
+  [
+   "the",
+   0.98,
+   1.04
+  ],
+  [
+   "stall.",
+   1.133,
+   1.601
+  ],
+  [
+   "Thanks",
+   1.714,
+   2.4
+  ],
+  [
+   "for",
+   2.44,
+   2.56
+  ],
+  [
+   "helping!",
+   2.62,
+   3.36
+  ]
+ ]
+}

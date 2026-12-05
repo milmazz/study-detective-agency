@@ -47,6 +47,9 @@ export const BONUS_DOM = {
   decimalBakery: { page: 'games/math/decimal-bakery.html' },
   skyWatch: { page: 'games/science/sky-watch.html' },
   nightFlight: { page: 'games/science/night-flight.html' },
+  // startOpts: the page's start(content) call also gets window.__testOpts, so a
+  // test can set the game's waits to zero and see each problem as it is made.
+  bakeSaleStand: { page: 'games/math/bake-sale-stand.html', startOpts: true },
 };
 
 /*
@@ -235,7 +238,8 @@ export function prepareDom() {
       // The page's own inline script, with its relative imports rebased so the
       // entry can live in a temp dir, plus (for case files) the test-only global.
       const entrySource =
-        pageScript(game.page).replace(/'(\.[^']+)'/g, (_, spec) => `'${path.resolve(pageDir, spec)}'`) +
+        pageScript(game.page).replace(/'(\.[^']+)'/g, (_, spec) => `'${path.resolve(pageDir, spec)}'`)
+          .replace(/\.start\((\w+)\);/, (m, arg) => (game.startOpts ? `.start(${arg}, window.__testOpts);` : m)) +
         (isCase ? '\nwindow.DetectiveGame = DetectiveGame;\n' : '\n');
       const entryFile = path.join(tmp, `${key}.entry.js`);
       fs.writeFileSync(entryFile, entrySource);
