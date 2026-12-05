@@ -930,74 +930,177 @@ test('art: both buntings hang on the counter front, drawn over the counter so th
   }
 });
 
-/* Where the stall puts Biscuit, read from the drawing: local y in his 120 x 148 box maps to stall y = ty + s * y. */
-const biscuitAt = (s) => { const m = s.match(/translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)/); return { tx: +m[1], ty: +m[2], s: +m[3] }; };
-const COUNTER_TOP = 160, AWNING_TIPS = 74;
+/*
+  Can an item be seen? These tests read shapes, not source text: every rect,
+  circle, ellipse and path is parsed into its bounding box (a path's box takes
+  out along its curves), and attributes are read by name in any order.
+*/
+const INK = '#3A2233', COUNTER_TOP = 160, AWNING_TIPS = 74, SIGN_BOTTOM = 34;
+const attrs = (tag) => Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, k, v]) => [k, v]));
+function pathBox(d){
+  const nums = (s) => (s.match(/-?\d*\.?\d+(?:e-?\d+)?/g) || []).map(Number);
+  let x = 0, y = 0, sx = 0, sy = 0;
+  const xs = [], ys = [], at = (px, py) => { xs.push(px); ys.push(py); };
+  for (const [, c, args] of d.matchAll(/([MLHVQCZmlhvqcz])([^MLHVQCZmlhvqcz]*)/g)) {
+    const n = nums(args), rel = c === c.toLowerCase(), C = c.toUpperCase();
+    const step = { M: 2, L: 2, H: 1, V: 1, Q: 4, C: 6, Z: 0 }[C];
+    if (C === 'Z') { x = sx; y = sy; continue; }
+    for (let i = 0; i < n.length; i += step) {
+      const a = n.slice(i, i + step), ox = rel ? x : 0, oy = rel ? y : 0;
+      if (C === 'H') { x = a[0] + (rel ? x : 0); at(x, y); continue; }
+      if (C === 'V') { y = a[0] + (rel ? y : 0); at(x, y); continue; }
+      const p = [[x, y]];
+      for (let k = 0; k < step; k += 2) p.push([a[k] + ox, a[k + 1] + oy]);
+      if (C === 'Q' || C === 'C') {
+        // Points along the curve (de Casteljau), not its control points, which stand off it.
+        for (let t = 0; t <= 1; t += 1 / 64) {
+          let q = p;
+          while (q.length > 1) q = q.slice(1).map((pt, j) => [q[j][0] + (pt[0] - q[j][0]) * t, q[j][1] + (pt[1] - q[j][1]) * t]);
+          at(q[0][0], q[0][1]);
+        }
+      } else at(p[1][0], p[1][1]);
+      x = a[step - 2] + ox; y = a[step - 1] + oy;
+      if (C === 'M' && i === 0) { sx = x; sy = y; }
+    }
+  }
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
+/* Every drawn shape in an SVG string: its tag, attributes and box (stroke included). */
+function shapes(svg){
+  return [...svg.matchAll(/<(rect|circle|ellipse|path)\b[^>]*>/g)].map(([tag, kind]) => {
+    const a = attrs(tag), n = (k) => +a[k] || 0;
+    const box = kind === 'rect' ? { x0: n('x'), y0: n('y'), x1: n('x') + n('width'), y1: n('y') + n('height') }
+      : kind === 'circle' ? { x0: n('cx') - n('r'), y0: n('cy') - n('r'), x1: n('cx') + n('r'), y1: n('cy') + n('r') }
+        : kind === 'ellipse' ? { x0: n('cx') - n('rx'), y0: n('cy') - n('ry'), x1: n('cx') + n('rx'), y1: n('cy') + n('ry') }
+          : pathBox(a.d);
+    const w = a.stroke && a.stroke !== 'none' ? (+a['stroke-width'] || 1) / 2 : 0;
+    return { kind, a, box: { x0: box.x0 - w, y0: box.y0 - w, x1: box.x1 + w, y1: box.y1 + w } };
+  });
+}
+const union = (list) => ({ x0: Math.min(...list.map((s) => s.box.x0)), y0: Math.min(...list.map((s) => s.box.y0)), x1: Math.max(...list.map((s) => s.box.x1)), y1: Math.max(...list.map((s) => s.box.y1)) });
+const overlap = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+
 /* The <g> that carries attr, nested groups and all. */
 const groupOf = (s, attr) => {
-  const at = s.indexOf(attr); assert.ok(at > 0, `${attr} is not drawn`);
-  const tag = /<g\b|<\/g>/g; tag.lastIndex = at;
-  for (let depth = 1, m; (m = tag.exec(s));) if ((depth += m[0] === '</g>' ? -1 : 1) === 0) return s.slice(at, m.index);
+  const at = s.lastIndexOf('<g', s.indexOf(attr)); assert.ok(s.indexOf(attr) > 0, `${attr} is not drawn`);
+  const tag = /<g\b|<\/g>/g; tag.lastIndex = at + 2;
+  for (let depth = 1, m; (m = tag.exec(s));) if ((depth += m[0] === '</g>' ? -1 : 1) === 0) return s.slice(at, m.index + 4);
   assert.fail(`${attr}: the group is not closed`);
 };
+/* Where the stall puts Biscuit: local y in his 120 x 148 box maps to stall y = ty + s * y. Read from his own group. */
+const placeOf = (g) => { const m = g.match(/^<g transform="translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)"/); assert.ok(m, 'not drawn in a placed group'); return { tx: +m[1], ty: +m[2], s: +m[3] }; };
+const biscuitAt = (s) => placeOf(s.slice(s.lastIndexOf('<g', s.indexOf('<g class="biscuit"') - 1)));
+const showsTo = ({ ty, s }) => (COUNTER_TOP - ty) / s;
+
+/* Biscuit's body outline (two quadratics), so a bib can be checked against his shoulders. */
+const bodyTop = (x) => {
+  let best = Infinity;
+  for (const [p0, c, p1] of [[[24, 148], [22, 102], [60, 98]], [[60, 98], [98, 102], [96, 148]]]) {
+    for (let t = 0; t <= 1; t += 0.0005) {
+      const bx = (1 - t) ** 2 * p0[0] + 2 * t * (1 - t) * c[0] + t * t * p1[0], by = (1 - t) ** 2 * p0[1] + 2 * t * (1 - t) * c[1] + t * t * p1[1];
+      if (Math.abs(bx - x) < 0.3) best = Math.min(best, by);
+    }
+  }
+  return best;
+};
+
+test('art: the shape reader measures what it is given', () => {
+  assert.deepEqual(pathBox('M10 20h5v-4l2 2z'), { x0: 10, y0: 16, x1: 17, y1: 20 });
+  assert.deepEqual(pathBox('M0 0q10-10 20 0'), { x0: 0, y0: -5, x1: 20, y1: 0 }, 'a curve peaks halfway to its control point');
+  const [c] = shapes('<circle stroke-width="2" r="3" stroke="#000" cy="10" cx="5"/>');
+  assert.deepEqual(c.box, { x0: 1, y0: 6, x1: 9, y1: 14 });
+  assert.equal(groupOf('<g a="1"><g><path d="M0 0"/></g><rect/></g><circle/>', 'a="1"'), '<g a="1"><g><path d="M0 0"/></g><rect/></g>');
+});
 
 test('art: at the stall Biscuit’s face clears the awning and his chest clears the counter', () => {
   // The rewards are worn on his chest: below local y 111 the counter hid them.
-  const { ty, s } = biscuitAt(stallSVG({}));
-  assert.ok(ty + 34 * s >= AWNING_TIPS - 3, `the top of his head (stall y ${ty + 34 * s}) is under the awning`);
-  assert.ok((COUNTER_TOP - ty) / s >= 128, `the counter cuts him off at local y ${((COUNTER_TOP - ty) / s).toFixed(1)}`);
+  const at = biscuitAt(stallSVG({}));
+  assert.ok(at.ty + 34 * at.s >= AWNING_TIPS - 3, `the top of his head (stall y ${at.ty + 34 * at.s}) is under the awning`);
+  assert.ok(showsTo(at) >= 128, `the counter cuts him off at local y ${showsTo(at).toFixed(1)}`);
 });
 
-test('art: hats and balloons are drawn after the awning, so it does not cover them', () => {
-  for (const hat of ['chef-hat', 'beret', 'cupcake-hat', 'crown']) for (const awning of [undefined, 'mint-awning']) {
-    const s = stallSVG({ hat, awning });
-    assert.ok(s.indexOf(`data-worn="${hat}"`) > s.indexOf(awning ? `data-part="${awning}"` : 'data-part="plain-awning"'), `${hat} is drawn under the ${awning || 'plain awning'}`);
+test('art: every hat is drawn after the awning, on Biscuit, and clear of the sign', () => {
+  for (const hat of ['chef-hat', 'beret', 'cupcake-hat', 'crown']) for (const worn of [{}, { awning: 'mint-awning' }, { sign: 'glitter-sign' }]) {
+    const s = stallSVG({ ...worn, hat }), awning = worn.awning || 'plain-awning';
+    assert.ok(s.indexOf(`data-worn="${hat}"`) > s.indexOf(`data-part="${awning}"`), `${hat} is drawn under the ${awning}`);
+    const own = s.lastIndexOf('<g', s.indexOf(`data-worn="${hat}"`)), holder = s.slice(s.lastIndexOf('<g', own - 1));
+    assert.deepEqual(placeOf(holder), biscuitAt(s), `${hat} is not where Biscuit's head is`);
+    const { ty, s: k } = biscuitAt(s), top = ty + k * union(shapes(groupOf(s, `data-worn="${hat}"`))).y0;
+    assert.ok(top >= SIGN_BOTTOM, `${hat} reaches up to stall y ${top.toFixed(1)}, into the sign`);
   }
+});
+
+test('art: the balloons are drawn after the awning, with strings that show on the dark sky', () => {
   const s = stallSVG({ bunting: 'balloons' });
   assert.ok(s.indexOf('data-part="balloons"') > s.indexOf('data-part="plain-awning"'), 'the balloons are drawn under the awning');
-  assert.doesNotMatch(groupOf(s, 'data-part="balloons"'), /<path d="[^"]*q-3 14 3 30" stroke="#3A2233"/, 'balloon strings are the ink colour, which vanishes on the dark sky');
+  const lines = shapes(groupOf(s, 'data-part="balloons"')).filter((x) => x.a.fill === 'none' && x.a.stroke !== '#fff');
+  assert.ok(lines.length >= 6, 'every balloon has a string');
+  for (const l of lines) assert.notEqual(l.a.stroke, INK, 'a string is the ink colour, which vanishes on the dark sky');
 });
 
-test('art: the apron and neckwear patterns sit above the counter', () => {
-  for (const id of ['cherry-apron', 'rainbow-apron', 'medal', 'scarf']) {
-    const slot = id.endsWith('apron') ? 'apron' : 'neckwear';
-    const s = stallSVG({ [slot]: id }), { ty, s: k } = biscuitAt(s), shows = (COUNTER_TOP - ty) / k;
-    const g = groupOf(s, `data-worn="${id}"`);
-    if (id === 'cherry-apron') {
-      const cherries = [...g.matchAll(/<circle cx="[\d.]+" cy="([\d.]+)" r="([\d.]+)" fill="#E0303F"/g)];
-      assert.ok(cherries.length >= 4, 'the cherry apron has its cherries');
-      for (const [, cy, r] of cherries) assert.ok(+cy + +r <= shows, `a cherry at local y ${cy} is behind the counter (it shows to ${shows.toFixed(1)})`);
-    } else if (id === 'rainbow-apron') {
-      for (const c of ['#FF6B6B', '#FFB347', '#FFE066', '#6BD47F', '#5DA9FF', '#A77BF3']) {
-        const m = g.match(new RegExp(`<path d="M[\\d.]+ ([\\d.]+)[^"]*" fill="${c}"`));
-        assert.ok(m, `the rainbow apron has a ${c} stripe`);
-        assert.ok(+m[1] <= shows - 12, `the ${c} stripe starts at local y ${m[1]}, too low to show above the counter`);
-      }
-    } else if (id === 'medal') {
-      const [, cy, r] = g.match(/<circle cx="60" cy="([\d.]+)" r="([\d.]+)"/);
-      assert.ok(+cy + +r <= shows, 'the medal dips behind the counter');
-    } else {
-      assert.ok(130 <= shows + 2, 'most of the scarf’s tail is behind the counter');
+test('art: the apron and neckwear patterns show above the counter, worn alone or together', () => {
+  // The share of a box that no cover's box reaches, sampled on a grid so covers that overlap each other count once.
+  const clear = (part, covers) => {
+    let all = 0, free = 0;
+    for (let x = part.x0 + 0.25; x < part.x1; x += 0.5) for (let y = part.y0 + 0.25; y < part.y1; y += 0.5) {
+      all++; if (!covers.some(({ box: c }) => x >= c.x0 && x <= c.x1 && y >= c.y0 && y <= c.y1)) free++;
     }
+    return free / all;
+  };
+  const above = (b, shows) => ({ ...b, y1: Math.min(b.y1, shows) });
+  for (const neck of [undefined, 'scarf', 'medal', 'bowtie']) {
+    const s = stallSVG({ apron: 'cherry-apron', neckwear: neck }), shows = showsTo(biscuitAt(s));
+    const covers = neck ? shapes(groupOf(s, `data-worn="${neck}"`)).filter((x) => x.a.fill && x.a.fill !== 'none') : [];
+    const cherries = shapes(groupOf(s, 'data-worn="cherry-apron"')).filter((x) => x.kind === 'circle' && x.a.fill === '#E0303F');
+    const seen = cherries.filter((c) => c.box.y1 <= shows && clear(c.box, covers) >= 0.75);
+    assert.ok(seen.length >= 4, `with the ${neck || 'apron alone'}: only ${seen.length} cherries show above the counter`);
+  }
+  // Not with the scarf: its tail hangs down the middle of the bib, over a stripe or two, as a scarf would.
+  for (const neck of [undefined, 'medal', 'bowtie']) {
+    const s = stallSVG({ apron: 'rainbow-apron', neckwear: neck }), shows = showsTo(biscuitAt(s));
+    const covers = neck ? shapes(groupOf(s, `data-worn="${neck}"`)).filter((x) => x.a.fill && x.a.fill !== 'none') : [];
+    for (const c of ['#FF6B6B', '#FFB347', '#FFE066', '#6BD47F', '#5DA9FF', '#A77BF3']) {
+      const stripe = shapes(groupOf(s, 'data-worn="rainbow-apron"')).find((x) => x.a.fill === c);
+      assert.ok(stripe, `the rainbow apron has a ${c} stripe`);
+      const b = above(stripe.box, shows);
+      assert.ok(b.y1 - b.y0 >= 12 && b.x1 - b.x0 >= 4, `the ${c} stripe shows only ${(b.x1 - b.x0).toFixed(1)} x ${(b.y1 - b.y0).toFixed(1)} above the counter`);
+      // A medal hangs over the middle stripes' tops; most of each stripe still shows below it.
+      assert.ok(clear(b, covers) >= 0.4, `with the ${neck || 'apron alone'}: the ${c} stripe is covered`);
+    }
+  }
+  for (const id of ['scarf', 'medal']) {
+    const s = stallSVG({ neckwear: id }), shows = showsTo(biscuitAt(s));
+    for (const part of shapes(groupOf(s, `data-worn="${id}"`)).filter((x) => x.a.fill && x.a.fill !== 'none')) {
+      const b = part.box, seen = (Math.min(b.y1, shows) - b.y0) / (b.y1 - b.y0);
+      assert.ok(seen >= 0.75, `${id}: a part spanning local y ${b.y0.toFixed(0)} to ${b.y1.toFixed(0)} is ${Math.round(100 * (1 - seen))}% behind the counter`);
+    }
+  }
+});
+
+test('art: an apron’s bib sits on Biscuit, not out past his shoulders', () => {
+  for (const id of ['cherry-apron', 'rainbow-apron']) {
+    const bib = shapes(biscuitSVG({ apron: id })).find((x) => x.kind === 'path' && /^M[\d.]+ [\d.]+h[\d.]+l/.test(x.a.d) && x.a.stroke === INK);
+    assert.ok(bib, `${id}: the bib outline was not found`);
+    const [x0, y0, w] = bib.a.d.match(/^M([\d.]+) ([\d.]+)h([\d.]+)/).slice(1).map(Number);
+    for (const x of [x0, x0 + w]) assert.ok(y0 >= bodyTop(x) - 0.5, `${id}: the bib's top corner at (${x}, ${y0}) is off his body (its edge is at y ${bodyTop(x).toFixed(1)})`);
   }
 });
 
 test('art: no lantern hangs behind Biscuit or a balloon', () => {
   const s = stallSVG({ lights: 'lanterns', bunting: 'balloons' }), { tx, s: k } = biscuitAt(s);
-  const biscuit = [tx + 22 * k, tx + 98 * k];
-  const balloons = [...groupOf(s, 'data-part="balloons"').matchAll(/<ellipse cx="([\d.]+)" cy="[\d.]+" rx="([\d.]+)"/g)].map(([, x, r]) => [+x - +r, +x + +r]);
-  const lanterns = [...groupOf(s, 'data-part="lanterns"').matchAll(/<ellipse class="bulb"[^>]*cx="([\d.]+)" cy="[\d.]+" rx="([\d.]+)"/g)].map(([, x, r]) => [+x - +r, +x + +r]);
+  const biscuit = { x0: tx + 22 * k, x1: tx + 98 * k, y0: 0, y1: 250 };
+  const balloons = shapes(groupOf(s, 'data-part="balloons"')).filter((x) => x.kind === 'ellipse');
+  const lanterns = shapes(groupOf(s, 'data-part="lanterns"')).filter((x) => x.kind === 'ellipse');
   assert.ok(lanterns.length >= 4, 'the lanterns are drawn');
-  const overlap = ([a, b], [c, d]) => a < d && c < b;
   for (const l of lanterns) {
-    assert.ok(!overlap(l, biscuit), `a lantern at x ${l} hangs behind Biscuit (${biscuit})`);
-    for (const b of balloons) assert.ok(!overlap(l, b), `a lantern at x ${l} hangs behind a balloon at x ${b}`);
+    assert.equal(overlap(l.box, biscuit), 0, `a lantern at x ${l.box.x0}..${l.box.x1} hangs behind Biscuit`);
+    for (const b of balloons) assert.equal(overlap(l.box, b.box), 0, `a lantern at x ${l.box.x0}..${l.box.x1} hangs behind a balloon`);
   }
 });
 
-test('art: the cupcake hat stays inside Biscuit’s picture', () => {
-  const g = groupOf(biscuitSVG({ hat: 'cupcake-hat' }), 'data-worn="cupcake-hat"');
-  for (const [, cy, r] of g.matchAll(/<circle cx="[\d.]+" cy="([\d.]+)" r="([\d.]+)"/g)) assert.ok(+cy - +r >= 0, 'the cherry pokes out of the top');
-  const [, y0, dy1, dy2] = g.match(/<path d="M60 ([\d.]+)q[\d.]+-([\d.]+) [\d.]+-([\d.]+)" stroke="#2F9E5B"/);
-  assert.ok(+y0 - Math.max(+dy1, +dy2) >= 0, 'the cherry stem pokes out of the top');
+test('art: every hat stays inside Biscuit’s picture, stroke and all', () => {
+  for (const hat of ['chef-hat', 'beret', 'cupcake-hat', 'crown']) {
+    const top = union(shapes(groupOf(biscuitSVG({ hat }), `data-worn="${hat}"`))).y0;
+    assert.ok(top >= 0, `${hat} pokes out of the top (y ${top})`);
+  }
 });
