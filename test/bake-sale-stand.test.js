@@ -929,3 +929,75 @@ test('art: both buntings hang on the counter front, drawn over the counter so th
     assert.match(s.slice(at, at + 120), /<path d="M40 194q/, `${id}: the string runs along the counter front`);
   }
 });
+
+/* Where the stall puts Biscuit, read from the drawing: local y in his 120 x 148 box maps to stall y = ty + s * y. */
+const biscuitAt = (s) => { const m = s.match(/translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)/); return { tx: +m[1], ty: +m[2], s: +m[3] }; };
+const COUNTER_TOP = 160, AWNING_TIPS = 74;
+/* The <g> that carries attr, nested groups and all. */
+const groupOf = (s, attr) => {
+  const at = s.indexOf(attr); assert.ok(at > 0, `${attr} is not drawn`);
+  const tag = /<g\b|<\/g>/g; tag.lastIndex = at;
+  for (let depth = 1, m; (m = tag.exec(s));) if ((depth += m[0] === '</g>' ? -1 : 1) === 0) return s.slice(at, m.index);
+  assert.fail(`${attr}: the group is not closed`);
+};
+
+test('art: at the stall Biscuit’s face clears the awning and his chest clears the counter', () => {
+  // The rewards are worn on his chest: below local y 111 the counter hid them.
+  const { ty, s } = biscuitAt(stallSVG({}));
+  assert.ok(ty + 34 * s >= AWNING_TIPS - 3, `the top of his head (stall y ${ty + 34 * s}) is under the awning`);
+  assert.ok((COUNTER_TOP - ty) / s >= 128, `the counter cuts him off at local y ${((COUNTER_TOP - ty) / s).toFixed(1)}`);
+});
+
+test('art: hats and balloons are drawn after the awning, so it does not cover them', () => {
+  for (const hat of ['chef-hat', 'beret', 'cupcake-hat', 'crown']) for (const awning of [undefined, 'mint-awning']) {
+    const s = stallSVG({ hat, awning });
+    assert.ok(s.indexOf(`data-worn="${hat}"`) > s.indexOf(awning ? `data-part="${awning}"` : 'data-part="plain-awning"'), `${hat} is drawn under the ${awning || 'plain awning'}`);
+  }
+  const s = stallSVG({ bunting: 'balloons' });
+  assert.ok(s.indexOf('data-part="balloons"') > s.indexOf('data-part="plain-awning"'), 'the balloons are drawn under the awning');
+  assert.doesNotMatch(groupOf(s, 'data-part="balloons"'), /<path d="[^"]*q-3 14 3 30" stroke="#3A2233"/, 'balloon strings are the ink colour, which vanishes on the dark sky');
+});
+
+test('art: the apron and neckwear patterns sit above the counter', () => {
+  for (const id of ['cherry-apron', 'rainbow-apron', 'medal', 'scarf']) {
+    const slot = id.endsWith('apron') ? 'apron' : 'neckwear';
+    const s = stallSVG({ [slot]: id }), { ty, s: k } = biscuitAt(s), shows = (COUNTER_TOP - ty) / k;
+    const g = groupOf(s, `data-worn="${id}"`);
+    if (id === 'cherry-apron') {
+      const cherries = [...g.matchAll(/<circle cx="[\d.]+" cy="([\d.]+)" r="([\d.]+)" fill="#E0303F"/g)];
+      assert.ok(cherries.length >= 4, 'the cherry apron has its cherries');
+      for (const [, cy, r] of cherries) assert.ok(+cy + +r <= shows, `a cherry at local y ${cy} is behind the counter (it shows to ${shows.toFixed(1)})`);
+    } else if (id === 'rainbow-apron') {
+      for (const c of ['#FF6B6B', '#FFB347', '#FFE066', '#6BD47F', '#5DA9FF', '#A77BF3']) {
+        const m = g.match(new RegExp(`<path d="M[\\d.]+ ([\\d.]+)[^"]*" fill="${c}"`));
+        assert.ok(m, `the rainbow apron has a ${c} stripe`);
+        assert.ok(+m[1] <= shows - 12, `the ${c} stripe starts at local y ${m[1]}, too low to show above the counter`);
+      }
+    } else if (id === 'medal') {
+      const [, cy, r] = g.match(/<circle cx="60" cy="([\d.]+)" r="([\d.]+)"/);
+      assert.ok(+cy + +r <= shows, 'the medal dips behind the counter');
+    } else {
+      assert.ok(130 <= shows + 2, 'most of the scarf’s tail is behind the counter');
+    }
+  }
+});
+
+test('art: no lantern hangs behind Biscuit or a balloon', () => {
+  const s = stallSVG({ lights: 'lanterns', bunting: 'balloons' }), { tx, s: k } = biscuitAt(s);
+  const biscuit = [tx + 22 * k, tx + 98 * k];
+  const balloons = [...groupOf(s, 'data-part="balloons"').matchAll(/<ellipse cx="([\d.]+)" cy="[\d.]+" rx="([\d.]+)"/g)].map(([, x, r]) => [+x - +r, +x + +r]);
+  const lanterns = [...groupOf(s, 'data-part="lanterns"').matchAll(/<ellipse class="bulb"[^>]*cx="([\d.]+)" cy="[\d.]+" rx="([\d.]+)"/g)].map(([, x, r]) => [+x - +r, +x + +r]);
+  assert.ok(lanterns.length >= 4, 'the lanterns are drawn');
+  const overlap = ([a, b], [c, d]) => a < d && c < b;
+  for (const l of lanterns) {
+    assert.ok(!overlap(l, biscuit), `a lantern at x ${l} hangs behind Biscuit (${biscuit})`);
+    for (const b of balloons) assert.ok(!overlap(l, b), `a lantern at x ${l} hangs behind a balloon at x ${b}`);
+  }
+});
+
+test('art: the cupcake hat stays inside Biscuit’s picture', () => {
+  const g = groupOf(biscuitSVG({ hat: 'cupcake-hat' }), 'data-worn="cupcake-hat"');
+  for (const [, cy, r] of g.matchAll(/<circle cx="[\d.]+" cy="([\d.]+)" r="([\d.]+)"/g)) assert.ok(+cy - +r >= 0, 'the cherry pokes out of the top');
+  const [, y0, dy1, dy2] = g.match(/<path d="M60 ([\d.]+)q[\d.]+-([\d.]+) [\d.]+-([\d.]+)" stroke="#2F9E5B"/);
+  assert.ok(+y0 - Math.max(+dy1, +dy2) >= 0, 'the cherry stem pokes out of the top');
+});
