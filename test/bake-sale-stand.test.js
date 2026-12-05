@@ -270,3 +270,58 @@ test('bigger orders: every two-step story re-worked in cents', () => {
   }
   assert.deepEqual([...seen].sort(), ['earned', 'pitcher', 'statements', 'tip']);
 });
+
+import { gradeOrder } from '../assets/js/bake-sale-stand-problems.js';
+
+test('stock the shelf: the key puts the tags in order, and the traps are there', () => {
+  const kinds = new Set();
+  for (const p of draws('stockShelf', { lvl: 2 })) {
+    wellFormed(p, 'stockShelf');
+    kinds.add(p.variant);
+    assert.equal(p.kind, 'order');
+    assert.equal(p.items.length, 4);
+    const vals = p.items.map((s) => cents(s.replace(/ lb$/, '')));
+    assert.deepEqual(vals, p.values, 'the tags show their values');
+    assert.equal(new Set(vals).size, 4);
+    const sorted = [...vals].sort((a, b) => (p.dir === 'up' ? a - b : b - a));
+    assert.deepEqual(p.answer.map((i) => vals[i]), sorted);
+    assert.match(strip(p.q), p.dir === 'up' ? /least to greatest/i : /greatest to least/i);
+    const wholes = vals.map((v) => Math.floor(v / 100));
+    assert.ok(wholes.some((w, i) => wholes.indexOf(w) !== i), 'two tags tie until the tenths');
+    assert.ok(!p.answer.every((a, i) => a === i), 'the tags don’t start in order');
+    assert.deepEqual(gradeOrder(p, p.answer), { ok: true, inPlace: 4 });
+    assert.equal(gradeOrder(p, [...p.answer].reverse()).ok, false);
+  }
+  assert.deepEqual([...kinds].sort(), ['prices', 'weights']);
+});
+
+test('fill the trays: each model question has exactly the right number of right answers', () => {
+  const kinds = new Set();
+  for (const p of draws('fillTrays', { lvl: 2 })) {
+    wellFormed(p, `fillTrays ${p.variant}`);
+    kinds.add(p.variant);
+    if (p.variant === 'atLeast') {
+      assert.equal(p.kind, 'multi');
+      assert.ok(![60, 48].includes(p.threshold));
+      assert.deepEqual(p.values.map((v, i) => (v >= p.threshold ? i : -1)).filter((i) => i >= 0), [...p.answers].sort());
+      assert.deepEqual(p.opts.map(strip), ['Tray A', 'Tray B', 'Tray C', 'Tray D', 'Tray E'], 'the trays stay in order');
+      assert.ok(p.values.some((v) => v < p.threshold && p.threshold - v <= 2), 'one tray sits just below');
+    }
+    if (p.variant === 'between') {
+      assert.equal(p.kind, 'multi');
+      const vals = p.opts.map((o) => cents(strip(o)));
+      assert.deepEqual(vals.map((v, i) => (v > p.lo && v < p.hi ? i : -1)).filter((i) => i >= 0), [...p.answers].sort());
+      const row = p.values;
+      for (let i = 1; i < row.length; i++) assert.ok(row[i] > row[i - 1], 'the grids are in order');
+    }
+    if (p.variant === 'wrong') {
+      assert.equal(p.kind, 'mc');
+      assert.equal(p.models.length, 4);
+      const vals = p.models.map(([f, r, c]) => f * 100 + r * 10 + c);
+      assert.equal(new Set(vals).size, 4);
+      assert.deepEqual(vals.map((v, i) => (v >= p.target ? i : -1)).filter((i) => i >= 0), [p.answer]);
+      assert.ok(p.models.every(([f, r, c]) => r <= 9 && c <= 9));
+    }
+  }
+  assert.deepEqual([...kinds].sort(), ['atLeast', 'between', 'wrong']);
+});

@@ -17,6 +17,7 @@
 */
 
 import { columnWork, H } from './decimal-bake-sale-content.js';
+import { G } from './decimal-bakery-content.js';
 
 /* ---------- small helpers ---------- */
 
@@ -482,6 +483,129 @@ function biggerOrder(r = Math.random, { lvl = 2 } = {}){
   }
 }
 
+/* ---------- compare and order: Stock the shelf ---------- */
+
+/** Grade a tapped order (indices into p.items, first to last). */
+export function gradeOrder(p, idx){
+  const inPlace = p.answer.filter((a, i) => idx[i] === a).length;
+  return { ok: inPlace === p.answer.length, inPlace };
+}
+
+function stockShelf(r = Math.random, { lvl = 2 } = {}){
+  const variant = r() < 0.5 ? 'weights' : 'prices', dir = r() < 0.5 ? 'up' : 'down';
+  for (;;) {
+    const a = int(r, 1, 9), b = int(r, 1, 9);
+    if (a === b) continue;
+    let values;
+    if (variant === 'weights') {
+      // The 3.07, 3.7, 3.71, 3.17 kind: one whole number, and the places do all the work.
+      const w = int(r, 1, 9) * 100;
+      values = [w + a, w + a * 10, w + a * 10 + b, w + b * 10 + a];
+    } else {
+      // The $63.25 / $63.52 kind: two tie until the tenths, and two are a little further off.
+      const d = int(r, lvl >= 2 ? 20 : 5, lvl >= 2 ? 89 : 15) * 100;
+      values = [d + a * 10 + b, d + b * 10 + a, d + int(r, 1, 5) * 100 + int(r, 0, 9), d - int(r, 1, 5) * 100 + int(r, 10, 99)];
+    }
+    if (new Set(values).size < 4 || !ok(...values) || values.some((v) => v <= 0)) continue;
+    const shown = shuffle(values, r);
+    const answer = shown.map((v, i) => i).sort((i, j) => (dir === 'up' ? shown[i] - shown[j] : shown[j] - shown[i]));
+    if (answer.every((x, i) => x === i)) continue;
+    const label = (v) => (variant === 'weights' ? `${dec(v)} lb` : money(v));
+    const short = values.find((v) => placesOf(v) === 1);
+    const sorted = answer.map((i) => shown[i]);
+    return { job: 'stockShelf', variant, kind: 'order', dir,
+      say: variant === 'weights' ? 'I brought bags of cookies for the shelf. Can you line them up by weight?' : 'These treats need their price tags lined up on the shelf!',
+      q: `Put the ${variant === 'weights' ? 'cookie bags (in pounds)' : 'price tags'} in order from <b>${dir === 'up' ? 'least to greatest' : 'greatest to least'}</b>.`,
+      items: shown.map(label), values: shown, answer,
+      hint: `Compare the whole numbers first. If they match, compare the tenths, then the hundredths.${short !== undefined ? ` Write ${dec(short)} as ${dec(short, 2)} so every number has two places.` : ''}`,
+      worked: `<p>With two places each: ${shown.map((v) => dec(v, 2)).join(', ')}.</p><ol>${sorted.map((v) => `<li><b>${label(v)}</b></li>`).join('')}</ol><p>From ${dir === 'up' ? 'least to greatest' : 'greatest to least'}.</p>`,
+      nums: values, sale: 0 };
+  }
+}
+
+/* ---------- models: Fill the trays ---------- */
+
+const LETTERS = 'ABCDE';
+/* A tray: tenths as strips, hundredths as a grid of 100. Its spoken label says what it looks like, never the number. */
+const trayFig = (v, size = 84) => (v % 10 === 0 ? H.strips(v / 10, size) : H.gridCol(v, size));
+const trayWords = (v) => (v % 10 === 0 ? `${v / 10} strips = ${v / 10} tenths = ${dec(v, 2)}` : `${Math.floor(v / 10)} columns and ${v % 10} squares = ${dec(v, 2)}`);
+const EMPTY = (label) => `<div class="gbox"><svg viewBox="0 0 88 88" width="88" height="88" role="img" aria-label="${label}: an empty spot"><rect x="4" y="4" width="80" height="80" rx="8" fill="none" stroke="var(--muted)" stroke-width="3" stroke-dasharray="7 6"/><text x="44" y="56" text-anchor="middle" font-size="34" fill="var(--muted)">?</text></svg><span aria-hidden="true">${label}</span></div>`;
+
+function fillTrays(r = Math.random, { lvl = 2 } = {}){
+  const x = r(), variant = x < 0.4 ? 'atLeast' : x < 0.7 ? 'between' : 'wrong';
+  const base = { job: 'fillTrays', variant };
+
+  if (variant === 'atLeast') {
+    for (;;) {
+      const tenths = r() < 0.5, t = tenths ? pick([20, 30, 50, 70], r) : int(r, 25, 85);
+      if (!ok(t) || t % 10 === 0 && !tenths) continue;
+      // Two at or above (a strip exactly at a tenths threshold counts), one just below, two further below or a strip under.
+      const yes = [tenths ? t : int(r, t, Math.min(99, t + 6)), int(r, t + 5, 99)];
+      const below = t - int(r, 1, 2);
+      const no = [below, Math.floor(int(r, 10, t - 5) / 10) * 10 || 10, int(r, Math.max(5, t - 30), t - 3)];
+      const values = shuffle([...yes, ...no], r);
+      if (new Set(values).size < 5 || values.some((v) => v < 1 || v > 99) || !ok(...values) || values.filter((v) => v >= t).length !== 2) continue;
+      return { ...base, kind: 'multi', threshold: t, values,
+        say: `I’d like a tray that is at least ${dec(t)} full of treats, please!`,
+        q: `Pick the TWO trays that show at least ${dec(t)}.`,
+        fig: values.map((v, i) => G.labeled(`Tray ${LETTERS[i]}`, trayFig(v))).join(''),
+        opts: values.map((v, i) => `Tray ${LETTERS[i]}`), answers: values.map((v, i) => (v >= t ? i : -1)).filter((i) => i >= 0),
+        hint: `A strip is one tenth and a small square is one hundredth. Write each tray as hundredths and compare it with ${dec(t, 2)}. “At least” counts a tray that is exactly ${dec(t)}.`,
+        worked: `<ul>${values.map((v, i) => `<li>Tray ${LETTERS[i]}: ${trayWords(v)} ${v >= t ? '✔ at least ' + dec(t) : '✘ less than ' + dec(t)}</li>`).join('')}</ul>`,
+        nums: [t, ...values], sale: 0 };
+    }
+  }
+
+  if (variant === 'between') {
+    for (;;) {
+      const gap = int(r, 1, 3);
+      const row = Array.from({ length: 4 }, () => int(r, 5, 98)).sort((a, b) => a - b);
+      const lo = row[gap - 1], hi = row[gap];
+      if (new Set(row).size < 4 || hi - lo < 15 || !ok(...row)) continue;
+      const fits = [int(r, lo + 1, hi - 1), int(r, lo + 1, hi - 1)];
+      const outs = [int(r, 1, lo), int(r, hi, 99), r() < 0.5 ? lo : int(r, 1, lo - 1)];
+      const opts = shuffle([...fits, ...outs], r);
+      if (new Set(opts).size < 5 || opts.some((v) => v < 1 || v > 99) || !ok(...opts) || opts.some((v) => row.includes(v) && v !== lo)) continue;
+      const full = [...row.slice(0, gap), null, ...row.slice(gap)];
+      const ord = ['1st', '2nd', '3rd', '4th', '5th'];
+      return { ...base, kind: 'multi', values: row, lo, hi,
+        say: 'My trays are lined up from least to greatest, but one spot is empty!',
+        q: 'The trays go in order from least to greatest. Which TWO amounts could go in the empty spot?',
+        fig: full.map((v, i) => (v === null ? EMPTY(ord[i]) : G.labeled(ord[i], H.gridCol(v, 84)))).join(''),
+        opts: opts.map((v) => dec(v, 2)), answers: opts.map((v, i) => (v > lo && v < hi ? i : -1)).filter((i) => i >= 0),
+        hint: 'Write each grid as a decimal first. The empty spot needs a number more than the tray before it and less than the tray after it.',
+        worked: `<ol><li>The grids show ${full.map((v) => (v === null ? '___' : dec(v, 2))).join(', ')}.</li><li>The empty spot needs a number between <b>${dec(lo, 2)}</b> and <b>${dec(hi, 2)}</b>.</li><li>${opts.map((v) => `${dec(v, 2)} ${v > lo && v < hi ? '✔' : '✘'}`).join(', ')}.</li></ol>`,
+        nums: [...row, ...opts], sale: 0 };
+    }
+  }
+
+  // Which block model is wrong? Flats are ones, rods tenths, cubes hundredths.
+  for (;;) {
+    const w = int(r, 1, 3), t = int(r, 2, 8), target = w * 100 + t * 10;
+    if (!ok(target)) continue;
+    const less = [
+      [w - 1, 9, int(r, 0, 9)],                  // lots of rods, but one flat fewer
+      [w, t - 1, int(r, 1, 9)],                  // one rod short, with cubes
+      [w, 0, int(r, 5, 9)],                      // lots of cubes, but cubes are tiny
+      [w, int(r, 0, t - 1), int(r, 0, 9)],
+    ];
+    const notLess = [w, int(r, t, 9), int(r, 0, 9)];
+    if (notLess[1] === t && notLess[2] === 0 && r() < 0.5) notLess[2] = int(r, 1, 9);
+    const models = shuffle([...shuffle(less, r).slice(0, 3), notLess], r);
+    const vals = models.map(([f, rr, c]) => f * 100 + rr * 10 + c);
+    if (models.some(([f, rr]) => f < 0 || rr < 0) || new Set(vals).size < 4 || !ok(...vals) || vals.filter((v) => v >= target).length !== 1) continue;
+    const say = (m) => `${m[0]} flat${m[0] === 1 ? '' : 's'}, ${m[1]} rod${m[1] === 1 ? '' : 's'}, ${m[2]} cube${m[2] === 1 ? '' : 's'}`;
+    return { ...base, kind: 'mc', target, models,
+      say: `I’d like a tray worth less than ${dec(target)}, please!`,
+      q: `A flat is 1 whole, a rod is 0.1 and a small cube is 0.01. Biscuit packed four trays worth less than ${dec(target)}. Which one is WRONG?`,
+      fig: models.map((m, i) => G.labeled(`Model ${LETTERS[i]}`, H.blocks(...m))).join(''),
+      opts: models.map((m, i) => `Model ${LETTERS[i]}`), answer: vals.findIndex((v) => v >= target),
+      hint: `Write each model as a decimal: flats are ones, rods are tenths, small cubes are hundredths. Which one is NOT less than ${dec(target)}?`,
+      worked: `<ul>${models.map((m, i) => `<li>Model ${LETTERS[i]}: ${say(m)} = ${dec(vals[i], 2)} ${vals[i] >= target ? `<b>not less than ${dec(target)}</b>, so it’s the wrong one ✔` : `(less than ${dec(target)})`}</li>`).join('')}</ul>`,
+      nums: [target, ...vals], sale: 0 };
+  }
+}
+
 /* ---------- the jobs ---------- */
 
 export const JOBS = {
@@ -490,4 +614,6 @@ export const JOBS = {
   makeChange: { id: 'makeChange', name: 'Make change', skill: 'money', shapes: ['s13', 's15'], gen: makeChange },
   countPayment: { id: 'countPayment', name: 'Count the payment', skill: 'money', shapes: ['s11', 's13'], gen: countPayment },
   biggerOrder: { id: 'biggerOrder', name: 'Bigger orders', skill: 'multi', shapes: ['s1', 's4', 's6', 's14'], gen: biggerOrder },
+  stockShelf: { id: 'stockShelf', name: 'Stock the shelf', skill: 'compare', shapes: ['s9', 's16'], gen: stockShelf },
+  fillTrays: { id: 'fillTrays', name: 'Fill the trays', skill: 'models', shapes: ['s8', 's10', 's12'], gen: fillTrays },
 };
