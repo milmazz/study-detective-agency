@@ -454,7 +454,7 @@ test('makeProblem: every job, every level, makes a well-formed problem', () => {
 /* ---------- progress: tips, shop, receipts, saves ---------- */
 
 import {
-  CATALOG, SLOTS, newSave, loadSave, tipFor, buy, wear, takeOff, finishDay,
+  CATALOG, SLOTS, GIFTS, newSave, loadSave, tipFor, buy, wear, takeOff, finishDay, takeGift,
 } from '../assets/js/bake-sale-stand-progress.js';
 
 test('progress: tips are 85, 45 and 20 cents, and never negative', () => {
@@ -464,19 +464,48 @@ test('progress: tips are 85, 45 and 20 cents, and never negative', () => {
   assert.equal(tipFor('nonsense'), 0);
 });
 
-test('progress: the catalogue has 4 outfits and 4 decorations, priced from the tuning file', () => {
-  assert.deepEqual(CATALOG.filter((c) => c.price > 0).map((c) => c.id).sort(),
-    ['beret', 'bowtie', 'glitter-sign', 'hearts', 'mint-awning', 'rainbow-apron', 'stars', 'twinkle']);
-  assert.equal(CATALOG.filter((c) => c.price > 0 && c.shelf === 'outfit').length, 4);
-  assert.equal(CATALOG.filter((c) => c.price > 0 && c.shelf === 'stall').length, 4);
+test('progress: the shop has 8 outfits and 8 decorations, priced from the tuning file, and 4 gifts it never sells', () => {
+  const sold = CATALOG.filter((c) => c.price > 0);
+  assert.deepEqual(sold.map((c) => c.id).sort(), [
+    'beret', 'bowtie', 'cherry-apron', 'cupcake-hat', 'flag-bunting', 'gingham-cloth', 'glitter-sign', 'hearts',
+    'lanterns', 'lemon-awning', 'mint-awning', 'rainbow-apron', 'round-specs', 'scarf', 'stars', 'twinkle']);
+  assert.equal(sold.filter((c) => c.shelf === 'outfit').length, 8);
+  assert.equal(sold.filter((c) => c.shelf === 'stall').length, 8);
+  assert.ok(sold.some((c) => c.slot === 'tablecloth'), 'a tablecloth among them');
+  assert.equal(new Set(sold.map((c) => c.price)).size, 16, 'no two prices the same');
   for (const c of CATALOG) {
     assert.ok(SLOTS[c.shelf].includes(c.slot), `${c.id} sits in a ${c.shelf} slot`);
-    if (c.price) { assert.equal(c.price, TUNING.prices[c.id]); assert.notEqual(c.price % 100, 0, 'a decimal price'); }
+    if (c.price) {
+      assert.equal(c.price, TUNING.prices[c.id]);
+      assert.notEqual(c.price % 100, 0, 'a decimal price');
+      assert.ok(c.price >= 200 && c.price <= 800 && Number.isInteger(c.price), `${c.id} costs ${c.price}`);
+      assert.equal(c.gift, false);
+    }
   }
+  assert.deepEqual([...GIFTS].sort(), ['balloons', 'crown', 'medal', 'sparkle-cloth']);
+  for (const id of GIFTS) {
+    const c = CATALOG.find((x) => x.id === id);
+    assert.ok(c && c.gift && c.price === 0 && !(id in TUNING.prices), `${id} is a gift, never for sale`);
+  }
+  assert.ok(TUNING.gift.chance > 0.25 && TUNING.gift.chance < 0.4, 'about one day in three');
   assert.deepEqual(SLOTS.outfit, ['hat', 'neckwear', 'glasses', 'apron']);
   assert.deepEqual(SLOTS.stall, ['awning', 'bunting', 'lights', 'tablecloth', 'sign']);
-  const cheapest = Math.min(...CATALOG.filter((c) => c.price).map((c) => c.price));
+  const cheapest = Math.min(...sold.map((c) => c.price));
   assert.ok(cheapest <= 8 * TUNING.tips.shown + TUNING.dayBonus, 'something is affordable after the worst first day');
+});
+
+test('progress: a gift can be worn once she has it, but never bought', () => {
+  const s = { ...newSave(), tips: 5000 };
+  const r = buy(s, 'crown');
+  assert.equal(r.save, undefined);
+  assert.equal(r.reason, 'unknown');
+  assert.deepEqual(wear(s, 'crown'), s, 'not hers yet');
+  const got = takeGift(s, 'crown');
+  assert.equal(got.tips, 5000, 'a gift costs nothing');
+  assert.deepEqual(takeGift(got, 'crown').owned, ['crown'], 'one copy');
+  assert.equal(wear(got, 'crown').worn.hat, 'crown');
+  assert.deepEqual(loadSave(JSON.stringify(wear(got, 'crown'))).worn, { hat: 'crown' }, 'a worn gift survives a reload');
+  assert.deepEqual(takeGift(s, 'beret').owned, [], 'only gifts are given');
 });
 
 test('progress: a new save wears the chef hat and owns nothing to buy', () => {

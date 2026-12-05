@@ -25,7 +25,7 @@ export const SLOTS = {
   stall: ['awning', 'bunting', 'lights', 'tablecloth', 'sign'],
 };
 
-const item = (id, shelf, slot, name) => ({ id, shelf, slot, name, price: TUNING.prices[id] || 0 });
+const item = (id, shelf, slot, name, gift = false) => ({ id, shelf, slot, name, price: gift ? 0 : TUNING.prices[id] || 0, gift, free: !gift && !TUNING.prices[id] });
 
 export const CATALOG = [
   item('chef-hat', 'outfit', 'hat', 'Chef’s hat'),
@@ -37,7 +37,22 @@ export const CATALOG = [
   item('twinkle', 'stall', 'lights', 'Twinkle lights'),
   item('mint-awning', 'stall', 'awning', 'Mint striped awning'),
   item('glitter-sign', 'stall', 'sign', 'Glitter sign'),
+  item('cupcake-hat', 'outfit', 'hat', 'Cupcake hat'),
+  item('scarf', 'outfit', 'neckwear', 'Striped scarf'),
+  item('round-specs', 'outfit', 'glasses', 'Round specs'),
+  item('cherry-apron', 'outfit', 'apron', 'Cherry apron'),
+  item('gingham-cloth', 'stall', 'tablecloth', 'Gingham tablecloth'),
+  item('flag-bunting', 'stall', 'bunting', 'Rainbow flag bunting'),
+  item('lanterns', 'stall', 'lights', 'Paper lanterns'),
+  item('lemon-awning', 'stall', 'awning', 'Lemon striped awning'),
+  // Gifts: only a mystery customer's gift box has these.
+  item('crown', 'outfit', 'hat', 'Golden crown', true),
+  item('medal', 'outfit', 'neckwear', 'Best Helper medal', true),
+  item('sparkle-cloth', 'stall', 'tablecloth', 'Sparkle tablecloth', true),
+  item('balloons', 'stall', 'bunting', 'Balloon garland', true),
 ];
+
+export const GIFTS = CATALOG.filter((c) => c.gift).map((c) => c.id);
 
 const byId = (id) => CATALOG.find((c) => c.id === id);
 const HOWS = ['first', 'second', 'shown'];
@@ -51,7 +66,8 @@ export const tipFor = (how) => (HOWS.includes(how) ? TUNING.tips[how] : 0);
 /** Buy one item: the tips pay for it and a register tape shows the sum. `{ need }` says how much is missing (or that it can't be bought). */
 export function buy(save, id){
   const it = byId(id);
-  if (!it || !it.price || save.owned.includes(id)) return { need: it ? 0 : -1, reason: it ? 'owned' : 'unknown' };
+  if (!it || it.gift) return { need: -1, reason: 'unknown' };   // a gift is never for sale
+  if (!it.price || save.owned.includes(id)) return { need: 0, reason: 'owned' };
   if (save.tips < it.price) return { need: it.price - save.tips, reason: 'short' };
   const after = save.tips - it.price;
   return { save: { ...save, tips: after, owned: [...save.owned, id] }, tape: { before: save.tips, price: it.price, after } };
@@ -60,8 +76,14 @@ export function buy(save, id){
 /** Put on (or hang up) an item she has. One per slot. */
 export function wear(save, id){
   const it = byId(id);
-  if (!it || (it.price && !save.owned.includes(id))) return save;
+  if (!it || (!it.free && !save.owned.includes(id))) return save;
   return { ...save, worn: { ...save.worn, [it.slot]: id } };
+}
+
+/** A mystery customer's gift: hers at once, free, and only one of each. */
+export function takeGift(save, id){
+  if (!GIFTS.includes(id) || save.owned.includes(id)) return save;
+  return { ...save, owned: [...save.owned, id] };
 }
 
 export function takeOff(save, slot){
@@ -104,12 +126,12 @@ export function loadSave(raw){
   let s;
   try { s = JSON.parse(raw); } catch { s = null; }
   if (!isObj(s)) return newSave();
-  const owned = Array.isArray(s.owned) ? [...new Set(s.owned.filter((id) => byId(id)?.price))] : [];
+  const owned = Array.isArray(s.owned) ? [...new Set(s.owned.filter((id) => byId(id) && !byId(id).free))] : [];
   const worn = {};
   if (isObj(s.worn)) {
     for (const [slot, id] of Object.entries(s.worn)) {
       const it = byId(id);
-      if (it && it.slot === slot && (!it.price || owned.includes(id))) worn[slot] = id;
+      if (it && it.slot === slot && (it.free || owned.includes(id))) worn[slot] = id;
     }
   } else worn.hat = 'chef-hat';
   return {

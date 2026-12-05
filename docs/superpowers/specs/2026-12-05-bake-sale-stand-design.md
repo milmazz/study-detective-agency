@@ -241,6 +241,36 @@ non-running state, as `night-flight.js` does.
   three, never two days running, numbers in the tuning file) with 4 items the
   shop doesn't sell, and the voices if they slipped from PR 1.
 
+## PR 2 details (my calls, please check)
+
+**Eight more shop items.** Their prices sit in the old range ($2.35 to $7.25), and every price in the shop differs from the others:
+
+| Shelf | Slot | Item | Price |
+|---|---|---|---|
+| Biscuit | hat | Cupcake hat | $5.90 |
+| Biscuit | neckwear | Striped scarf | $3.60 |
+| Biscuit | glasses | Round specs | $2.95 |
+| Biscuit | apron | Cherry apron | $4.05 |
+| Stall | tablecloth | Gingham tablecloth | $4.80 |
+| Stall | bunting | Rainbow flag bunting | $3.35 |
+| Stall | lights | Paper lanterns | $6.15 |
+| Stall | awning | Lemon striped awning | $5.70 |
+
+**Four gifts the shop never sells:**
+- Golden crown (hat)
+- Best Helper medal (neckwear)
+- Sparkle tablecloth (tablecloth)
+- Balloon garland (bunting)
+
+The shop shows them on a third shelf, "Gifts", as a "?" until she finds each one.
+
+**Gift days.**
+- At the start of each day there is a 34% chance (`TUNING.gift.chance`) that a mystery customer comes.
+- It never happens on the day right after a gift day, and never once every gift is hers.
+- The mystery customer is one of customers 2 to 7, with a normal job.
+- After the job, however it went, they leave a gift box. She opens it with its own button, and the item is hers at once. A reload can neither lose it nor give it twice.
+- Because a gift day blocks the next day, gift days come out at a bit over one in four. That fits "about one day in three, never two days in a row".
+
 ## Done means
 
 - Generators run a few hundred seeded times each with the answer re-worked in
