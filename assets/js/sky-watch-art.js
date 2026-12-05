@@ -71,12 +71,15 @@ export const orbitAngle = (month) => 180 + (MID[month] - 172) / 365.25 * 360;
 
 /*
   A side view of Earth's orbit, seen from a little above: the Sun in the
-  middle, Earth at its spot for the month. Earth's axis always leans the same
+  middle, Earth at its spot for the month. The real orbit is almost a circle,
+  so it is drawn only as flat as the slant needs: a flatter oval puts Earth
+  much nearer the Sun in March and September, which is the distance mix-up
+  the page is there to undo. The page says so under the drawing. Earth's axis always leans the same
   way (to the right, 23.5°), so in June the North Pole leans toward the Sun
   and in December away from it. A star marks central Texas.
 */
 export function orbitSVG(month, label){
-  const cx = 200, cy = 118, R = 146, r = 58;
+  const cx = 200, cy = 125, R = 146, r = 84;
   const th = orbitAngle(month) * D2R;
   const ex = cx + R * Math.cos(th), ey = cy - r * Math.sin(th);
   const behind = Math.sin(th) > 0.05;
@@ -103,7 +106,7 @@ export function orbitSVG(month, label){
     <text x="${(ax * pole + 4).toFixed(1)}" y="${(ay * pole - 2).toFixed(1)}" font-size="11" font-weight="800" fill="#fff">N</text>
   </g>`;
   const a11y = label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"';
-  return `<svg viewBox="0 0 400 230" ${a11y} class="orbit"><rect width="400" height="230" rx="18" fill="#101A3F"/>${stars}
+  return `<svg viewBox="0 0 400 250" ${a11y} class="orbit"><rect width="400" height="250" rx="18" fill="#101A3F"/>${stars}
     <ellipse cx="${cx}" cy="${cy}" rx="${R}" ry="${r}" fill="none" stroke="#5D6FB8" stroke-width="2" stroke-dasharray="5 5"/>${marks}
     ${behind ? earth + sun : sun + earth}</svg>`;
 }
@@ -213,7 +216,7 @@ export function journalGraph(months, key, o = {}){
   const isT = key === 'temp';
   const bars = months.map((i) => ({ label: o.mystery ? `Month ${months.indexOf(i) + 1}` : MONTHS[i].m, value: MONTHS[i][key] }));
   const title = isT ? 'Average high temperature (°F)' : 'Hours of daylight';
-  const label = `Bar graph, ${title.toLowerCase()}: ` + bars.map((b) => `${b.label} ${b.value}${isT ? ' degrees' : ' hours'}`).join(', ') + '.';
+  const label = `Bar graph, ${title[0].toLowerCase() + title.slice(1)}: ` + bars.map((b) => `${b.label} ${b.value}${isT ? ' degrees' : ' hours'}`).join(', ') + '.';
   return barGraph(bars, {
     title, label, unit: isT ? '°' : '',
     min: isT ? 40 : 8, max: isT ? 100 : 15, ticks: isT ? [50, 70, 90] : [10, 12, 14],

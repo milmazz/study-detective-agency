@@ -50,6 +50,19 @@ export function phaseIndex(day){
   return waxing ? 3 : 5;
 }
 
+/*
+  A moon in words, read by a screen reader in place of its drawing: how much
+  is lit and on which side, the way the page teaches a kid to read the shape.
+  It goes by phaseIndex, so the words always fit the phase's name.
+*/
+export function describeMoon(day){
+  const i = phaseIndex(day), side = cyc(day) < 0.5 ? 'right' : 'left', name = PHASES[i].name;
+  if (i === 0) return 'Dark: no lit part showing';
+  if (i === 4) return 'Fully lit: the whole round face';
+  const amount = /Crescent/.test(name) ? 'A sliver' : /Quarter/.test(name) ? 'Half of it' : 'More than half';
+  return `${amount}, lit on the ${side}`;
+}
+
 /** A day near the middle of each phase, for drawing "the" crescent or gibbous. */
 export const PHASE_DAY = [0, 3.7, 7.4, 11.1, 14.75, 18.4, 22.1, 25.8];
 

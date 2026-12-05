@@ -414,7 +414,7 @@ $$('[data-sorter]').forEach(el => {
         $$('.sbig', el).forEach(x => x.disabled = true);
         const nb = document.createElement('button'); nb.type = 'button'; nb.className = 'btn primary small-btn'; nb.textContent = i < cfg.items.length - 1 ? 'Next one' : 'See my score';
         nb.addEventListener('click', () => { i++; draw(); }); f.after(nb); nb.focus();
-      } else { tried = true; f.innerHTML = `<strong>Not that one.</strong> Think about it and try the other choice.`; f.className = 'sorter-fb oops'; b.disabled = true; }
+      } else { tried = true; f.innerHTML = `<strong>Not that one.</strong> Think about it and try ${cfg.labels.length === 2 ? 'the other choice' : 'again'}.`; f.className = 'sorter-fb oops'; b.disabled = true; }
     }));
   }
   draw();

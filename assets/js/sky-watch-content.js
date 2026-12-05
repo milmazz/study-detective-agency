@@ -8,7 +8,7 @@
   checked by test/bonus-pages.test.js, and the sky math they draw from by
   test/sky-watch.test.js.
 */
-import { PHASES, PHASE_DAY, CYCLE, MONTHS, SEASONS, phaseIndex, litFraction, moonSVG, hoursText } from './sky-math.js';
+import { PHASES, PHASE_DAY, CYCLE, MONTHS, SEASONS, phaseIndex, litFraction, moonSVG, describeMoon, hoursText } from './sky-math.js';
 import { owlSVG, gusSVG, orbitSVG, thermoSVG, daylightSVG, sunHeightSVG, moonLabSVG, journalGraph, tiltFig } from './sky-watch-art.js';
 
 export { owlSVG };
@@ -154,7 +154,7 @@ const SKY_WATCH = {
     { id: 'm1', tag: 'light', type: 'mc',
       q: 'Where does moonlight come from?',
       opts: ['The Moon makes its own light, like a lamp.', 'The Moon reflects light from the Sun.', 'The Moon reflects light from cities on Earth.', 'The Moon glows because it is very hot.'],
-      answer: 1, hint: 'The Moon is like a mirror, not a flashlight.',
+      answer: 1, hint: 'Is the Moon a flashlight, or a ball the flashlight shines on?',
       explain: '<p>The Moon does <b>not</b> make its own light. We see it because it <b>reflects sunlight</b>, the way a ball shines when a flashlight points at it.</p>' },
     { id: 'm2', tag: 'light', type: 'mc',
       q: 'Why do we always see the same craters and shapes on the Moon?',
@@ -172,11 +172,11 @@ const SKY_WATCH = {
       q: 'Name each moon.',
       howto: 'Pick the right name for every moon.',
       items: [
-        { t: moonSVG(PHASE_DAY[1], { size: 60 }), aria: 'Moon A', labels: ['Waxing crescent', 'Waning crescent', 'First quarter'], a: 0 },
-        { t: moonSVG(PHASE_DAY[2], { size: 60 }), aria: 'Moon B', labels: ['Last quarter', 'First quarter', 'Full moon'], a: 1 },
-        { t: moonSVG(PHASE_DAY[5], { size: 60 }), aria: 'Moon C', labels: ['Waxing gibbous', 'Waning crescent', 'Waning gibbous'], a: 2 },
-        { t: moonSVG(PHASE_DAY[6], { size: 60 }), aria: 'Moon D', labels: ['First quarter', 'Last quarter', 'New moon'], a: 1 },
-        { t: moonSVG(PHASE_DAY[7], { size: 60 }), aria: 'Moon E', labels: ['Waning crescent', 'Waxing crescent', 'Waning gibbous'], a: 0 },
+        { t: moonSVG(PHASE_DAY[1], { size: 60 }), aria: `Moon A: ${describeMoon(PHASE_DAY[1])}`, labels: ['Waxing crescent', 'Waning crescent', 'First quarter'], a: 0 },
+        { t: moonSVG(PHASE_DAY[2], { size: 60 }), aria: `Moon B: ${describeMoon(PHASE_DAY[2])}`, labels: ['Last quarter', 'First quarter', 'Full moon'], a: 1 },
+        { t: moonSVG(PHASE_DAY[5], { size: 60 }), aria: `Moon C: ${describeMoon(PHASE_DAY[5])}`, labels: ['Waxing gibbous', 'Waning crescent', 'Waning gibbous'], a: 2 },
+        { t: moonSVG(PHASE_DAY[6], { size: 60 }), aria: `Moon D: ${describeMoon(PHASE_DAY[6])}`, labels: ['First quarter', 'Last quarter', 'New moon'], a: 1 },
+        { t: moonSVG(PHASE_DAY[7], { size: 60 }), aria: `Moon E: ${describeMoon(PHASE_DAY[7])}`, labels: ['Waning crescent', 'Waxing crescent', 'Waning gibbous'], a: 0 },
       ],
       hint: 'Lit on the right = waxing. Lit on the left = waning. A sliver is a crescent, half is a quarter, more than half is gibbous.',
       explain: '<ul><li><b>A:</b> a sliver lit on the right: <b>waxing crescent</b>.</li><li><b>B:</b> the right half lit: <b>first quarter</b>.</li><li><b>C:</b> mostly lit, dark on the right, shrinking: <b>waning gibbous</b>.</li><li><b>D:</b> the left half lit: <b>last quarter</b>.</li><li><b>E:</b> a sliver lit on the left: <b>waning crescent</b>.</li></ul>' },
@@ -289,7 +289,9 @@ function setupLearn({ confetti }){
   /* Year Wheel */
   const slider = $('#month'), view = $('#wheelView');
   let playing = null;
-  function drawYear(m){
+  // spoken: the slider says the month itself (aria-valuetext), so the live
+  // region leaves it out when the slider is what moved.
+  function drawYear(m, fromSlider = false){
     const M = MONTHS[m], S = SEASONS.find((s) => s.id === M.season);
     $('#orbit').innerHTML = orbitSVG(m);
     $('#thermo').innerHTML = thermoSVG(M.temp);
@@ -304,19 +306,22 @@ function setupLearn({ confetti }){
     $('#wDayT').textContent = S.day;
     $('#wSun').textContent = `${M.sun}° high`;
     $('#wSunT').textContent = S.sun;
-    $('#wSay').textContent = `${M.name} is in ${S.name.toLowerCase()}. Average high ${M.temp} degrees. ${S.temp}. ${hoursText(M.daylight)} of daylight. ${S.day}. The noon Sun is ${M.sun} degrees high. ${S.sun}.`;
+    $('#wSay').textContent = `${fromSlider ? '' : `${M.name} is in ${S.name.toLowerCase()}. `}Average high ${M.temp} degrees. ${S.temp}. ${hoursText(M.daylight)} of daylight. ${S.day}. The noon Sun is ${M.sun} degrees high. ${S.sun}.`;
     slider.value = m;
     slider.setAttribute('aria-valuetext', `${M.name}, ${S.name}`);
     $$('.seasonjump button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.s === M.season));
   }
   function stop(){ if (playing) { clearInterval(playing); playing = null; $('#playYear').textContent = '▶ Play a whole year'; $('#playYear').setAttribute('aria-pressed', 'false'); } }
-  slider.addEventListener('input', () => { stop(); drawYear(+slider.value); });
+  slider.addEventListener('input', () => { stop(); drawYear(+slider.value, true); });
   $$('.seasonjump button').forEach((b) => b.addEventListener('click', () => { stop(); drawYear(+b.dataset.m); }));
   $('#playYear').addEventListener('click', () => {
     if (playing) { stop(); return; }
-    let m = +slider.value;
+    let m = +slider.value, steps = 0;
     $('#playYear').textContent = '⏸ Pause'; $('#playYear').setAttribute('aria-pressed', 'true');
-    playing = setInterval(() => { m = (m + 1) % 12; drawYear(m); tone(300 + MONTHS[m].temp * 4, .12, 'triangle'); }, reduce ? 1600 : 900);
+    playing = setInterval(() => {
+      m = (m + 1) % 12; drawYear(m); tone(300 + MONTHS[m].temp * 4, .12, 'triangle');
+      if (++steps === 12) stop(); // a whole year, back where it started
+    }, reduce ? 1600 : 900);
   });
   drawYear(5);
 
@@ -368,7 +373,11 @@ function setupLearn({ confetti }){
     $('#labName').textContent = P.name;
     $('#labLook').textContent = P.look;
     $('#labGrow').textContent = P.waxing === true ? '🌱 Waxing: growing' : P.waxing === false ? '🍂 Waning: shrinking' : i === 0 ? '🌑 Starting over' : '🌕 All lit up';
-    $('#labPct').textContent = `${Math.round(k * 100)}% of the face we see is lit`;
+    // In words that fit the phase's name: night 7 is a first quarter at 46%.
+    const pct = Math.round(k * 100);
+    const amount = pct === 0 ? 'None' : pct === 100 ? 'All' : i === 0 ? 'Almost none' : i === 4 ? 'Almost all'
+      : /Quarter/.test(P.name) ? 'About half' : /Crescent/.test(P.name) ? 'Less than half' : 'More than half';
+    $('#labPct').textContent = `${amount} of the face we see is lit (${pct}%)`;
     $$('.phasejump button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.p === i));
   }
   $('#nightNext').addEventListener('click', () => { day = (day + 1) % 30; drawLab(); if (phaseIndex(day) === 4 && phaseIndex(day - 1) !== 4) chime(); });
@@ -387,7 +396,8 @@ function setupLearn({ confetti }){
     if (mirror !== i) pool.add(mirror);
     for (const j of shuffle([(i + 1) % 8, (i + 7) % 8, (i + 4) % 8, (i + 2) % 8])) if (pool.size < 4) pool.add(j);
     const opts = shuffle([...pool]);
-    nm.innerHTML = `<div class="nmmoon">${moonSVG(PHASE_DAY[i] + (Math.random() - .5) * .6, { label: 'Which phase is this moon?' })}</div>
+    const d = PHASE_DAY[i] + (Math.random() - .5) * .6;
+    nm.innerHTML = `<div class="nmmoon">${moonSVG(d, { label: `Which phase is this moon? ${describeMoon(d)}.` })}</div>
       <div class="sorter-btns">${opts.map((j) => `<button type="button" class="btn sbig" data-j="${j}">${PHASES[j].name}</button>`).join('')}</div>
       <p class="sorter-fb" aria-live="polite"></p><p class="streak">Streak: <b>${streak}</b> ${streak >= 3 ? '🔥' : ''} · Best: <b>${best}</b></p>`;
     let tried = false;

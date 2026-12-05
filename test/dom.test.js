@@ -742,3 +742,79 @@ test('Sky Watch: the Year Wheel never says something about a month that its numb
     }
   }
 });
+
+test('Sky Watch: "Play a whole year" plays twelve months and stops', { skip }, () => {
+  // It used to loop forever, beeping and announcing a month every second.
+  const win = openPage('skyWatch');
+  const doc = win.document;
+  const ticks = [];
+  let cleared = 0;
+  win.setInterval = (fn) => { ticks.push(fn); return ticks.length; };
+  win.clearInterval = () => { cleared++; };
+  const play = doc.querySelector('#playYear'), slider = doc.querySelector('#month');
+  const start = slider.value;
+  click(win, play);
+  assert.equal(ticks.length, 1, 'playing starts one timer');
+  for (let n = 0; n < 11; n++) ticks[0]();
+  assert.equal(play.getAttribute('aria-pressed'), 'true', 'still playing after 11 months');
+  ticks[0]();
+  assert.equal(slider.value, start, 'a whole year ends on the month it started from');
+  assert.equal(play.getAttribute('aria-pressed'), 'false', 'and then it stops');
+  assert.match(play.textContent, /Play a whole year/);
+  assert.equal(cleared, 1, 'the timer is cleared');
+});
+
+test('Sky Watch: dragging the Year Wheel slider says the month once', { skip }, () => {
+  // The slider's aria-valuetext already says "August, Summer". A live region
+  // that starts "August is in summer" made a screen reader say it twice.
+  const win = openPage('skyWatch');
+  const doc = win.document;
+  const slider = doc.querySelector('#month'), say = doc.querySelector('#wSay');
+  slider.value = '7';
+  slider.dispatchEvent(new win.Event('input', { bubbles: true }));
+  assert.match(slider.getAttribute('aria-valuetext'), /August/);
+  assert.doesNotMatch(say.textContent, /August/, say.textContent);
+  assert.match(say.textContent, /97 degrees/, 'it still reads out the gauges');
+  // A season button moves the slider without the slider speaking, so there
+  // the live region is what names the month.
+  click(win, doc.querySelector('.seasonjump button[data-s="winter"]'));
+  assert.match(say.textContent, /January/, say.textContent);
+});
+
+test('Sky Watch: a wrong tap in the season sorter does not say there is one other choice', { skip }, () => {
+  // The sorter has four seasons to pick from; "try the other choice" is the
+  // engine's line for a two-way sorter.
+  const SKY = siteModules.get('assets/js/sky-watch-content.js');
+  const win = openPage('skyWatch');
+  const doc = win.document;
+  const sorter = doc.querySelector('[data-sorter="clues"]');
+  const buttons = [...sorter.querySelectorAll('.sbig')];
+  assert.equal(buttons.length, 4);
+  const shown = sorter.querySelector('.sorter-item').textContent;
+  const it = SKY.sorters.clues.items.find((x) => shown.includes(x.t));
+  click(win, buttons.find((_, j) => j !== it.a));
+  const fb = sorter.querySelector('.sorter-fb');
+  assert.match(fb.className, /oops/);
+  assert.doesNotMatch(fb.textContent, /the other choice/, fb.textContent);
+});
+
+test('Sky Watch: the Moon Lab says how much is lit in words that agree with the phase', { skip }, () => {
+  // Night 7 is a first quarter, "The right half is lit", and it read
+  // "46% of the face we see is lit" right under it.
+  const win = openPage('skyWatch');
+  const doc = win.document;
+  const WORDS = { 'New Moon': /^(None|Almost none) /, 'Full Moon': /^(All|Almost all) /, Quarter: /^About half /, Crescent: /^Less than half /, Gibbous: /^More than half / };
+  for (let night = 0; night < 30; night++) {
+    const name = doc.querySelector('#labName').textContent, amount = doc.querySelector('#labPct').textContent;
+    const key = Object.keys(WORDS).find((k) => name.includes(k));
+    assert.match(amount, WORDS[key], `night ${night}, ${name}: "${amount}"`);
+    click(win, doc.querySelector('#nightNext'));
+  }
+});
+
+test('Sky Watch: Name that Moon describes its moon to a screen reader', { skip }, () => {
+  // The picture was labeled only "Which phase is this moon?".
+  const win = openPage('skyWatch');
+  const label = win.document.querySelector('#nameMoon .nmmoon svg').getAttribute('aria-label');
+  assert.match(label, /lit on the (right|left)|Dark|Fully lit/, label);
+});

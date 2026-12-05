@@ -67,6 +67,7 @@
 /* Year Wheel */
 .wheel{background:var(--surface);border:2px solid var(--line);border-radius:22px;padding:14px;margin:14px 0}
 .orbitbox svg{display:block;width:100%;height:auto}
+.orbitnote{text-align:center;margin:.4em 0 0}
 .wctrl{display:flex;flex-direction:column;align-items:center;gap:8px;margin:12px auto 4px;max-width:520px}
 #month{width:100%;accent-color:var(--accent);height:28px;cursor:pointer}
 .monthticks{display:flex;justify-content:space-between;width:100%;padding:0 4px;font-size:.78rem;font-weight:700;color:var(--muted);margin-top:-6px}

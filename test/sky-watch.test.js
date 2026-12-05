@@ -10,9 +10,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CYCLE, PHASES, phaseIndex, litFraction, moonPath, moonSVG, MONTHS, SEASONS, seasonOf
+  CYCLE, PHASES, PHASE_DAY, phaseIndex, litFraction, moonPath, moonSVG, describeMoon, MONTHS, SEASONS, seasonOf
 } from '../assets/js/sky-math.js';
-import { PREDICT_ROUNDS } from '../assets/js/sky-watch-content.js';
+import SKY_WATCH, { PREDICT_ROUNDS } from '../assets/js/sky-watch-content.js';
+import { journalGraph } from '../assets/js/sky-watch-art.js';
 
 test('the eight phases, in the study guide order', () => {
   assert.deepEqual(PHASES.map((p) => p.name), [
@@ -119,4 +120,38 @@ test('every "What comes next?" round follows the rule the page teaches', () => {
     if (R.kind === 'next') assert.equal(seasonOf(last), dirs[0] === 'up' ? 'spring' : 'fall', `${where}: these are not ${dirs[0] === 'up' ? 'spring' : 'fall'} months`);
     if (R.kind === 'days') assert.ok(dirs[0] === 'up' ? after.daylight > MONTHS[last].daylight : after.daylight < MONTHS[last].daylight, `${where}: ${after.name}'s days do not keep the pattern`);
   }
+});
+
+test('a moon put into words says how much is lit and on which side, as its phase does', () => {
+  // What a screen reader hears in place of a moon drawing. The page teaches
+  // a kid to read the shape: lit on the right is waxing, on the left waning;
+  // a sliver is a crescent, half is a quarter, more than half is gibbous.
+  for (let d = 0; d < CYCLE; d += 0.25) {
+    const P = PHASES[phaseIndex(d)], words = describeMoon(d), where = `day ${d} (${P.name}): "${words}"`;
+    if (P.waxing === true) assert.match(words, /lit on the right/, where);
+    if (P.waxing === false) assert.match(words, /lit on the left/, where);
+    if (/Crescent/.test(P.name)) assert.match(words, /^A sliver/, where);
+    if (/Quarter/.test(P.name)) assert.match(words, /^Half/, where);
+    if (/Gibbous/.test(P.name)) assert.match(words, /^More than half/, where);
+    if (P.name === 'New Moon') assert.match(words, /^Dark/, where);
+    if (P.name === 'Full Moon') assert.match(words, /^Fully lit/, where);
+  }
+  assert.equal(new Set(PHASE_DAY.map((d) => describeMoon(d))).size, 8, 'each phase sounds different');
+});
+
+test('the quiz moons tell a screen reader which side is lit', () => {
+  // m4 asks for the names of five moon drawings. Each row's spoken name was
+  // "Moon A" to "Moon E", with nothing about the shape to name.
+  const m4 = SKY_WATCH.questions.find((q) => q.id === 'm4');
+  for (const it of m4.items) {
+    const name = it.labels[it.a];
+    const side = /Waxing|First/.test(name) ? 'right' : /Waning|Last/.test(name) ? 'left' : null;
+    assert.ok(side, `m4 has an answer this test does not know: ${name}`);
+    assert.match(it.aria, new RegExp(`lit on the ${side}`), `"${it.aria}" is a ${name}`);
+  }
+});
+
+test('a graph keeps its unit as written', () => {
+  // The spoken label lowercased the whole title, unit and all: "(°f)".
+  assert.match(journalGraph([0, 1, 2], 'temp'), /aria-label="[^"]*\(°F\)/);
 });
