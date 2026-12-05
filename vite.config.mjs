@@ -22,12 +22,18 @@
   4. The video sizes. videoSizesPlugin() writes dist/video-sizes.json, the
      byte size of each lesson video, which worker/index.js needs to answer
      Range requests (see scripts/video-sizes.mjs for why).
+
+  5. The home-screen app. homeScreenApp() adds the manifest and icon tags to
+     every page, and builds service-worker/ into /sw.js with this build's file
+     list in it, so the app added to an iPad's home screen plays offline (see
+     scripts/home-screen-app.mjs).
 */
 import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from 'vite';
 import { buildFeed } from './scripts/rss-feed.mjs';
 import { videoSizesPlugin } from './scripts/video-sizes.mjs';
+import { homeScreenApp } from './scripts/home-screen-app.mjs';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 
@@ -114,8 +120,9 @@ export default defineConfig({
   // pages, and a 404 should look like one in dev too.
   appType: 'mpa',
   // videoSizesPlugin writes dist/video-sizes.json, which worker/index.js
-  // needs to answer Range requests for the lesson videos.
-  plugins: [cleanUrls(), rssFeed(), videoSizesPlugin()],
+  // needs to answer Range requests for the lesson videos. homeScreenApp
+  // adds its own input (service-worker/index.js, built to /sw.js).
+  plugins: [cleanUrls(), rssFeed(), videoSizesPlugin(), homeScreenApp()],
   build: {
     rollupOptions: { input: pageInputs() },
   },

@@ -200,15 +200,21 @@ vite.config.mjs                  Build config: every page is a Rollup input
                                   rssFeed() plugin that writes feed.xml
 public/                          Copied into dist/ verbatim by the build:
                                   _headers and the stable-URL og:image
+  app/                           The home-screen app's manifest and icons
+service-worker/                  The home-screen app's offline worker, built
+                                  to /sw.js (see "Home-screen app")
 scripts/
   subset-fonts.sh                Regenerates assets/fonts/ (run by hand, not
                                   a build step — see assets/fonts/LICENSE.md)
   rss-feed.mjs                   Builds /feed.xml from the homepage catalog;
                                   called by vite.config.mjs, not run by hand
+  home-screen-app.mjs            Builds /sw.js and adds the app's tags to
+                                  every page; called by vite.config.mjs
 tools/video/                     The lesson-video pipeline (run by hand, not
                                   part of the build — see "Lesson videos")
 tools/game-audio/                The Night Flight's voices and sound effects
                                   (run by hand, not part of the build)
+tools/app-icon/                  The app icon's SVG and how to render the PNGs
 test-support/
   load-game.js                   Imports a game page's own modules for tests,
                                   and bundles each page to a classic script
@@ -423,6 +429,53 @@ A new video needs a script, its voices, and its scenes;
 [tools/video/README.md](tools/video/README.md) walks through setup and those
 steps. The pipeline has its own dependencies (Playwright, numpy, ffmpeg),
 kept out of the site's `package.json` so `npm ci` and CI stay browser-free.
+
+## Home-screen app
+
+On an iPad (or iPhone), the site installs as an app: open it in Safari,
+tap **Share → Add to Home Screen**, and leave **Open as Web App** on. It
+gets its own icon (*Detective HQ*), opens full-screen, and plays offline.
+
+- **What's offline.** The first time the app opens, it saves every page,
+  script, font, picture and sound (about 3 MB). Each lesson video is saved
+  the first time it plays (they're 16-19 MB each, 86 MB in all), so a video
+  she has never watched still needs the internet once.
+- **Updates.** Deploys reach the app on their own. Each page the app opens
+  checks `/sw.js`; when a deploy changed anything, the app saves the new
+  version in the background and the next page she opens comes from it. The
+  page on screen never reloads, so a game in progress is never cut off.
+- **Saved progress is separate.** On iOS a home-screen app keeps its own
+  storage, apart from Safari's: progress made in Safari (stars, the Bake
+  Sale Stand's tips and shop) doesn't carry into the app, and the app's
+  doesn't carry back.
+- **The website is unchanged.** The worker is registered only when the
+  page runs as the installed app (`display-mode: standalone`), so a visitor
+  in a browser tab saves nothing and downloads nothing extra.
+
+How it's built:
+
+- `public/app/` holds the web app manifest and the icons (drawn in
+  [`tools/app-icon/`](tools/app-icon/README.md)). They keep stable URLs,
+  because the manifest names the icons and every page names the manifest.
+- `homeScreenApp()` in `scripts/home-screen-app.mjs` adds the manifest link,
+  the `apple-touch-icon` and the registration script to every page at build
+  time, so a new game needs nothing for the app. It also builds
+  `service-worker/index.js` into `/sw.js` with the build's file list written
+  in: the pages under their clean URLs, the hashed assets, and the videos.
+- `service-worker/offline.js` is the logic: one cache per version
+  (`sda-files-<version>`; hashed assets carry over from the previous one,
+  pages are fetched fresh) and one for videos (`sda-videos`). Offline,
+  `/foo.html`, `/foo/` and `/foo` all find the saved `/foo`, the way
+  Cloudflare's redirects would; an unknown page redirects home. Saved videos
+  answer `Range` requests with `parseRange` from `worker/index.js`, for the
+  same reason the Worker does: Safari won't play a video without them.
+- `public/_headers` keeps `/sw.js` uncached, so the update check reaches the
+  server.
+
+`test/home-screen-app.test.js` runs the worker's logic against a fake cache
+and network. To try the real thing locally, `npm run build && npx vite
+preview`, then register it from the console, since a browser tab isn't the
+installed app: `navigator.serviceWorker.register('/sw.js')`.
 
 ## License
 
