@@ -617,3 +617,67 @@ export const JOBS = {
   stockShelf: { id: 'stockShelf', name: 'Stock the shelf', skill: 'compare', shapes: ['s9', 's16'], gen: stockShelf },
   fillTrays: { id: 'fillTrays', name: 'Fill the trays', skill: 'models', shapes: ['s8', 's10', 's12'], gen: fillTrays },
 };
+
+/** One problem for one customer. `menu` keeps a day's chalkboard prices the same all day. */
+export function makeProblem(job, r = Math.random, { lvl = 2, menu } = {}){
+  return JOBS[job].gen(r, { lvl, menu });
+}
+
+/* ---------- the day planner ---------- */
+
+/*
+  A day is the seven jobs plus a free slot: 2 add and subtract, 2 money,
+  1 multi-step, 1 compare and order, 1 models. Missed job types (oldest first)
+  take the free slot, then Check Biscuit's tape's slot, then Count the
+  payment's; the jobs they push out are each the second of their skill, so a
+  day never loses a skill. A fourth missed type waits for tomorrow.
+*/
+const SWAPPED = ['checkTape', 'countPayment'];
+
+/** How hard customer i is: day 1 warms up (a gentle first order), test level from day 2. */
+export function levelFor(day, i){
+  if (day >= 2) return 2;
+  return i === 0 ? 0 : i < 4 ? 1 : 2;
+}
+
+export function planDay(missed = [], day = 1, r = Math.random){
+  const m = [...new Set((Array.isArray(missed) ? missed : []).filter((j) => Object.hasOwn(JOBS, j)))].slice(0, 3);
+  const out = SWAPPED.slice(0, Math.max(0, m.length - 1));
+  let rest = JOB_IDS.filter((j) => !out.includes(j)).map((job) => ({ job, why: 'base' }));
+  if (!m.length) rest.push({ job: pick(JOB_IDS, r), why: 'free' });
+  const head = [];
+  if (day <= 1) {
+    head.push(rest.find((s) => s.job === 'ringUp'));
+    rest = rest.filter((s) => s !== head[0]);
+  }
+  head.push(...m.map((job) => ({ job, why: 'missed' })));
+  // Shuffle the rest, trying not to put the same job twice in a row.
+  let order = shuffle(rest, r);
+  const clash = (list) => list.some((s, k) => k > 0 && s.job === list[k - 1].job);
+  for (let t = 0; t < 20 && clash([...head, ...order]); t++) order = shuffle(rest, r);
+  return [...head, ...order];
+}
+
+/**
+ * After customer i: a job she missed (anything but a first try) comes back at
+ * least two customers later, in the first slot whose job isn't the only one of
+ * its skill today and isn't already a missed type or a comeback.
+ */
+export function comeback(plan, log, i){
+  const last = log[i];
+  if (!last || last.how === 'first' || plan.slice(i + 2).some((s) => s.job === last.job)) return plan;
+  const count = {};
+  for (const s of plan) count[JOBS[s.job].skill] = (count[JOBS[s.job].skill] || 0) + 1;
+  for (let k = i + 2; k < plan.length; k++) {
+    const s = plan[k];
+    if (s.why === 'missed' || s.why === 'comeback' || count[JOBS[s.job].skill] < 2) continue;
+    return plan.map((x, j) => (j === k ? { job: last.job, why: 'comeback' } : x));
+  }
+  return plan;
+}
+
+/** The missed list, oldest first: a miss adds a job once, a first try takes it off. */
+export function noteJob(missed, job, how){
+  const m = (Array.isArray(missed) ? missed : []).filter((j) => !(j === job && how === 'first'));
+  return how === 'first' || m.includes(job) ? m : [...m, job];
+}

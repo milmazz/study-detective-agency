@@ -13,6 +13,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   rng, money, dec, readCents, FORBIDDEN, SKILLS, JOB_IDS,
+  planDay, comeback, noteJob, levelFor, makeProblem,
 } from '../assets/js/bake-sale-stand-problems.js';
 import TUNING from '../assets/js/bake-sale-stand-tuning.js';
 
@@ -324,4 +325,127 @@ test('fill the trays: each model question has exactly the right number of right 
     }
   }
   assert.deepEqual([...kinds].sort(), ['atLeast', 'between', 'wrong']);
+});
+
+/* ---------- the day planner ---------- */
+
+const skillOf = (job) => JOBS[job].skill;
+const skillCount = (plan) => plan.reduce((n, s) => ({ ...n, [skillOf(s.job)]: (n[skillOf(s.job)] || 0) + 1 }), {});
+const FIVE = ['add', 'money', 'multi', 'compare', 'models'];
+
+test('day planner: with nothing missed, the day is 2 add, 2 money, 1 of each other skill, and a free slot', () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const plan = planDay([], 2 + (seed % 5), rng(seed));
+    assert.equal(plan.length, TUNING.customersPerDay);
+    const base = plan.filter((s) => s.why === 'base');
+    assert.equal(base.length, 7);
+    assert.deepEqual([...base.map((s) => s.job)].sort(), [...JOB_IDS].sort(), 'every job once');
+    const free = plan.filter((s) => s.why === 'free');
+    assert.equal(free.length, 1);
+    assert.ok(JOB_IDS.includes(free[0].job));
+    const n = skillCount(base);
+    assert.deepEqual([n.add, n.money, n.multi, n.compare, n.models], [2, 2, 1, 1, 1]);
+  }
+});
+
+test('day planner: missed types come early, and the day never loses a skill', () => {
+  const orders = [[]];
+  const grow = (prefix) => {
+    if (prefix.length === 4) return;
+    for (const j of JOB_IDS) if (!prefix.includes(j)) { orders.push([...prefix, j]); grow([...prefix, j]); }
+  };
+  grow([]);
+  assert.ok(orders.length > 1000, 'every ordered pick of up to 4 types');
+  let seed = 1;
+  for (const missed of orders) {
+    const plan = planDay(missed, 3, rng(seed++));
+    assert.equal(plan.length, 8);
+    const n = skillCount(plan);
+    for (const s of FIVE) assert.ok(n[s] >= 1, `${missed} → ${plan.map((x) => x.job)} has ${s}`);
+    const early = plan.slice(0, 4).map((s) => s.job);
+    for (const job of missed.slice(0, 3)) assert.ok(early.includes(job), `${job} early in ${plan.map((x) => x.job)}`);
+    if (missed.length) assert.equal(plan.filter((s) => s.why === 'free').length, 0, 'the free slot went to a missed type');
+    for (const s of plan) assert.ok(JOB_IDS.includes(s.job));
+  }
+  // A save from an older version, or a typo, never breaks the day.
+  const odd = planDay(['nope', 'ringUp', 'ringUp'], 3, rng(9));
+  assert.equal(odd.length, 8);
+  assert.ok(odd.slice(0, 4).some((s) => s.job === 'ringUp'));
+});
+
+test('day planner: day 1 opens with a gentle Ring it up, and it is test level by day 2', () => {
+  for (let seed = 1; seed <= 50; seed++) {
+    const plan = planDay([], 1, rng(seed));
+    assert.equal(plan[0].job, 'ringUp');
+  }
+  assert.equal(levelFor(1, 0), 0);
+  for (let i = 1; i < 8; i++) assert.ok(levelFor(1, i) >= 1);
+  for (let i = 0; i < 8; i++) assert.equal(levelFor(2, i), 2);
+  assert.equal(levelFor(1, 7), 2, 'day 1 ends at test level');
+  // The gentle one really is gentle: two lines, small prices.
+  for (let seed = 1; seed <= 100; seed++) {
+    const p = makeProblem('ringUp', rng(seed), { lvl: levelFor(1, 0) });
+    assert.equal(p.job, 'ringUp');
+    assert.equal(p.lines.length, 2);
+  }
+});
+
+test('day planner: a miss comes back at least two customers later, never costing a skill', () => {
+  for (let seed = 1; seed <= 300; seed++) {
+    const r = rng(seed);
+    const plan = planDay([], 2 + (seed % 3), r);
+    const i = seed % 3; // customers 0, 1 or 2
+    const job = plan[i].job;
+    const log = plan.slice(0, i + 1).map((s, k) => ({ job: s.job, how: k === i ? (seed % 2 ? 'second' : 'shown') : 'first' }));
+    const next = comeback(plan, log, i);
+    assert.equal(next.length, 8);
+    assert.deepEqual(next.slice(0, i + 2), plan.slice(0, i + 2), 'the next customer is already on the way');
+    assert.ok(next.slice(i + 2).some((s) => s.job === job), `${job} comes back after ${i}`);
+    const n = skillCount(next);
+    for (const s of FIVE) assert.ok(n[s] >= 1, `still has ${s}`);
+    assert.ok(plan !== next || plan.slice(i + 2).some((s) => s.job === job));
+  }
+  // A first try changes nothing; a miss on the last customers has nowhere to go.
+  const plan = planDay([], 3, rng(4));
+  const all = (how, i) => plan.slice(0, i + 1).map((s, k) => ({ job: s.job, how: k === i ? how : 'first' }));
+  assert.deepEqual(comeback(plan, all('first', 2), 2), plan);
+  assert.deepEqual(comeback(plan, all('shown', 6), 6), plan);
+  assert.deepEqual(comeback(plan, all('shown', 7), 7), plan);
+});
+
+test('day planner: a comeback never replaces another comeback', () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    let plan = planDay([], 3, rng(seed));
+    const log = [];
+    for (let i = 0; i < 8; i++) {
+      log.push({ job: plan[i].job, how: 'shown' });
+      plan = comeback(plan, log, i);
+    }
+    const n = skillCount(plan);
+    for (const s of FIVE) assert.ok(n[s] >= 1);
+    const backs = plan.filter((s) => s.why === 'comeback');
+    for (const b of backs) assert.ok(JOB_IDS.includes(b.job));
+  }
+});
+
+test('missed list: a miss is added once, oldest first, and a first try takes it off', () => {
+  let m = [];
+  m = noteJob(m, 'makeChange', 'second');
+  m = noteJob(m, 'ringUp', 'shown');
+  m = noteJob(m, 'makeChange', 'shown');
+  assert.deepEqual(m, ['makeChange', 'ringUp']);
+  m = noteJob(m, 'stockShelf', 'first');
+  assert.deepEqual(m, ['makeChange', 'ringUp']);
+  const before = m;
+  m = noteJob(m, 'makeChange', 'first');
+  assert.deepEqual(m, ['ringUp']);
+  assert.deepEqual(before, ['makeChange', 'ringUp'], 'the old list is not changed');
+});
+
+test('makeProblem: every job, every level, makes a well-formed problem', () => {
+  for (const job of JOB_IDS) for (const lvl of [0, 1, 2]) for (let seed = 1; seed <= 30; seed++) {
+    const p = makeProblem(job, rng(seed), { lvl });
+    assert.equal(p.job, job);
+    wellFormed(p, `${job} lvl ${lvl} seed ${seed}`);
+  }
 });
