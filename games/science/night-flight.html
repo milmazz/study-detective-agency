@@ -17,14 +17,14 @@
     <a class="home-link" href="./sky-watch">← Sky Watch</a>
     <span class="nftitle">Nova’s Night Flight</span>
     <span class="stars" aria-label="Stars this flight">★ <b id="score">0</b></span>
-    <button type="button" class="soundbtn" id="mute" aria-pressed="false">🔊 Sound on</button>
+    <button type="button" class="soundbtn" id="mute">🔊 Sound on</button>
   </div>
 </header>
 
 <main class="wrap nfwrap">
   <h1 class="vh">Nova’s Night Flight</h1>
 
-  <div class="stage" id="stage" tabindex="0" aria-label="The night sky. Hold Space or the up arrow to fly up, let go to glide." aria-describedby="howto">
+  <div class="stage" id="stage" role="group" tabindex="0" aria-label="The night sky. Hold Space or the up arrow to fly up, let go to glide." aria-describedby="howto">
     <svg id="sky" class="sky" aria-hidden="true" focusable="false"></svg>
 
     <div class="hud">
@@ -50,7 +50,7 @@
         <div class="startart" id="startArt"></div>
         <h2>Nova’s Night Flight</h2>
         <p>Fly Nova through the night sky. Collect stars and dodge the sleepy clouds. When her moonlight runs out, she lands on a branch to teach you one sky fact, then asks you a question about it.</p>
-        <p class="small">Answer right to refill her moonlight and move the Moon to its next phase. Fly all eight phases, from New Moon back to New Moon!</p>
+        <p class="small">Answer her question to refill her moonlight and move the Moon to its next phase. A right answer on the first try earns bonus stars. Fly all eight phases, from New Moon back to New Moon!</p>
         <p class="startstats" id="startStats"></p>
         <div class="screenbtns" id="startBtns"></div>
       </div>

@@ -149,14 +149,15 @@ export const GEN = {
 /* ---------- new hand-written questions ---------- */
 
 const q = (id, o) => [id, { id, type: 'mc', ...o }];
-const seasonsQ = (text, right, hint, explain) => ({ q: text, opts: SEASON_OPTS, answer: seasonIdx(right), hint, explain });
+/* A question whose choices are the four seasons: they stay in the order of the year (fixed), not shuffled. */
+const seasonsQ = (text, right, hint, explain) => ({ q: text, opts: SEASON_OPTS, answer: seasonIdx(right), hint, explain, fixed: true });
 export const NEW_QUESTIONS = Object.fromEntries([
   q('q-tilt1', { q: 'What is Earth’s axis?',
     opts: ['An imaginary line through the North and South Poles', 'The path Earth takes around the Sun', 'The line between day and night', 'A rope that holds Earth in space'], answer: 0,
     hint: 'Earth spins around it, and it leans.', explain: '<p>The <b>axis</b> is an imaginary line through the North and South Poles. Earth’s axis is <b>tilted</b>.</p>' }),
   q('q-tilt2', { q: 'How does Earth’s axis point?',
     opts: ['It’s tilted (it leans)', 'It stands straight up and down', 'It lies flat on its side', 'It wobbles a different way every day'], answer: 0,
-    hint: 'Remember Nova’s first fact: Earth leans.', explain: '<p>Earth is <b>tilted on its axis</b>, and the tilt always points the same way as Earth orbits the Sun.</p>' }),
+    hint: 'Earth doesn’t stand up straight. What does it do?', explain: '<p>Earth is <b>tilted on its axis</b>, and the tilt always points the same way as Earth orbits the Sun.</p>' }),
   q('q-summer1', seasonsQ('Which season has the hottest temperatures and the longest days?', 'summer', 'Which season gets the most sunlight?', '<p><b>Summer</b> has the hottest temperatures and the longest daylight hours.</p>')),
   q('q-summer2', { q: 'Compared with winter, summer days have…',
     opts: ['More hours of daylight', 'Fewer hours of daylight', 'The same hours of daylight', 'No daylight at all'], answer: 0,
@@ -196,9 +197,9 @@ const M = MONTHS;
 export const FACTS = [
   /* seasons */
   { id: 'tilt', topic: 'seasons', title: 'Earth is tilted',
-    pic: () => tiltFig(true), pool: ['s2', 'q-tilt1', 'q-tilt2'] },
+    pic: () => tiltFig(true), pool: ['q-tilt1', 'q-tilt2'] },
   { id: 'sunlight', topic: 'seasons', title: 'Why seasons happen',
-    pic: () => `<div class="figrow">${tiltFig(true)}${tiltFig(false)}</div>`, pool: ['s1', 's3'] },
+    pic: () => `<div class="figrow">${tiltFig(true)}${tiltFig(false)}</div>`, pool: ['s1', 's2'] },
   { id: 'spring', topic: 'seasons', title: 'Spring',
     pic: () => journalGraph([2, 3, 4], 'temp'), pool: ['s5', { gen: 'seasonNow', opt: { season: 'spring' } }] },
   { id: 'summer', topic: 'seasons', title: 'Summer',
@@ -238,10 +239,10 @@ export const FACTS = [
     pool: [{ gen: 'waxWane', opt: { only: [5, 6, 7] } }, { gen: 'sideLit', opt: { only: [6, 7] } }] },
   { id: 'shapes', topic: 'moon', title: 'Crescent, quarter, gibbous',
     pic: () => moonRow([1, 2, 3], 'A waxing crescent, a sliver; a first quarter, half lit; and a waxing gibbous, more than half lit.', { names: true }),
-    pool: ['m4', 'q-shapes1', { gen: 'namePhase' }] },
+    pool: ['q-shapes1', { gen: 'namePhase', opt: { only: [1, 3, 5, 7] } }] },
   { id: 'quarters', topic: 'moon', title: 'The two quarters',
     pic: () => moonRow([2, 6], 'A first quarter moon with its right half lit, and a last quarter moon with its left half lit.', { names: true }),
-    pool: [{ gen: 'namePhase', opt: { only: [2, 6] } }, { gen: 'sideLit', opt: { only: [2, 6] } }] },
+    pool: ['m4', { gen: 'namePhase', opt: { only: [2, 6] } }, { gen: 'sideLit', opt: { only: [2, 6] } }] },
   { id: 'fullnext', topic: 'moon', title: 'What comes after waxing gibbous',
     pic: () => moonRow([3, 4], 'A waxing gibbous moon, then a full moon.', { arrows: true, names: true }),
     pool: ['m6', { gen: 'nextPhase', opt: { only: [3] } }, { gen: 'prevPhase', opt: { only: [4] } }] },
@@ -261,11 +262,26 @@ export const TEACH_ORDER = S_ORDER.flatMap((s, i) => [s, M_ORDER[i]]);
 /* ---------- questions for a fact ---------- */
 
 const SKY = Object.fromEntries(SKY_WATCH.questions.map((x) => [x.id, x]));
+/* Sky Watch hints that point at its own Year Wheel and Moon Lab get a hint that works on a card here. */
+const HINTS = {
+  s6: 'Think of the coldest season. Is the noon Sun high or low then?',
+  m2: 'The Moon’s shape changes through the month. Does its face?',
+};
+/* The choices in a new order each time, so the right answer isn't always A (or A and B).
+   Works on a copy: the Sky Watch questions are shared with Sky Watch itself. */
+function mixed(q, r){
+  if (q.fixed || !Array.isArray(q.opts) || (q.type !== 'mc' && q.type !== 'multi')) return q;
+  const order = shuffle(q.opts.map((_, i) => i), r);
+  const out = { ...q, opts: order.map((i) => q.opts[i]) };
+  if (q.type === 'mc') out.answer = order.indexOf(q.answer);
+  else out.answers = q.answers.map((a) => order.indexOf(a)).sort((a, b) => a - b);
+  return out;
+}
 const keyOf = (entry) => typeof entry === 'string' ? entry : `${entry.gen}:${JSON.stringify(entry.opt || {})}`;
 
 /** A pool entry as a question to ask, with qid naming the entry. */
 export function resolveQuestion(entry, r = Math.random){
-  if (typeof entry === 'string') return { ...(SKY[entry] || NEW_QUESTIONS[entry]), qid: entry };
+  if (typeof entry === 'string') return mixed({ ...(SKY[entry] || NEW_QUESTIONS[entry]), ...(HINTS[entry] ? { hint: HINTS[entry] } : {}), qid: entry }, r);
   return { ...GEN[entry.gen](r, entry.opt), qid: keyOf(entry) };
 }
 
@@ -312,8 +328,6 @@ export function recordStop(progress, id, ok){
 const NIGHT_FLIGHT = {
   key: 'night-flight-v1',
   FACTS, TEACH_ORDER, factById, questionFor, pickFact, recordStop, newProgress,
-  cheers: SKY_WATCH.cheers,
-  oops: SKY_WATCH.oops,
 };
 
 export default NIGHT_FLIGHT;

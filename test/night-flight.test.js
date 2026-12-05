@@ -12,7 +12,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { PHASES, MONTHS, SEASONS, phaseIndex, seasonOf } from '../assets/js/sky-math.js';
+import { PHASES, PHASE_DAY, MONTHS, SEASONS, phaseIndex, seasonOf, describeMoon } from '../assets/js/sky-math.js';
+import { journalGraph } from '../assets/js/sky-watch-art.js';
 import SKY_WATCH from '../assets/js/sky-watch-content.js';
 import TUNING from '../assets/js/night-flight-tuning.js';
 import {
@@ -151,6 +152,66 @@ test('every fact has questions, and every question is a quick one', () => {
   }
   assert.equal(FACTS.filter((f) => f.topic === 'seasons').length, 10);
   for (const q of Object.values(NEW_QUESTIONS)) wellFormed(q, q.id);
+});
+
+test('generated: the picture shown is the one the answer is about', () => {
+  // The answer keys above trust each question's meta; this holds the drawing to it too.
+  for (const name of ['namePhase', 'waxWane']) for (const q of draw(name)) {
+    assert.ok(q.fig.includes(describeMoon(q.meta.day)), `${name}: the moon drawn is not day ${q.meta.day}`);
+  }
+  for (const name of ['nextPhase', 'prevPhase']) for (const q of draw(name)) {
+    if (q.fig) assert.ok(q.fig.includes(describeMoon(PHASE_DAY[q.meta.phase])), `${name}: the moon drawn is not a ${PHASES[q.meta.phase].name}`);
+    else assert.ok(strip(q.q).includes(PHASES[q.meta.phase].name), `${name}: the question names another phase`);
+  }
+  const cell = { temp: (m) => `${m.temp}°F`, daylight: (m) => `${m.daylight} hours`, sun: (m) => `${m.sun}°` };
+  for (const name of ['seasonNext', 'seasonNow']) for (const q of draw(name)) {
+    const { months, cols } = q.meta;
+    if (q.scene.includes('<table')) { for (const i of months) for (const c of cols) assert.ok(q.scene.includes(`<td>${cell[c](MONTHS[i])}</td>`), `${name}: the table is missing month ${i}'s ${c}`); }
+    else assert.equal(q.scene, journalGraph(months, cols[0], { mystery: true }), `${name}: the graph is not of its months`);
+  }
+  for (const q of draw('daysNext')) assert.equal(q.scene, journalGraph(q.meta.months, 'daylight', { mystery: true }));
+});
+
+test('hand-written and Sky Watch questions: the choices are shuffled, and the answer follows them', () => {
+  const SKY = Object.fromEntries(SKY_WATCH.questions.map((q) => [q.id, q]));
+  const before = JSON.stringify(SKY_WATCH.questions.map((q) => [q.opts, q.answer, q.answers]));
+  const ids = [...new Set(FACTS.flatMap((f) => f.pool.filter((e) => typeof e === 'string')))];
+  for (const id of ids) {
+    const src = SKY[id] || NEW_QUESTIONS[id];
+    if (src.type === 'sort') continue;
+    const right = (q) => (q.type === 'mc' ? [q.opts[q.answer]] : q.answers.map((a) => q.opts[a])).sort();
+    const spots = new Set();
+    for (let seed = 0; seed < 60; seed++) {
+      const q = resolveQuestion(id, rng(seed));
+      wellFormed(q, id);
+      assert.deepEqual([...q.opts].sort(), [...src.opts].sort(), `${id}: the choices changed`);
+      assert.deepEqual(right(q), right(src), `${id}: the answer key no longer points at the right choice`);
+      spots.add(JSON.stringify(q.type === 'mc' ? q.answer : q.answers));
+    }
+    // A list of the four seasons stays in the order of the year; everything else moves around.
+    if (src.fixed) assert.deepEqual(resolveQuestion(id, rng(1)).opts, src.opts, `${id}: the seasons should stay in order`);
+    else assert.ok(spots.size > 1, `${id}: the right answer is always in the same spot`);
+  }
+  assert.equal(JSON.stringify(SKY_WATCH.questions.map((q) => [q.opts, q.answer, q.answers])), before, 'Sky Watch\u2019s own questions were changed');
+});
+
+test('a question never needs a card she has not had yet, or a Sky Watch tool the game does not have', () => {
+  const pool = (id) => FACTS.find((f) => f.id === id).pool;
+  // The first landing teaches only the tilt: "Earth orbits the Sun" comes two landings later.
+  assert.ok(!pool('tilt').includes('s2'));
+  // "Tilted toward the Sun means summer" is on no card.
+  for (const f of FACTS) assert.ok(!f.pool.includes('s3'), `${f.id} asks s3`);
+  // First against last quarter is the quarters card's fact, taught after the shapes card.
+  assert.ok(!pool('shapes').includes('m4') && pool('quarters').includes('m4'));
+  const r = rng(11);
+  for (const entry of pool('shapes')) for (let i = 0; i < 200; i++) {
+    const q = resolveQuestion(entry, r);
+    if (q.meta) assert.ok(![2, 6].includes(q.meta.phase), 'the shapes card asked for a quarter by name');
+  }
+  for (const f of FACTS) for (const entry of f.pool) {
+    const q = resolveQuestion(entry, rng(3));
+    assert.doesNotMatch(strip(q.hint), /Year Wheel|Moon Lab|first fact/i, `${f.id}/${q.qid}: the hint points at something this game does not have`);
+  }
 });
 
 test('the teaching order alternates seasons and Moon and covers every fact', () => {

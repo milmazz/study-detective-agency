@@ -822,8 +822,9 @@ test('Sky Watch: Name that Moon describes its moon to a screen reader', { skip }
 /*
   Nova's Night Flight (games/science/night-flight.html): the engine driven
   through a real DOM, in real time (jsdom runs requestAnimationFrame at 60 fps).
-  Math.random is pinned to 0, so the first stop is the tilt fact and, with its
-  Sky Watch question marked as last asked, the question is q-tilt1 (answer A).
+  Math.random is pinned to 0, so the first stop is the tilt fact and its
+  question is q-tilt1. Its choices are shuffled, so the tests find the right
+  one by its words.
 */
 const { VOICE } = await import('../assets/js/night-flight-voice.js');
 const NF_KEY = 'night-flight-v1';
@@ -856,6 +857,10 @@ async function landAndAsk(win) {
   click(win, doc.querySelector('#toQ'));
 }
 const picks = (doc) => [...doc.querySelectorAll('#stop .opt .pick')];
+const TILT1_RIGHT = /imaginary line through the North and South Poles/;
+const rightPick = (doc) => picks(doc).find((b) => TILT1_RIGHT.test(b.textContent));
+const wrongPick = (doc) => picks(doc).find((b) => !b.disabled && !TILT1_RIGHT.test(b.textContent));
+const key = (win, target, k, init = {}) => { const e = new win.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init }); target.dispatchEvent(e); return e; };
 
 test('Night Flight: on a phone, Nova rests above the Pause and Land now buttons', { skip }, async (t) => {
   // A 375-wide phone: the stage is 339 x 320 and the buttons sit in its bottom
@@ -909,13 +914,13 @@ test('Night Flight: every line Nova says is on screen, and focus stays in the qu
   assert.equal(shown(), VOICE.n_welcome.text, 'the welcome line');
   await landAndAsk(win);
   assert.match(doc.querySelector('#stopTitle').textContent, /axis/, 'expected q-tilt1');
-  click(win, picks(doc)[1]);                                   // B: wrong
+  click(win, wrongPick(doc));
   const fb = () => doc.querySelector('#fb').textContent.replace(/\s+/g, ' ');
   assert.ok(fb().includes(VOICE.n_tryagain1.text), `the try-again line is not shown: "${fb()}"`);
   const f = doc.activeElement;
   assert.ok(f && f.classList.contains('pick') && !f.disabled && doc.querySelector('#stop').contains(f),
     `focus went to ${f && (f.id || f.tagName)}, not an answer still open`);
-  click(win, picks(doc)[0]);                                   // A: right on the second try
+  click(win, rightPick(doc));                                  // right on the second try
   assert.ok(fb().includes(VOICE.n_right1.text), `the got-it line is not shown: "${fb()}"`);
   click(win, doc.querySelector('#takeoffBtn'));
   assert.equal(shown(), VOICE.n_takeoff1.text, 'the take-off line');
@@ -941,4 +946,68 @@ test('Night Flight: odd saved progress (a fact id that no longer exists, missing
   assert.match(doc.querySelector('#score').textContent, /^\d+$/);
   await landAndAsk(win);
   assert.ok(doc.querySelector('#stop .qtext')?.textContent.trim(), 'no question was asked');
+});
+
+test('Night Flight: Space never scrolls the page once a flight is on, and the sky comes back into view at take-off', { skip }, async (t) => {
+  // She is often still holding Space when the moonlight runs out. Left alone,
+  // the browser scrolls the page on Space, and the next leg starts with the
+  // moonlight bar and the top of the sky above the screen.
+  const win = openFlight(t);
+  const doc = win.document, stage = doc.querySelector('#stage');
+  let shown = 0;
+  stage.scrollIntoView = () => { shown++; };
+  assert.equal(key(win, doc.body, ' ').defaultPrevented, false, 'before the flight, Space is the browser\u2019s');
+  click(win, doc.querySelector('#go'));
+  assert.ok(key(win, stage, ' ').defaultPrevented, 'flying');
+  click(win, doc.querySelector('#landBtn'));
+  assert.ok(key(win, stage, ' ').defaultPrevented, 'gliding down to the landing');
+  assert.ok(await until(() => !doc.querySelector('#stop').hidden && doc.querySelector('#toQ')), 'the stop never opened');
+  assert.ok(key(win, doc.querySelector('#stopTitle'), ' ').defaultPrevented, 'on the fact card');
+  assert.equal(key(win, doc.querySelector('#toQ'), ' ').defaultPrevented, false, 'Space on a button still presses it');
+  click(win, doc.querySelector('#toQ'));
+  click(win, rightPick(doc));
+  const go = doc.querySelector('#takeoffBtn');
+  assert.ok(key(win, go, 'Enter', { repeat: true }).defaultPrevented, 'a held Enter must not skip the explanation');
+  assert.equal(key(win, go, 'Enter').defaultPrevented, false, 'a fresh Enter presses Take off');
+  const before = shown;
+  click(win, go);
+  assert.ok(shown > before, 'the sky was not brought back into view at take-off');
+  click(win, doc.querySelector('#pauseBtn'));
+  assert.ok(key(win, doc.querySelector('#pauseTitle'), ' ').defaultPrevented, 'paused');
+});
+
+test('Night Flight: Gus waits for Nova to finish her landing line, then a beat of quiet', { skip }, async (t) => {
+  // A stand-in for Web Audio that records what starts and stops (by file name,
+  // without the build's hash). A line ends only when the test says so, the way
+  // a real one ends only when it has played.
+  const log = [], live = new Map();
+  const win = openFlight(t, { save: nfSave({ muted: false }), setup(w) {
+    w.fetch = (url) => Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve({ name: String(url).split('/').pop().replace(/(-[\w-]{8})?\.mp3$/, '') }) });
+    w.AudioContext = class {
+      constructor() { this.state = 'running'; this.currentTime = 0; this.destination = {}; }
+      resume() { return Promise.resolve(); }
+      suspend() { return Promise.resolve(); }
+      decodeAudioData(b, res) { res(b); return Promise.resolve(b); }
+      createGain() { return { gain: { value: 1 }, connect: (d) => d }; }
+      createBufferSource() {
+        const src = { buffer: null, onended: null, connect: (d) => d,
+          start() { log.push(src.buffer.name); live.set(src.buffer.name, src); },
+          stop() { log.push('cut ' + src.buffer.name); } };
+        return src;
+      }
+    };
+  } });
+  const doc = win.document;
+  click(win, doc.querySelector('#go'));
+  await until(() => log.includes('n_welcome'));
+  click(win, doc.querySelector('#landBtn'));
+  assert.ok(await until(() => log.includes('n_land2')), `the landing line never started: ${log.join(', ')}`);
+  assert.ok(await until(() => !doc.querySelector('#stop').hidden && doc.querySelector('#toQ')), 'the stop never opened');
+  // The card is open and Nova is still talking: well past the old 450 ms, Gus has not cut in.
+  await wait(1200);
+  assert.ok(!log.includes('g_tilt') && !log.includes('cut n_land2'), `Gus talked over Nova: ${log.join(', ')}`);
+  live.get('n_land2').onended();
+  await wait(400);
+  assert.ok(!log.includes('g_tilt'), 'no pause between Nova\u2019s landing line and Gus');
+  assert.ok(await until(() => log.includes('g_tilt'), 2000), 'Gus never spoke');
 });

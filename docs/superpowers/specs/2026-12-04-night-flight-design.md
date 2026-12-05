@@ -1,6 +1,6 @@
 # Nova's Night Flight: design
 
-A study game for Bianca's 4th-grade science test on *Patterns in the Natural
+A study game for my kid's 4th-grade science test on *Patterns in the Natural
 World* (seasons and Moon phases), Tuesday, December 15, 2026. It's a trial of a
 new format: the game is what draws her in, and the questions are the toll.
 Nova's Sky Watch stays her main study page for the test; Night Flight is extra
@@ -15,7 +15,7 @@ penalty.
 
 ## Goals
 
-- A side-scrolling flight. Bianca steers Nova through the night sky, collects
+- A side-scrolling flight. The player steers Nova through the night sky, collects
   stars and dodges clouds. One button: hold to rise, let go to glide. It works
   with the keyboard (Space or ↑), the mouse and touch.
 - **Moonlight** is Nova's energy. It drains over time, so a leg lasts about a
@@ -108,8 +108,9 @@ Files follow the bonus-page pattern:
   audio and saving.
 - `assets/js/night-flight-art.js`: the new drawings (perch tree, cloud, star,
   Nova flying), in the style of `sky-watch-art.js`.
-- `assets/audio/night-flight/`: the voice lines and sound effects, plus
-  `lines.js`, which holds each line's text and word timings.
+- `assets/audio/night-flight/`: the voice lines and sound effects.
+- `assets/js/night-flight-voice.js`: each line's text and word timings,
+  written by the audio script.
 - `tools/game-audio/night-flight/`: the script that generates the audio. It's
   run by hand and isn't part of the build.
 
@@ -208,7 +209,7 @@ the question changes from the last time she saw that fact.
    score and phase are kept.
 3. **New hand-written questions for facts 4, 5 and 7**, because neither the
    Sky Watch questions nor the generators cover them.
-4. **Sound effects from ElevenLabs** rather than generated in code. Bianca
+4. **Sound effects from ElevenLabs** rather than generated in code. The player
    hears them often, so you may want to listen to them once while you review.
 
 ## Done means

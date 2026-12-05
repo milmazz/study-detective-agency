@@ -30,7 +30,7 @@ const H = 450;
 /* Nova's highest and lowest spots: the top stays clear of the moonlight bar and the tracker. */
 const TOP = 100, BOTTOM = H - 62;
 /* How far Nova's drawing reaches right of and below her center: the room she needs. */
-const NOVA_REACH = 75, NOVA_BELOW = 50;
+const NOVA_REACH = 75, NOVA_BELOW = 50, NOVA_ABOVE = 46;
 const SFX_GAIN = { star: 0.45, gold: 0.6, bump: 0.35, land: 0.7, refill: 0.7, takeoff: 0.35, cheer: 0.7 };
 
 export function start(C){
@@ -78,14 +78,16 @@ export function start(C){
     if (S.muted) return;
     try {
       AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-      if (AC.state === 'suspended') AC.resume().catch(() => {});
+      // On an iPad, play through the silent switch, the way a video does: the Sound button is the control here.
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+      if (AC.state !== 'running') AC.resume().catch(() => {});
     } catch (e) { AC = null; }
   }
   function buffer(url){
     if (!AC || !url) return Promise.resolve(null);
     if (!buffers.has(url)) {
       buffers.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-        .then((b) => new Promise((res, rej) => AC.decodeAudioData(b, res, rej)))
+        .then((b) => new Promise((res, rej) => { const p = AC.decodeAudioData(b, res, rej); if (p && p.catch) p.catch(() => {}); }))
         .catch(() => { buffers.delete(url); return null; }));
     }
     return buffers.get(url);
@@ -124,7 +126,7 @@ export function start(C){
   const prefetch = (...ids) => { if (AC && !S.muted) ids.forEach((id) => buffer(VOICE[id] ? VOICE[id].url : SFX[id])); };
 
   const muteBtn = $('#mute');
-  function drawMute(){ muteBtn.setAttribute('aria-pressed', S.muted); muteBtn.textContent = S.muted ? '🔇 Sound off' : '🔊 Sound on'; }
+  function drawMute(){ muteBtn.classList.toggle('off', S.muted); muteBtn.textContent = S.muted ? '🔇 Sound off' : '🔊 Sound on'; }
   muteBtn.addEventListener('click', (e) => {
     S.muted = !S.muted; save(); drawMute();
     if (S.muted) { stopVoice(); clearHighlight(); if (AC) AC.suspend().catch(() => {}); }
@@ -143,13 +145,14 @@ export function start(C){
   const wake = () => {
     if (S.muted || paused || document.hidden) return;
     if (!AC) unlock();
-    else if (AC.state === 'suspended') AC.resume().catch(() => {});
+    // 'suspended', or Safari's 'interrupted' after a call or a switch to another app.
+    else if (AC.state !== 'running' && AC.state !== 'closed') AC.resume().catch(() => {});
   };
   for (const t of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(t, wake, true);
 
   /* ---------- the scene ---------- */
-  let W = 800, nx = 200, bottom = BOTTOM;
-  const ctrlsEl = $('.ctrls');
+  let W = 800, nx = 200, top = TOP, bottom = BOTTOM;
+  const ctrlsEl = $('.ctrls'), hudLeftEl = $('.hudleft');
   const NS = 'http://www.w3.org/2000/svg';
   const mk = (tag, attrs = {}, html = '') => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); if (html) el.innerHTML = html; return el; };
   const bgStars = mk('g'), farHills = mk('g', { fill: '#1A2456' }), nearHills = mk('g', { fill: '#111938' });
@@ -165,12 +168,17 @@ export function start(C){
     sky.setAttribute('viewBox', `0 0 ${W} ${H}`);
     sky.setAttribute('preserveAspectRatio', 'xMidYMid slice');
     // On a narrow stage the Pause and Land now buttons reach in under Nova: keep her above them.
-    bottom = BOTTOM;
-    const c = ctrlsEl && ctrlsEl.getBoundingClientRect();
-    if (c && c.height && r.width && r.height) {
+    // And where the moonlight bar and the tracker reach over her, keep her below them.
+    top = TOP; bottom = BOTTOM;
+    if (r.width && r.height) {
       const s = Math.max(r.width / W, r.height / H), offX = (r.width - W * s) / 2, offY = (r.height - H * s) / 2;
-      const cTop = (c.top - r.top - offY) / s, cLeft = (c.left - r.left - offX) / s;
-      if (cLeft < nx + NOVA_REACH) bottom = Math.max(TOP + 140, Math.min(BOTTOM, cTop - NOVA_BELOW));
+      const h = hudLeftEl && hudLeftEl.getBoundingClientRect();
+      if (h && h.height && (h.right - r.left - offX) / s > nx - NOVA_REACH) top = Math.min(H * 0.4, Math.max(TOP, (h.bottom - r.top - offY) / s + NOVA_ABOVE));
+      const c = ctrlsEl && ctrlsEl.getBoundingClientRect();
+      if (c && c.height) {
+        const cTop = (c.top - r.top - offY) / s, cLeft = (c.left - r.left - offX) / s;
+        if (cLeft < nx + NOVA_REACH) bottom = Math.max(top + 140, Math.min(BOTTOM, cTop - NOVA_BELOW));
+      }
     }
     let stars = '';
     for (let i = 0; i < Math.round(W / 14); i++) {
@@ -191,7 +199,7 @@ export function start(C){
   let score = 0, moonlight = 100, lowSaid = false;
   let ny = H * 0.45, vy = 0, tilt = 0, flapT = 0, mood = 'idle', moodT = 0, grace = 0;
   let items = [], starT = 0, cloudT = 1.5, lane = H * 0.42, hillFar = 0, hillNear = 0;
-  let phaseT = 0, landFrom = { y: 0 }, perchX = 0, landedBy = 'empty';
+  let phaseT = 0, landFrom = { y: 0 }, perchX = 0;
 
   const speedK = () => (reduce ? T.reducedMotionSpeed : 1);
 
@@ -265,17 +273,18 @@ export function start(C){
     if (holding) vy -= T.lift * dt; else vy += T.gravity * dt;
     vy = Math.max(-T.maxRise, Math.min(T.maxSink, vy));
     ny += vy * dt;
-    if (ny < TOP) { ny = TOP; vy = Math.max(vy, 0); }
+    if (ny < top) { ny = top; vy = Math.max(vy, 0); }
     if (ny > bottom) { ny = bottom; vy = Math.min(vy, 0); }
     tilt += (Math.max(-16, Math.min(16, vy * 0.06)) - tilt) * Math.min(1, dt * 8);
 
+    // The branch she rested on slides away behind her, however long that takes.
+    if (perchG.getAttribute('visibility') === 'visible') {
+      perchX -= scroll * dt;
+      perchG.setAttribute('transform', `translate(${perchX.toFixed(1)} ${(H * 0.64).toFixed(1)})`);
+      if (perchX < -200) perchG.setAttribute('visibility', 'hidden');
+    }
     if (state === 'takeoff') {
       phaseT += dt;
-      if (perchG.getAttribute('visibility') === 'visible') {
-        perchX -= scroll * dt;
-        perchG.setAttribute('transform', `translate(${perchX.toFixed(1)} ${(H * 0.64).toFixed(1)})`);
-        if (perchX < -200) perchG.setAttribute('visibility', 'hidden');
-      }
       if (phaseT >= T.takeoffSeconds) { state = 'fly'; setCtrls(true); }
     } else {
       moonlight -= 100 / T.legSeconds * dt;
@@ -291,7 +300,7 @@ export function start(C){
   }
 
   function spawnStar(){
-    lane = Math.max(TOP + 8, Math.min(bottom - 20, lane + (Math.random() - 0.5) * T.laneWander));
+    lane = Math.max(top + 8, Math.min(bottom - 20, lane + (Math.random() - 0.5) * T.laneWander));
     const gold = Math.random() < T.goldChance;
     const el = mk('g', {}, starSVG(gold));
     itemsG.append(el);
@@ -299,7 +308,7 @@ export function start(C){
   }
   function spawnCloud(){
     let y;
-    for (let tries = 0; tries < 6; tries++) { y = TOP + Math.random() * (bottom - TOP - 30); if (Math.abs(y - lane) > T.cloudLaneGap) break; }
+    for (let tries = 0; tries < 6; tries++) { y = top + Math.random() * (bottom - top - 30); if (Math.abs(y - lane) > T.cloudLaneGap) break; }
     const s = 0.75 + Math.random() * 0.4;
     const el = mk('g', {}, `<g transform="scale(${s.toFixed(2)})">${cloudSVG(Math.floor(Math.random() * 3))}</g>`);
     itemsG.prepend(el);
@@ -345,14 +354,26 @@ export function start(C){
   /* ---------- input: hold to rise ---------- */
   const flying = () => (state === 'fly' || state === 'takeoff') && !paused;
   const FLY_KEYS = new Set([' ', 'Spacebar', 'ArrowUp', 'w', 'W']);
+  const pressable = (el) => !!(el && el.closest && el.closest('button, a[href], summary, input, select, textarea'));
+  const isSpace = (e) => e.key === ' ' || e.key === 'Spacebar';
   document.addEventListener('keydown', (e) => {
-    if (!stopEl.hidden || !celEl.hidden) { trapTab(e); return; }
+    if (!stopEl.hidden || !celEl.hidden) {
+      trapTab(e);
+      // A Space still held from the flight must not scroll the page under the card,
+      // and a held Enter must not press the next button the moment it appears.
+      if (isSpace(e) && !pressable(e.target)) e.preventDefault();
+      if (e.repeat && e.key === 'Enter' && pressable(e.target)) e.preventDefault();
+      return;
+    }
     if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && (flying() || state === 'landing')) { e.preventDefault(); setPaused(!paused); return; }
     if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && paused) { e.preventDefault(); setPaused(false); return; }
     if (!FLY_KEYS.has(e.key)) return;
-    // Space on a button presses that button; only the sky (or the page itself) flies.
-    if (e.target !== stage && e.target !== document.body) return;
-    if (flying()) { e.preventDefault(); holding = true; }
+    // Space on a button presses that button; anywhere else it flies.
+    if (pressable(e.target)) return;
+    // Once a flight is on, the fly keys never scroll the page: not in the glide
+    // down to a landing and not while paused, when she may still be holding one.
+    if (state !== 'start') e.preventDefault();
+    if (flying()) holding = true;
   });
   document.addEventListener('keyup', (e) => { if (FLY_KEYS.has(e.key)) holding = false; });
   stage.addEventListener('pointerdown', (e) => {
@@ -407,8 +428,11 @@ export function start(C){
     state = 'takeoff'; phaseT = 0; moonlight = 100; lowSaid = false; grace = 0; vy = -T.takeoffKick;
     starT = T.firstStarDelay; cloudT = T.firstCloudDelay; lane = H * 0.42;
     setMood('idle'); setCtrls(true);
-    drawMoon(run.leg, run.leg); drawMoonlight(); drawScore();
+    drawMoonlight(); drawScore();
     stage.focus({ preventScroll: true });
+    // Bring the whole sky into view (scroll-padding keeps it clear of the top bar):
+    // the page may have moved while the card was open.
+    stage.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
     sfx('takeoff');
     if (first && S.runs === 0 && run.leg === 0) { line('n_welcome'); const h = $('#holdHint'); h.hidden = false; setTimeout(() => { h.hidden = true; }, 7000); }
     else line(pick(['n_takeoff1', 'n_takeoff2', 'n_takeoff3']));
@@ -418,12 +442,14 @@ export function start(C){
 
   function beginLanding(by){
     if (state !== 'fly' && state !== 'takeoff') return;
-    state = 'landing'; landedBy = by; phaseT = 0; holding = false;
+    state = 'landing'; phaseT = 0; holding = false;
     landFrom = { y: ny };
     setCtrls(false); setMood('think');
     perchG.setAttribute('visibility', 'visible');
     drawMoonlight();
-    line(by === 'button' ? 'n_land2' : 'n_land1');
+    const landId = by === 'button' ? 'n_land2' : 'n_land1', lw = VOICE[landId] ? VOICE[landId].words : [];
+    landLineSecs = lw.length ? lw[lw.length - 1][2] : 0;
+    landVoice = line(landId);
     say('Nova is landing on a branch.');
     // Get the next card's voices ready while she glides down.
     const id = C.pickFact(S.progress, run.log), f = C.factById(id);
@@ -432,6 +458,8 @@ export function start(C){
 
   /* ---------- the stop: fact card, then one question ---------- */
   let stop = null;
+  // Nova's landing line: the card's voices wait for it to end, so Gus never talks over her.
+  let landVoice = Promise.resolve(true), landLineSecs = 0;
   const words = (id) => {
     const v = VOICE[id];
     return v ? v.words.map((w, i) => `<span class="w" data-i="${i}">${w[0]}</span>`).join(' ') : '';
@@ -482,7 +510,12 @@ export function start(C){
     $('#stopTitle', stopEl).focus();
     $('#listen', stopEl).addEventListener('click', () => { if (!gestured) unlock(); if (S.muted) { say('Sound is off. Turn it on with the Sound button at the top.'); return; } playCard(); });
     $('#toQ', stopEl).addEventListener('click', showQuestion);
-    setTimeout(playCard, 450);
+    // Let Nova finish her landing line, leave a beat of quiet, then Gus speaks. A cut-off
+    // line never settles, so stop waiting once it could not still be playing. Skip it if
+    // she has already pressed Listen again or moved on to the question.
+    const mine = stop;
+    Promise.race([landVoice, new Promise((res) => setTimeout(res, landLineSecs * 1000))])
+      .then(() => setTimeout(() => { if (stop === mine && mine.cardToken === 0) playCard(); }, T.cardPause * 1000));
   }
 
   const LET = 'ABCDEFGH';
@@ -593,10 +626,10 @@ export function start(C){
     }
     if (first) { score += T.bonusValue; drawScore(); }
     // The headline is the line Nova says.
-    const id = right ? (first ? pick(['n_bonus1', 'n_bonus2']) : pick(['n_right1', 'n_right2', 'n_right3'])) : pick(['n_explain1', 'n_explain2']);
+    const id = right ? (first ? pick(['n_bonus1', 'n_bonus2']) : pick(['n_right1', 'n_right2', 'n_right3', 'n_right4'])) : pick(['n_explain1', 'n_explain2']);
     const said = `<strong>${VOICE[id].text}</strong>`;
     const msg = right
-      ? `<div class="fbrow">${owlSVG('happy')}<div>${said} ${first ? `⭐ <span class="bonuspop">+${T.bonusValue} bonus stars</span>` : 'You got it on try two.'}</div></div>`
+      ? `<div class="fbrow">${owlSVG('happy')}<div>${said} ${first ? `⭐ <span class="bonuspop">+${T.bonusValue} bonus stars</span>` : 'You got it on try two. Nova will bring this fact back later, so you can go for the first-try bonus.'}</div></div>`
       : `<div class="fbrow">${owlSVG('think')}<div>${said} Read the why below. Nova will bring this one back later, so you’ll get another go.</div></div>`;
     fb(msg, right ? 'good' : 'oops');
     speak(id);
@@ -657,7 +690,7 @@ export function start(C){
         <div class="cstat"><b>${learned} of ${C.FACTS.length}</b>sky facts seen</div>
         <div class="cstat"><b>★ ${S.best}</b>best flight</div>
       </div>
-      ${again.length ? `<p>Nova will bring these back next time: <b>${again.join(', ')}</b>.</p>` : '<p>Every fact on this flight was right on the first try. Owl-standing!</p>'}
+      ${again.length ? `<p>Nova will bring these back next time: <b>${again.join(', ')}</b>.</p>` : run.firsts >= T.legs ? '<p>Every fact on this flight was right on the first try. Owl-standing!</p>' : '<p>You fixed every fact you missed. Owl-standing!</p>'}
       <div class="stopact" style="justify-content:center">
         <a class="btn" href="./sky-watch">Back to Sky Watch</a>
         <button type="button" class="btn primary" id="again">Fly again 🦉</button>
@@ -713,9 +746,8 @@ export function start(C){
   }
   function beginRun(first){
     $('#startScreen').hidden = true;
-    // Bring the whole sky into view (scroll-padding keeps it clear of the top bar).
-    stage.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
     ny = H * 0.5; perchG.setAttribute('visibility', 'hidden'); clearItems();
+    drawMoon(run.leg, run.leg);
     takeOff(first);
   }
   function showStart(){

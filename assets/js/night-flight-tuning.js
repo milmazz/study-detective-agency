@@ -48,7 +48,8 @@ const TUNING = {
   cloudReach: 20,          // how near counts as a bump (added to the cloud's size)
 
   /* Landing and taking off. */
-  landSeconds: 2.2,        // the glide down to the perch
+  landSeconds: 3,          // the glide down to the perch: long enough for Nova's landing line (about 3 seconds)
+  cardPause: 0.9,          // quiet after Nova's landing line ends, before Gus speaks on the fact card
   takeoffSeconds: 1.2,     // a calm start before stars and clouds arrive
   takeoffKick: 120,        // how fast she leaves the perch, upward
   firstStarDelay: 0.6,     // seconds after the calm start before the first star

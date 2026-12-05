@@ -19,6 +19,13 @@ ElevenLabs sound generation.
 Last, it writes assets/js/night-flight-voice.js: each line's text, speaker,
 word timings and file URL, for the page and the tests.
 
+A voice line sometimes comes back with a second or two of silence after the
+last word. Each line's tail is cut to TAIL seconds, and its last word's end
+moved to match, so the next line isn't kept waiting and the highlight doesn't
+sit on the last word. To tidy the files already made, without the key:
+
+    python3 tools/game-audio/night-flight/gen.py --trim
+
 Needs ELEVENLABS_API_KEY (Text to Speech, Sound Effects), Python 3 with numpy,
 and ffmpeg. The key is only ever sent to ElevenLabs.
 """
@@ -43,6 +50,32 @@ def shown(text):
 def encode(src, dst, filters, bitrate):
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src, "-af", filters, "-ac", "1", "-ar", "22050", "-b:a", bitrate, dst], check=True)
 
+TAIL = 0.2  # seconds of quiet left after a line's last sound
+
+def trim_tail(mp3, tj):
+    """Cut the silence off the end of a voice line; move its last word's end to match."""
+    dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", mp3],
+                               capture_output=True, text=True, check=True).stdout.strip())
+    log = subprocess.run(["ffmpeg", "-hide_banner", "-i", mp3, "-af", "silencedetect=noise=-40dB:d=0.25", "-f", "null", "-"],
+                         capture_output=True, text=True).stderr
+    starts = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", log)]
+    ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", log)]
+    trailing = starts and (len(ends) < len(starts) or ends[-1] >= dur - 0.05)
+    keep = max(0.0, starts[-1]) + TAIL if trailing else dur
+    cut = keep < dur - 0.1
+    if cut:
+        tmp = mp3 + ".tmp.mp3"
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", mp3, "-t", f"{keep:.3f}", "-c", "copy", tmp], check=True)
+        os.replace(tmp, mp3)
+    t = json.load(open(tj))
+    words = t["words"]
+    end = round(min(keep, dur), 3)
+    if words and words[-1][2] > end and words[-1][1] < end:
+        words[-1][2] = end
+        json.dump(t, open(tj, "w"), ensure_ascii=False, indent=1)
+        cut = True
+    return cut
+
 def make_line(lid, voice, text, tmp):
     mp3, tj = os.path.join(OUT, f"{lid}.mp3"), os.path.join(TIMING, f"{lid}.json")
     if os.path.exists(mp3) and os.path.exists(tj) and json.load(open(tj)).get("source") == text:
@@ -54,6 +87,7 @@ def make_line(lid, voice, text, tmp):
     words = gen_audio.words_from_alignment(json.load(open(os.path.join(tmp, f"{lid}.json"))))
     encode(os.path.join(tmp, f"{lid}.mp3"), mp3, "loudnorm=I=-16:TP=-1.5:LRA=11", "32k")
     json.dump({"source": text, "text": shown(text), "words": [[w, round(a, 3), round(b, 3)] for w, a, b in words]}, open(tj, "w"), ensure_ascii=False, indent=1)
+    trim_tail(mp3, tj)
     return True
 
 def make_sfx(sid, prompt, seconds, tmp):
@@ -89,6 +123,11 @@ def write_js(voices):
     open(JS, "w").write("\n".join(out) + "\n")
 
 def main():
+    if "--trim" in sys.argv[1:]:
+        cut = [lid for lid, _, _ in LINES if trim_tail(os.path.join(OUT, f"{lid}.mp3"), os.path.join(TIMING, f"{lid}.json"))]
+        write_js(None)
+        print(f"trimmed {len(cut)}: {' '.join(cut)}; wrote {os.path.relpath(JS, ROOT)}")
+        return
     if not os.environ.get("ELEVENLABS_API_KEY"):
         sys.exit("ELEVENLABS_API_KEY is not set (in fish: run this with fish -c '...').")
     os.makedirs(OUT, exist_ok=True); os.makedirs(TIMING, exist_ok=True)

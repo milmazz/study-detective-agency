@@ -21,6 +21,15 @@ word as it's read. `timing/` keeps them in the repo, so a re-run only makes
 lines whose text changed: edit a line, re-run, and only that line costs
 anything.
 
+A voice line can come back with a second or two of silence after its last
+word. `gen.py` cuts each new line's tail to a fifth of a second and moves the
+last word's end to match. To tidy lines that are already made, with no key
+and no cost:
+
+```bash
+python3 tools/game-audio/night-flight/gen.py --trim
+```
+
 Needs `ELEVENLABS_API_KEY` with *Text to Speech* and *Sound Effects*, Python 3
 with numpy (`tools/video/requirements.txt`), and ffmpeg. In fish, a variable
 set there may not reach other shells; run it as
