@@ -1275,3 +1275,26 @@ test('Bake Sale Stand: nothing plays before the first tap, and one line ends (th
   assert.match(lines()[1], /^b_try\d$/);
   assert.ok(!log.some((n) => n.startsWith('cut ')), `a line was cut off: ${log}`);
 });
+
+test('Bake Sale Stand: on a phone, the next customer’s order is brought back into view', { skip }, async (t) => {
+  // Played in the preview at 375 x 812: after "Next customer" the page stayed
+  // scrolled down at the old Next button, and the new order and question were
+  // above the screen. Here the counter's top is 400px above the screen.
+  let shown = 0;
+  const win = openStand(t, { save: bssSave(), setup(w) {
+    const orig = w.Element.prototype.getBoundingClientRect;
+    w.Element.prototype.getBoundingClientRect = function () {
+      if (this.id === 'counter') return { top: -400, bottom: 900, left: 0, right: 375, width: 375, height: 1300, x: 0, y: -400 };
+      return orig.call(this);
+    };
+  } });
+  const doc = win.document;
+  doc.querySelector('#counter').scrollIntoView = () => { shown++; };
+  click(win, doc.querySelector('#openBtn'));
+  await jobReady(win);
+  answer(win, true);
+  const before = shown;
+  await nextCustomer(win);
+  assert.ok(await jobReady(win));
+  assert.ok(shown > before, 'the counter was not scrolled back into view');
+});

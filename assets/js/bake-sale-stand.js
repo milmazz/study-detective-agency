@@ -171,10 +171,20 @@ export function start(C, opts = {}){
   }
   function drawTips(){ tipsEl.textContent = money(S.tips); }
   const drawAll = () => { drawStall(); drawJar(); drawTips(); };
-  const focusTop = (el) => { if (!el) return; el.focus({ preventScroll: true }); if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); };
+  /*
+    A new screen on the counter: bring the counter's top into view (below the
+    sticky top bar, which html's scroll-padding-top leaves room for) when it
+    is above the screen or far down it, so the next customer's order is never
+    left out of sight above a phone's screen. Then focus its heading.
+  */
+  function bringUp(){
+    const r = counter.getBoundingClientRect(), bar = $('.topbar') ? $('.topbar').getBoundingClientRect().bottom : 0;
+    if (r.top < bar || r.top > window.innerHeight * 0.6) counter.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+  }
+  const focusTop = (el) => { bringUp(); if (el) el.focus({ preventScroll: true }); };
 
   /* ---------- the start screen ---------- */
-  function showStart(){
+  function showStart(fromButton){
     mode = 'start'; customer = null; job = null; drawAll();
     const going = S.today, started = S.days || S.tips || S.owned.length || going || S.receipts.length;
     counter.innerHTML = `<div class="screenbox" id="startBox">
@@ -194,6 +204,7 @@ export function start(C, opts = {}){
     $('#shopBtn').addEventListener('click', showShop);
     $('#pastBtn')?.addEventListener('click', showPast);
     $('#overBtn')?.addEventListener('click', askStartOver);
+    if (fromButton) focusTop($('#startTitle'));
   }
 
   /* "Start over" asks with a second button on the page, never on one tap. */
@@ -228,6 +239,7 @@ export function start(C, opts = {}){
     if (opts.onProblem) opts.onProblem(p);
     drawStall('idle', !reduce); drawJar(); sfx('bell');
     counter.innerHTML = `<p class="waiting" id="waiting">🛎️ ${customer.who} is walking up to the stall…</p>`;
+    bringUp();
     say(`${customer.who} is at the counter.`);
     later(T.waits.arrive, () => { if (job && job.p === p) renderJob(); });
   }
@@ -422,7 +434,8 @@ export function start(C, opts = {}){
       $$('#answer .opt').forEach((o) => { const i = +o.dataset.i; o.classList.add('locked'); if (ans.includes(i)) o.classList.add('correct'); else if (job.sel.has(i)) o.classList.add('wrong'); });
     } else if (p.kind === 'typed') {
       const v = $('#regVal');
-      if (!right) { v.textContent = C.dec(p.answer, 2); v.classList.remove('empty'); }
+      // Right or shown, the register prints the amount the way a register does: $3.20, not $3.2.
+      v.textContent = C.dec(p.answer, 2); v.classList.remove('empty');
       $('#answer .register').classList.remove('wrongin');
       $('#answer .register').classList.add(right ? 'rightin' : 'shownin');
     } else if (p.kind === 'order' && !right) {
@@ -481,7 +494,8 @@ export function start(C, opts = {}){
   let tapeHTML = '';
   function showShop(){
     mode = 'shop'; customer = null; job = null; drawStall('happy');
-    if (!counter.querySelector('#shop')) { tapeHTML = ''; talk('d_shop'); }
+    const fresh = !counter.querySelector('#shop');
+    if (fresh) { tapeHTML = ''; talk('d_shop'); }
     const card = (c) => {
       const owned = !c.price || S.owned.includes(c.id), on = S.worn[c.slot] === c.id;
       const btn = !owned
@@ -499,6 +513,7 @@ export function start(C, opts = {}){
     $$('#shop .buy').forEach((b) => b.addEventListener('click', () => buyItem(b.dataset.id)));
     $$('#shop .wear').forEach((b) => b.addEventListener('click', () => toggleItem(b.dataset.id)));
     $('#homeBtn').addEventListener('click', showStart);
+    if (fresh) focusTop($('#shopTitle'));
   }
   function refocus(id, cls){ const b = $(`#shop .item[data-id="${id}"] .${cls}`) || $(`#shop .item[data-id="${id}"] .btn`); if (b) b.focus({ preventScroll: true }); }
 
