@@ -1,0 +1,21 @@
+{
+ "source": "[excited] Yes! That’s right!",
+ "text": "Yes! That’s right!",
+ "words": [
+  [
+   "Yes!",
+   0.2,
+   0.76
+  ],
+  [
+   "That’s",
+   0.8,
+   1.04
+  ],
+  [
+   "right!",
+   1.12,
+   1.6
+  ]
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "source": "[cheerfully] Next customer, please!",
+ "text": "Next customer, please!",
+ "words": [
+  [
+   "Next",
+   0.277,
+   0.32
+  ],
+  [
+   "customer,",
+   0.373,
+   1.04
+  ],
+  [
+   "please!",
+   1.074,
+   1.612
+  ]
+ ]
+}

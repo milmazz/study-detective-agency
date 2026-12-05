@@ -14,6 +14,22 @@ touches this folder.
 python3 tools/game-audio/night-flight/gen.py
 ```
 
+- `bake-sale-stand/` — Biscuit's Bake Sale Stand (`games/math/bake-sale-stand.html`).
+  The same tool, copied: `lines.py` holds the fixed lines Dottie and Biscuit
+  say (the welcome, Biscuit's hints and cheers, the shop, the end of the day)
+  and four sound effects (the door bell, the register, coins in the jar, a
+  cheer). The voices are the Decimal Bake Sale video's, from
+  `tools/video/videos/dottie-bake-sale/lines.py`. Customers' orders are made
+  up fresh each time, so they are speech bubbles, not audio.
+
+```bash
+python3 tools/game-audio/bake-sale-stand/gen.py
+```
+
+It writes `assets/audio/bake-sale-stand/*.mp3` and
+`assets/js/bake-sale-stand-voice.js`. Everything below works the same for
+both games; swap the folder name.
+
 It writes `assets/audio/night-flight/*.mp3` (mono, 32 kbps for speech) and
 `assets/js/night-flight-voice.js` (each line's text, word timings and file).
 The word timings come back with the speech, so the page can light up each

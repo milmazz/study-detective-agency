@@ -1,0 +1,21 @@
+{
+ "source": "[cheerfully] You got it!",
+ "text": "You got it!",
+ "words": [
+  [
+   "You",
+   0.12,
+   0.24
+  ],
+  [
+   "got",
+   0.36,
+   0.72
+  ],
+  [
+   "it!",
+   0.773,
+   1.202
+  ]
+ ]
+}

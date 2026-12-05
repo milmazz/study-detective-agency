@@ -1,0 +1,21 @@
+{
+ "source": "[excited] Woof! Great job!",
+ "text": "Woof! Great job!",
+ "words": [
+  [
+   "Woof!",
+   0.147,
+   0.4
+  ],
+  [
+   "Great",
+   0.493,
+   0.96
+  ],
+  [
+   "job!",
+   1.08,
+   1.696
+  ]
+ ]
+}

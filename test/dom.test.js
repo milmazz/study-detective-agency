@@ -1233,3 +1233,45 @@ test('Bake Sale page: one link to the stand, under the quiz start', { skip }, ()
   assert.equal((html.match(/href="\.\/bake-sale-stand"/g) || []).length, 1);
   assert.ok(html.indexOf('href="./bake-sale-stand"') > html.indexOf('class="start-quiz"'));
 });
+
+test('Bake Sale Stand: nothing plays before the first tap, and one line ends (then a quiet beat) before the next', { skip }, async (t) => {
+  // A stand-in for Web Audio that records what starts (by file name, without
+  // the build's hash). A line ends only when the test says so.
+  const log = [], live = new Map();
+  const win = openStand(t, { save: bssSave({ muted: false }), setup(w) {
+    w.__testOpts.timeScale = 0.5;
+    w.fetch = (url) => Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve({ name: String(url).split('/').pop().replace(/(-[\w-]{8})?\.mp3$/, '') }) });
+    w.AudioContext = class {
+      constructor() { this.state = 'running'; this.currentTime = 0; this.destination = {}; w.__ac = this; }
+      resume() { return Promise.resolve(); }
+      suspend() { return Promise.resolve(); }
+      decodeAudioData(b, res) { res(b); return Promise.resolve(b); }
+      createGain() { return { gain: { value: 1 }, connect: (d) => d }; }
+      createBufferSource() {
+        const src = { buffer: null, onended: null, connect: (d) => d,
+          start() { log.push(src.buffer.name); live.set(src.buffer.name, src); },
+          stop() { log.push('cut ' + src.buffer.name); } };
+        return src;
+      }
+    };
+  } });
+  const doc = win.document;
+  const lines = () => log.filter((n) => /^[bd]_/.test(n));
+  await wait(300);
+  assert.equal(win.__ac, undefined, 'no sound before the first tap');
+  const open = doc.querySelector('#openBtn');
+  open.dispatchEvent(new win.PointerEvent('pointerdown', { bubbles: true }));
+  open.dispatchEvent(new win.PointerEvent('pointerup', { bubbles: true }));
+  click(win, open);
+  assert.ok(await until(() => lines().includes('b_open'), 2000), `Biscuit's opening line never played: ${log}`);
+  assert.ok(await jobReady(win));
+  answer(win, false);                                   // Biscuit's hint, while he's still talking
+  await wait(600);
+  assert.deepEqual(lines(), ['b_open'], `a line talked over another: ${log}`);
+  const ended = Date.now();
+  live.get('b_open').onended();
+  assert.ok(await until(() => lines().length === 2, 2000), 'the hint line never played');
+  assert.ok(Date.now() - ended >= 0.5 * 350 - 20, 'no quiet beat between the lines');
+  assert.match(lines()[1], /^b_try\d$/);
+  assert.ok(!log.some((n) => n.startsWith('cut ')), `a line was cut off: ${log}`);
+});

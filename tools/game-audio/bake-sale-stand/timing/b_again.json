@@ -1,0 +1,56 @@
+{
+ "source": "This kind of order is back. Let’s try it again!",
+ "text": "This kind of order is back. Let’s try it again!",
+ "words": [
+  [
+   "This",
+   0.0,
+   0.16
+  ],
+  [
+   "kind",
+   0.224,
+   0.48
+  ],
+  [
+   "of",
+   0.533,
+   0.64
+  ],
+  [
+   "order",
+   0.72,
+   1.12
+  ],
+  [
+   "is",
+   1.2,
+   1.36
+  ],
+  [
+   "back.",
+   1.44,
+   1.84
+  ],
+  [
+   "Let’s",
+   1.98,
+   2.48
+  ],
+  [
+   "try",
+   2.54,
+   2.72
+  ],
+  [
+   "it",
+   2.773,
+   2.88
+  ],
+  [
+   "again!",
+   2.973,
+   3.76
+  ]
+ ]
+}

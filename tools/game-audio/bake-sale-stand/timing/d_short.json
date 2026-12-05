@@ -1,0 +1,61 @@
+{
+ "source": "[gently] Not quite enough tips yet. Keep selling, and you’ll get there!",
+ "text": "Not quite enough tips yet. Keep selling, and you’ll get there!",
+ "words": [
+  [
+   "Not",
+   0.13,
+   0.16
+  ],
+  [
+   "quite",
+   0.213,
+   0.48
+  ],
+  [
+   "enough",
+   0.514,
+   0.72
+  ],
+  [
+   "tips",
+   0.8,
+   1.12
+  ],
+  [
+   "yet.",
+   1.18,
+   1.44
+  ],
+  [
+   "Keep",
+   1.52,
+   1.84
+  ],
+  [
+   "selling,",
+   1.91,
+   2.48
+  ],
+  [
+   "and",
+   2.5,
+   2.56
+  ],
+  [
+   "you’ll",
+   2.58,
+   2.72
+  ],
+  [
+   "get",
+   2.78,
+   2.96
+  ],
+  [
+   "there!",
+   3.0,
+   3.572
+  ]
+ ]
+}

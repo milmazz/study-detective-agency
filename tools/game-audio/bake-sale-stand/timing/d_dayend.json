@@ -1,0 +1,46 @@
+{
+ "source": "That’s the last customer! Let’s read today’s receipt.",
+ "text": "That’s the last customer! Let’s read today’s receipt.",
+ "words": [
+  [
+   "That’s",
+   0.0,
+   0.24
+  ],
+  [
+   "the",
+   0.26,
+   0.32
+  ],
+  [
+   "last",
+   0.368,
+   0.56
+  ],
+  [
+   "customer!",
+   0.631,
+   1.28
+  ],
+  [
+   "Let’s",
+   1.44,
+   2.08
+  ],
+  [
+   "read",
+   2.128,
+   2.32
+  ],
+  [
+   "today’s",
+   2.36,
+   2.64
+  ],
+  [
+   "receipt.",
+   2.72,
+   3.44
+  ]
+ ]
+}

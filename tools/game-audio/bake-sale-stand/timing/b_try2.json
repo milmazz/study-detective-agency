@@ -1,0 +1,41 @@
+{
+ "source": "Close! Let’s look at it another way.",
+ "text": "Close! Let’s look at it another way.",
+ "words": [
+  [
+   "Close!",
+   0.0,
+   0.92
+  ],
+  [
+   "Let’s",
+   1.01,
+   1.36
+  ],
+  [
+   "look",
+   1.408,
+   1.6
+  ],
+  [
+   "at",
+   1.627,
+   1.68
+  ],
+  [
+   "it",
+   1.76,
+   1.92
+  ],
+  [
+   "another",
+   1.99,
+   2.48
+  ],
+  [
+   "way.",
+   2.56,
+   3.12
+  ]
+ ]
+}

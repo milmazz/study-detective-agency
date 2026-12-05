@@ -561,3 +561,26 @@ test('progress: a save round-trips, and a broken one never breaks the game', () 
   }
   assert.deepEqual(loadSave('{"v":1,"today":{"plan":[{"job":"nope"}],"log":[]},"missed":["nope","ringUp"]}').missed, ['ringUp']);
 });
+
+/* ---------- sound ---------- */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { VOICE, SFX } from '../assets/js/bake-sale-stand-voice.js';
+
+test('sound: every line the game says has its words on screen and its sound file', () => {
+  const engine = fs.readFileSync(path.join(import.meta.dirname, '..', 'assets/js/bake-sale-stand.js'), 'utf8');
+  const named = new Set([...engine.matchAll(/'([bd]_[a-z0-9]+)'/g), ...engine.matchAll(/VOICE\.([bd]_[a-z0-9]+)/g)].map((m) => m[1]));
+  assert.ok(named.size >= 20, `the engine names ${named.size} lines`);
+  for (const id of named) {
+    const v = VOICE[id];
+    assert.ok(v, `${id} has no line`);
+    assert.ok(['dottie', 'biscuit'].includes(v.who), id);
+    assert.ok(v.text.trim() && !/\[/.test(v.text), `${id}: the shown text`);
+    assert.ok(Array.isArray(v.words) && v.words.length, `${id}: word timings`);
+    assert.ok(v.url && fs.existsSync(fileURLToPath(v.url)), `${id}: no sound file`);
+  }
+  for (const [id, url] of Object.entries(SFX)) assert.ok(url && fs.existsSync(fileURLToPath(url)), `sound effect ${id}`);
+  assert.deepEqual(Object.keys(SFX).sort(), ['bell', 'cheer', 'coins', 'register']);
+});

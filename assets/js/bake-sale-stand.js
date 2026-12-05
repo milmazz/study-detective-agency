@@ -81,9 +81,12 @@ export function start(C, opts = {}){
       src.connect(g).connect(AC.destination); src.start();
     });
   }
+  let voiceEnd = null;
   function stopVoice(){
     voiceToken++;
     if (voiceSrc) { try { voiceSrc.onended = null; voiceSrc.stop(); } catch (e) {} voiceSrc = null; }
+    // A line cut off still counts as ended, or every line queued after it would wait forever.
+    if (voiceEnd) { const end = voiceEnd; voiceEnd = null; end(false); }
   }
   /* Play one line. Resolves when it ends, and at once when there is no sound. */
   function speak(id){
@@ -93,35 +96,41 @@ export function start(C, opts = {}){
     return buffer(v.url).then((b) => new Promise((res) => {
       if (!b || token !== voiceToken || !canPlay()) { res(false); return; }
       const src = AC.createBufferSource();
+      let done = false;
+      const end = (played) => { if (done) return; done = true; if (voiceSrc === src) voiceSrc = null; if (voiceEnd === end) voiceEnd = null; res(played); };
       src.buffer = b; src.connect(AC.destination);
       src.start(AC.currentTime + 0.02);
-      voiceSrc = src;
-      src.onended = () => { if (voiceSrc === src) voiceSrc = null; res(true); };
+      voiceSrc = src; voiceEnd = end;
+      src.onended = () => end(true);
+      // If the iPad pauses the sound mid-line (a call, another app), onended may
+      // never come: give up waiting a second after the line should have ended.
+      if (Number.isFinite(b.duration)) setTimeout(() => end(true), (b.duration + 1) * 1000);
     }));
   }
   /*
-    Dottie or Biscuit says a line. It goes on screen at once (the caption under
-    the stall) and out loud when sound is on. Lines never overlap: a new one
-    waits for the one playing to end, then a short quiet. A line still waiting
-    is dropped for a newer one, so the voice never falls far behind the game.
+    Dottie or Biscuit says a line (or two in a row). It goes on screen at once
+    (the caption under the stall) and out loud when sound is on. Lines never
+    overlap: a new one waits for the one playing to end, then a short quiet. A
+    line still waiting is dropped for a newer one, so the voice never falls far
+    behind the game. The caption stays up while its lines play, and at least
+    waits.say a line with the sound off.
   */
   let talking = Promise.resolve(), talkToken = 0, capToken = 0;
-  function talk(id){
-    const v = VOICE[id];
-    if (!v) return;
-    showCaption(v);
-    const mine = ++talkToken;
-    talking = talking.then(async () => {
-      if (mine !== talkToken) return;
-      const played = await speak(id);
-      if (played) await pause(T.waits.lineGap);
-    });
-  }
-  function showCaption(v){
-    const mine = ++capToken;
-    capEl.innerHTML = `<b>${v.who === 'dottie' ? 'Dottie' : 'Biscuit'}:</b> ${v.text}`;
+  function talk(...ids){
+    const vs = ids.map((id) => VOICE[id]).filter(Boolean);
+    if (!vs.length) return;
+    const cap = ++capToken, mine = ++talkToken;
+    capEl.innerHTML = vs.map((v) => `<span><b>${v.who === 'dottie' ? 'Dottie' : 'Biscuit'}:</b> ${v.text}</span>`).join(' ');
     capEl.hidden = false;
-    later(T.waits.say, () => { if (mine === capToken) capEl.hidden = true; });
+    let left = 2;
+    const hide = () => { if (--left === 0 && cap === capToken) capEl.hidden = true; };
+    later(T.waits.say * vs.length, hide);
+    talking = talking.then(async () => {
+      for (const id of ids) {
+        if (mine !== talkToken) break;
+        if (await speak(id)) await pause(T.waits.lineGap);
+      }
+    }).finally(hide);
   }
   function hush(){ talkToken++; stopVoice(); }
 
@@ -432,7 +441,8 @@ export function start(C, opts = {}){
     drawAll();
     const rc = S.receipts[0];
     showReceipt(rc);
-    talk(rc.rows.every((r) => r.how === 'first') ? 'd_allfirst' : 'd_dayend');
+    talk('b_closed', rc.rows.every((r) => r.how === 'first') ? 'd_allfirst' : 'd_dayend');
+    sfx('cheer');
   }
 
   function receiptHTML(rc, headingTag = 'h2', id = ''){

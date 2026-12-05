@@ -1,0 +1,41 @@
+{
+ "source": "[gently] No worries! Here’s how I’d do it.",
+ "text": "No worries! Here’s how I’d do it.",
+ "words": [
+  [
+   "No",
+   0.267,
+   0.32
+  ],
+  [
+   "worries!",
+   0.4,
+   1.2
+  ],
+  [
+   "Here’s",
+   1.248,
+   1.52
+  ],
+  [
+   "how",
+   1.58,
+   1.76
+  ],
+  [
+   "I’d",
+   1.84,
+   2.08
+  ],
+  [
+   "do",
+   2.133,
+   2.24
+  ],
+  [
+   "it.",
+   2.32,
+   2.64
+  ]
+ ]
+}
