@@ -1740,3 +1740,73 @@ test('Bake Sale Stand: the gift box still comes when the gift customer is a come
   await nextCustomer(win);
   assert.ok(await until(() => doc.querySelector('#receipt')), 'the day still ends');
 });
+
+test('Bake Sale Stand: after “Put it on” the focus moves on, and Biscuit’s pictures wear it', { skip }, async (t) => {
+  // In a job: the focus goes to Next, not left on the button that just turned off.
+  const win = openStand(t, { save: bssSave(), setup: giftDay({ at: 1, id: 'crown' }) });
+  const doc = win.document;
+  click(win, doc.querySelector('#openBtn'));
+  await serve(win, 1);
+  await nextCustomer(win);
+  await serve(win, 1);
+  await until(() => { const b = doc.querySelector('#nextBtn'); return b && !b.disabled; });
+  click(win, doc.querySelector('#openGift'));
+  click(win, doc.querySelector('#wearGift'));
+  assert.equal(doc.activeElement, doc.querySelector('#nextBtn'), 'the focus stayed on the turned-off button');
+  assert.ok(doc.querySelector('#fb .biscuit-svg [data-worn="crown"]'), 'the Biscuit in the feedback row still wears the old hat');
+
+  // On the start screen: the focus goes to the stall door's main button, and the portrait changes too.
+  const today = dayOf('ringUp', [{ job: 'ringUp', how: 'first', who: 'Fig' }, { job: 'ringUp', how: 'first', who: 'Tofu' }]);
+  today.gift = { at: 1, id: 'medal', opened: false };
+  const w2 = openStand(t, { save: bssSave({ today }) });
+  const d2 = w2.document;
+  click(w2, d2.querySelector('#openGift'));
+  click(w2, d2.querySelector('#wearGift'));
+  assert.equal(d2.activeElement, d2.querySelector('#openBtn'));
+  assert.ok(d2.querySelector('#startBox .biscuit-svg [data-worn="medal"]'), 'the start screen’s Biscuit still wears the old outfit');
+});
+
+test('Bake Sale Stand: a screen reader hears about the gift box and what was in it', { skip }, async (t) => {
+  const win = openStand(t, { save: bssSave(), setup: giftDay({ at: 1, id: 'crown' }) });
+  const doc = win.document, said = () => doc.querySelector('#say').textContent;
+  click(win, doc.querySelector('#openBtn'));
+  await serve(win, 1);
+  await nextCustomer(win);
+  await serve(win, 1);
+  assert.ok(await until(() => /gift box/i.test(said())), `the box appeared silently: “${said()}”`);
+  click(win, doc.querySelector('#openGift'));
+  assert.ok(await until(() => /Golden crown/.test(said())), `what was in the box is not announced: “${said()}”`);
+
+  // A gift not found yet reads as a mystery gift, not as “question mark”.
+  const w2 = openStand(t, { save: bssSave() });
+  click(w2, w2.document.querySelector('#shopBtn'));
+  const card = w2.document.querySelector('.item.gift.mystery');
+  assert.equal(card.querySelector('.iname').getAttribute('aria-hidden'), 'true', 'the “?” is read out');
+  assert.match(card.textContent, /mystery gift/i);
+});
+
+test('Bake Sale Stand: “Put it on” before Next wakes up still hands the focus to Next, even after a shown answer', { skip }, async (t) => {
+  const win = openStand(t, { save: bssSave(), setup: giftDay({ at: 1, id: 'crown' }) });
+  const doc = win.document;
+  click(win, doc.querySelector('#openBtn'));
+  await serve(win, 1);
+  await nextCustomer(win);
+  assert.ok(await jobReady(win));
+  answer(win, false); answer(win, false);                // shown: the worked answer takes the focus
+  click(win, doc.querySelector('#openGift'));            // both before the tip has dropped into the jar
+  click(win, doc.querySelector('#wearGift'));
+  const go = await until(() => { const b = doc.querySelector('#nextBtn'); return b && !b.disabled && b; });
+  await until(() => doc.activeElement === go, 500);
+  assert.equal(doc.activeElement, go, `the focus was left on ${doc.activeElement.id || doc.activeElement.tagName}`);
+});
+
+test('Bake Sale Stand: “Hang it up” at closing time hands the focus to the receipt’s main button, not the next day', { skip }, async (t) => {
+  const win = openStand(t, { save: bssSave(), setup: giftDay({ at: 6, id: 'balloons' }) });
+  const doc = win.document;
+  click(win, doc.querySelector('#openBtn'));
+  await serve(win, 8);
+  await nextCustomer(win);
+  await until(() => doc.querySelector('#receipt'));
+  click(win, doc.querySelector('#wearGift'));
+  assert.equal(doc.activeElement, doc.querySelector('#shopBtn'), `the focus went to ${doc.activeElement.id}`);
+});

@@ -487,7 +487,7 @@ test('progress: the shop has 8 outfits and 8 decorations, priced from the tuning
     const c = CATALOG.find((x) => x.id === id);
     assert.ok(c && c.gift && c.price === 0 && !(id in TUNING.prices), `${id} is a gift, never for sale`);
   }
-  assert.ok(TUNING.gift.chance > 0.25 && TUNING.gift.chance < 0.4, 'about one day in three');
+  assert.ok(TUNING.gift.chance > 0.25 && TUNING.gift.chance < 0.4, 'each day’s roll, before the day after a gift day is ruled out');
   assert.deepEqual(SLOTS.outfit, ['hat', 'neckwear', 'glasses', 'apron']);
   assert.deepEqual(SLOTS.stall, ['awning', 'bunting', 'lights', 'tablecloth', 'sign']);
   const cheapest = Math.min(...sold.map((c) => c.price));
@@ -530,7 +530,7 @@ test('progress: buying prints a register tape, and too little or twice changes n
   assert.equal(again.reason, 'owned');
   assert.equal(again.save, undefined);
   const poor = buy(got.save, 'stars');
-  assert.equal(poor.need, 465 - 65);
+  assert.equal(poor.need, TUNING.prices.stars - 65);
   assert.equal(buy(s, 'nope').reason, 'unknown');
   assert.equal(poor.reason, 'short');
 });
@@ -843,7 +843,7 @@ test('a day’s menu: every Ring it up order comes off it, at that day’s price
 
 /* ---------- PR 2: gift days ---------- */
 
-test('gift days: about one day in three, never two in a row, never the first or last customer', () => {
+test('gift days: about one day in four, never two in a row, never the first or last customer', () => {
   const r = rng(2026);
   let s = newSave(), gifts = 0, prev = false;
   const N = 3000;
@@ -859,7 +859,7 @@ test('gift days: about one day in three, never two in a row, never the first or 
     s = finishDay({ ...s, today: { plan: [], log: [], tips: 0, sold: 0, gift: g ? { ...g, opened: false } : null } }, { day: d + 1, rows: [], tips: 0 });
   }
   const share = gifts / N;
-  assert.ok(share > 0.22 && share < 0.34, `gift days: ${share}`);
+  assert.ok(share > 0.22 && share < 0.29, `gift days: ${share}`);
 });
 
 test('gift days: never a gift she already has, and none once she has all four', () => {
@@ -896,6 +896,21 @@ test('gift days: a save from before gifts loads, and a broken gift is dropped, n
   const done = finishDay({ ...got, today: { plan, log: [], tips: 0, sold: 0, gift: { at: 2, id: 'medal', opened: true } } }, { day: 3, rows: [], tips: 0 });
   assert.equal(done.lastGiftDay, 3);
   assert.equal(finishDay({ ...got, today: { plan, log: [], tips: 0, sold: 0, gift: null } }, { day: 3, rows: [], tips: 0 }).lastGiftDay, -1);
+});
+
+test('shop: no price is a number from the study guide or the quiz', () => {
+  // The register tape works each purchase out in front of her, so a price is a decimal she reads.
+  for (const [id, price] of Object.entries(TUNING.prices)) assert.ok(!FORBIDDEN.has(price), `${id} costs ${price}¢, a number from the study guide or the quiz`);
+});
+
+test('reading a save: an unopened gift she already owns is dropped, so no box announces nothing', () => {
+  const plan = Array.from({ length: TUNING.customersPerDay }, () => ({ job: 'ringUp', why: 'base' }));
+  const today = (gift) => ({ plan, log: [{ job: 'ringUp', how: 'first', who: 'Fig' }, { job: 'ringUp', how: 'first', who: 'Tofu' }], tips: 0, sold: 0, gift });
+  const owns = { ...newSave(), owned: ['crown'] };
+  assert.equal(loadSave(JSON.stringify({ ...owns, today: today({ at: 1, id: 'crown', opened: false }) })).today.gift, null);
+  assert.deepEqual(loadSave(JSON.stringify({ ...owns, today: today({ at: 1, id: 'crown', opened: true }) })).today.gift, { at: 1, id: 'crown', opened: true }, 'an opened gift stays: it is what she got today');
+  assert.deepEqual(loadSave(JSON.stringify({ ...owns, today: today({ at: 1, id: 'medal', opened: false }) })).today.gift, { at: 1, id: 'medal', opened: false });
+  assert.deepEqual(loadSave(JSON.stringify({ ...owns, today: today({ at: 1, id: 'medal', opened: false }) })).owned, ['crown'], 'nothing she owns is lost');
 });
 
 import { biscuitSVG, stallSVG, itemSVG, giftBoxSVG } from '../assets/js/bake-sale-stand-art.js';
