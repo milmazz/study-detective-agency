@@ -15,6 +15,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GAMES, openPage, prepareDom, click, press, siteModules } from '../test-support/load-game.js';
+import { MONTHS } from '../assets/js/sky-math.js';
 
 // Bundles each page's module graph to a classic script once, up front — jsdom
 // does not execute <script type="module">. Everything below stays synchronous.
@@ -671,4 +672,73 @@ test('study page: two wrong tries show the answer in a box that stays readable',
   assert.ok(graded(doc), 'the second wrong try should reveal the answer');
   assert.equal(input.value, q.show);
   assert.ok(input.readOnly && !input.disabled);
+});
+
+/*
+  Nova's Sky Watch (games/science/sky-watch.html): the Learn section's own
+  widgets, driven the way a kid drives them.
+*/
+
+// What a screen reader says for a button: its aria-label, else the text it
+// holds outside aria-hidden parts.
+function spokenName(el) {
+  const label = el.getAttribute('aria-label');
+  if (label && label.trim()) return label.trim();
+  const walk = (n) => n.nodeType === 3 ? n.textContent
+    : n.nodeType === 1 && n.getAttribute('aria-hidden') !== 'true' ? [...n.childNodes].map(walk).join('') : '';
+  return walk(el).trim();
+}
+
+test('Sky Watch: every Learn button has a name a screen reader can say', { skip }, () => {
+  const win = openPage('skyWatch');
+  const doc = win.document;
+  const unnamed = () => [...doc.querySelectorAll('#view-learn button')]
+    .filter((b) => !spokenName(b)).map((b) => b.id || b.className || b.outerHTML.slice(0, 80));
+  assert.deepEqual(unnamed(), [], 'when the page opens');
+  click(win, doc.querySelector('#heroMoon')); // a tap redraws the Moon inside the button
+  assert.deepEqual(unnamed(), [], 'after tapping the hero Moon');
+});
+
+test('Sky Watch: the Year Wheel never says something about a month that its numbers disprove', { skip }, () => {
+  // Each gauge shows the month's own number above a line about the pattern.
+  // "Shortest days" under January's 10 hours 24 minutes, with December at
+  // 10 hours 12, tells the kid the pattern she is studying is wrong. A line
+  // that names the season is a claim about the whole season; one that does
+  // not is a claim about the month on screen.
+  const win = openPage('skyWatch');
+  const doc = win.document;
+  const slider = doc.querySelector('#month');
+  const GAUGES = { wTempT: 'temp', wDayT: 'daylight', wSunT: 'sun' };
+  const MOST = { hottest: 'max', coldest: 'min', longest: 'max', shortest: 'min', highest: 'max', lowest: 'min' };
+  const TREND = { warmer: 'up', cooler: 'down', longer: 'up', shorter: 'down', higher: 'up', lower: 'down' };
+  const seasons = [...new Set(MONTHS.map((m) => m.season))];
+  const average = (season, k) => {
+    const ms = MONTHS.filter((m) => m.season === season);
+    return ms.reduce((sum, m) => sum + m[k], 0) / ms.length;
+  };
+  for (let i = 0; i < 12; i++) {
+    slider.value = String(i);
+    slider.dispatchEvent(new win.Event('input', { bubbles: true }));
+    const M = MONTHS[i], next = MONTHS[(i + 1) % 12];
+    for (const [id, k] of Object.entries(GAUGES)) {
+      const line = doc.getElementById(id).textContent.toLowerCase();
+      assert.ok(line.trim(), `${M.name}: #${id} is empty`);
+      const where = `${M.name}, ${k} ${M[k]}, "${line}"`;
+      for (const [word, end] of Object.entries(MOST)) {
+        if (!new RegExp(`\\b${word}\\b`).test(line)) continue;
+        const better = (a, b) => (end === 'max' ? b > a : b < a);
+        if (/\bseason\b/.test(line)) {
+          const top = seasons.reduce((a, b) => (better(average(a, k), average(b, k)) ? b : a));
+          assert.equal(top, M.season, `${where}: ${M.season} is not the ${word} season`);
+        } else {
+          const top = MONTHS.reduce((a, b) => (better(a[k], b[k]) ? b : a));
+          assert.equal(top.name, M.name, `${where}: ${top.name} is the ${word} month, not ${M.name}`);
+        }
+      }
+      for (const [word, dir] of Object.entries(TREND)) {
+        if (!new RegExp(`\\b${word}\\b`).test(line)) continue;
+        assert.ok(dir === 'up' ? next[k] > M[k] : next[k] < M[k], `${where}: ${next.name} (${next[k]}) is not ${word}`);
+      }
+    }
+  }
 });

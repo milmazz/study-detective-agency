@@ -92,11 +92,18 @@ export function moonSVG(day, o = {}){
 
 /* ---------- the year ---------- */
 
+/*
+  The Year Wheel shows each line under the month's own number, so each must be
+  true of every month in its season. Spring and fall lines are about the
+  month: every spring month is warmer than the one before. Summer and winter
+  lines are about the whole season, because single months break them: May has
+  longer days than August, and February is warmer than December.
+*/
 export const SEASONS = [
   { id: 'spring', name: 'Spring', emoji: '🌷', temp: 'Getting warmer', day: 'Days getting longer', sun: 'Climbing higher' },
-  { id: 'summer', name: 'Summer', emoji: '☀️', temp: 'Hottest', day: 'Longest days', sun: 'Highest in the sky' },
+  { id: 'summer', name: 'Summer', emoji: '☀️', temp: 'Hottest season', day: 'Longest days of any season', sun: 'Highest Sun of any season' },
   { id: 'fall', name: 'Fall', emoji: '🍂', temp: 'Getting cooler', day: 'Days getting shorter', sun: 'Sinking lower' },
-  { id: 'winter', name: 'Winter', emoji: '❄️', temp: 'Coldest', day: 'Shortest days', sun: 'Lowest in the sky' },
+  { id: 'winter', name: 'Winter', emoji: '❄️', temp: 'Coldest season', day: 'Shortest days of any season', sun: 'Lowest Sun of any season' },
 ];
 
 /** Spring Mar–May, summer Jun–Aug, fall Sep–Nov, winter Dec–Feb. */

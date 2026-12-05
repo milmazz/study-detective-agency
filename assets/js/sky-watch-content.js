@@ -223,6 +223,40 @@ const SKY_WATCH = {
   ],
 };
 
+/*
+  "What comes next?": mystery months from Nova's journal. kind says what a
+  round asks: 'next' (which season comes next?), 'now' (which season are these
+  months in?) or 'days' (longer or shorter days next month?). Every round's
+  numbers all go one way, so the rule in the remember box under the game
+  answers it; test/sky-watch.test.js holds them to that. The hottest and
+  coldest months don't fit the rule (July is still warming up, January's
+  days are already growing), so they stay out of this game.
+*/
+const SEASON_OPTS = SEASONS.map((s) => `${s.emoji} ${s.name}`);
+const ASK = {
+  next: { ask: 'Which season is coming next?', opts: SEASON_OPTS,
+    hint: 'Are the numbers going up or down? Which season has that pattern, and what comes after it?' },
+  now: { ask: 'Which season are these mystery months in?', opts: SEASON_OPTS,
+    hint: 'Are the numbers going up or down? Which season has that pattern?' },
+  days: { ask: 'Next month, will the days be longer or shorter?', opts: ['🌅 Longer', '🌆 Shorter'],
+    hint: 'Follow the bars from left to right. Are they getting taller or shorter?' },
+};
+const round = (r) => ({ ...ASK[r.kind], ...r });
+export const PREDICT_ROUNDS = [
+  round({ kind: 'next', months: [2, 3, 4], show: 'table', cols: ['temp', 'daylight'], a: 1,
+    why: 'Warmer and longer every month is spring. After spring comes <b>summer</b>.' }),
+  round({ kind: 'next', months: [8, 9, 10], show: 'temp', a: 3,
+    why: 'Cooler every month is fall. After fall comes <b>winter</b>.' }),
+  round({ kind: 'now', months: [2, 3, 4], show: 'table', cols: ['sun'], a: 0,
+    why: 'The noon Sun climbs higher every month. That’s the pattern of <b>spring</b>.' }),
+  round({ kind: 'now', months: [8, 9, 10], show: 'table', cols: ['daylight', 'sun'], a: 2,
+    why: 'Shorter days and a lower Sun every month. That’s the pattern of <b>fall</b>.' }),
+  round({ kind: 'days', months: [0, 1, 2, 3], show: 'daylight', a: 0,
+    why: 'The bars keep getting taller, so the days will keep getting <b>longer</b>, all the way to summer.' }),
+  round({ kind: 'days', months: [7, 8, 9, 10], show: 'daylight', a: 1,
+    why: 'The bars keep getting shorter, so the days will keep getting <b>shorter</b>, all the way to winter.' }),
+];
+
 /* ---------- the Learn section's own interactives; bonus-quiz.js calls this from start() ---------- */
 function setupLearn({ confetti }){
   const $ = (s, el) => (el || document).querySelector(s);
@@ -270,7 +304,7 @@ function setupLearn({ confetti }){
     $('#wDayT').textContent = S.day;
     $('#wSun').textContent = `${M.sun}° high`;
     $('#wSunT').textContent = S.sun;
-    $('#wSay').textContent = `${M.name} is in ${S.name.toLowerCase()}. Average high ${M.temp} degrees, ${S.temp.toLowerCase()}. ${hoursText(M.daylight)} of daylight, ${S.day.toLowerCase()}. The noon Sun is ${M.sun} degrees high, ${S.sun.toLowerCase()}.`;
+    $('#wSay').textContent = `${M.name} is in ${S.name.toLowerCase()}. Average high ${M.temp} degrees. ${S.temp}. ${hoursText(M.daylight)} of daylight. ${S.day}. The noon Sun is ${M.sun} degrees high. ${S.sun}.`;
     slider.value = m;
     slider.setAttribute('aria-valuetext', `${M.name}, ${S.name}`);
     $$('.seasonjump button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.s === M.season));
@@ -286,21 +320,8 @@ function setupLearn({ confetti }){
   });
   drawYear(5);
 
-  /* What comes next? Mystery months from Nova's journal */
-  const ROUNDS = [
-    { months: [2, 3, 4], show: 'table', cols: ['temp', 'daylight'], ask: 'Which season is coming next?', opts: SEASONS.map((s) => `${s.emoji} ${s.name}`), a: 1,
-      why: 'Warmer and longer every month is spring. After spring comes <b>summer</b>.' },
-    { months: [8, 9, 10], show: 'temp', ask: 'Which season is coming next?', opts: SEASONS.map((s) => `${s.emoji} ${s.name}`), a: 3,
-      why: 'Cooler every month is fall. After fall comes <b>winter</b>.' },
-    { months: [11, 0, 1], show: 'table', cols: ['temp', 'daylight'], ask: 'Which season is coming next?', opts: SEASONS.map((s) => `${s.emoji} ${s.name}`), a: 0,
-      why: 'The coldest temperatures and shortest days are winter. After winter comes <b>spring</b>.' },
-    { months: [5, 6, 7], show: 'temp', ask: 'Which season is coming next?', opts: SEASONS.map((s) => `${s.emoji} ${s.name}`), a: 2,
-      why: 'The hottest temperatures of the year are summer. After summer comes <b>fall</b>.' },
-    { months: [0, 1, 2, 3], show: 'daylight', ask: 'Next month, will the days be longer or shorter?', opts: ['🌅 Longer', '🌆 Shorter'], a: 0,
-      why: 'The bars keep getting taller, so the days will keep getting <b>longer</b>, all the way to summer.' },
-    { months: [7, 8, 9, 10], show: 'daylight', ask: 'Next month, will the days be longer or shorter?', opts: ['🌅 Longer', '🌆 Shorter'], a: 1,
-      why: 'The bars keep getting shorter, so the days will keep getting <b>shorter</b>, all the way to winter.' },
-  ];
+  /* What comes next? (PREDICT_ROUNDS) */
+  const ROUNDS = PREDICT_ROUNDS;
   const pr = $('#predictor');
   let ri = 0, score = 0;
   function drawRound(){
@@ -331,7 +352,7 @@ function setupLearn({ confetti }){
       } else {
         tried = true; b.disabled = true;
         f.className = 'sorter-fb oops';
-        f.innerHTML = '<strong>Not that one.</strong> Are the numbers going up or down? Which season has that pattern, and what comes after it?';
+        f.innerHTML = `<strong>Not that one.</strong> ${R.hint}`;
       }
     }));
   }

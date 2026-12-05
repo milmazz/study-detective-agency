@@ -45,6 +45,7 @@ export const GAMES = {
 */
 export const BONUS_DOM = {
   decimalBakery: { page: 'games/math/decimal-bakery.html' },
+  skyWatch: { page: 'games/science/sky-watch.html' },
 };
 
 /*

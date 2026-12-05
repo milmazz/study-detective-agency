@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import {
   CYCLE, PHASES, phaseIndex, litFraction, moonPath, moonSVG, MONTHS, SEASONS, seasonOf
 } from '../assets/js/sky-math.js';
+import { PREDICT_ROUNDS } from '../assets/js/sky-watch-content.js';
 
 test('the eight phases, in the study guide order', () => {
   assert.deepEqual(PHASES.map((p) => p.name), [
@@ -84,4 +85,38 @@ test('the year: summer is hottest with the longest days, winter the opposite', (
   }
   // Realistic for central Texas: about 10 to 14 hours of daylight.
   assert.ok(min('daylight').daylight > 9.9 && max('daylight').daylight < 14.3, by('daylight').join(' '));
+});
+
+test('every "What comes next?" round follows the rule the page teaches', () => {
+  // The remember box under the game: numbers going up is spring, so summer is
+  // next; going down is fall, so winter is next. A round whose numbers break
+  // that rule has two defensible answers, and the kid who follows the rule
+  // gets marked wrong. Each round asks one of three things.
+  const RULE = {
+    next: { up: 'Summer', down: 'Winter' }, // which season comes next?
+    now: { up: 'Spring', down: 'Fall' }, // which season are these months in?
+    days: { up: 'Longer', down: 'Shorter' }, // longer or shorter days next month?
+  };
+  const trend = (months, k) => {
+    const v = months.map((i) => MONTHS[i][k]);
+    if (v.every((x, j) => j === 0 || x > v[j - 1])) return 'up';
+    if (v.every((x, j) => j === 0 || x < v[j - 1])) return 'down';
+    return 'up and down';
+  };
+  assert.ok(PREDICT_ROUNDS.length >= 6);
+  for (const [n, R] of PREDICT_ROUNDS.entries()) {
+    const where = `round ${n + 1} (${R.months.map((i) => MONTHS[i].m).join(', ')})`;
+    assert.ok(R.kind in RULE, `${where}: unknown kind ${R.kind}`);
+    const cols = R.show === 'table' ? R.cols : [R.show];
+    const dirs = [...new Set(cols.map((k) => trend(R.months, k)))];
+    assert.deepEqual(dirs.length, 1, `${where}: ${cols.map((k) => `${k} goes ${trend(R.months, k)}`).join(', ')}`);
+    assert.ok(dirs[0] === 'up' || dirs[0] === 'down', `${where}: the ${cols.join(' and ')} go up and down`);
+    const want = RULE[R.kind][dirs[0]];
+    assert.match(R.opts[R.a], new RegExp(`\\b${want}$`), `${where}: the numbers go ${dirs[0]}, so the answer is ${want}, not ${R.opts[R.a]}`);
+    // And the rule's answer is the true one for the real months.
+    const last = R.months.at(-1), after = MONTHS[(last + 1) % 12];
+    if (R.kind === 'now') assert.ok(R.months.every((i) => seasonOf(i) === want.toLowerCase()), `${where}: not all ${want.toLowerCase()} months`);
+    if (R.kind === 'next') assert.equal(seasonOf(last), dirs[0] === 'up' ? 'spring' : 'fall', `${where}: these are not ${dirs[0] === 'up' ? 'spring' : 'fall'} months`);
+    if (R.kind === 'days') assert.ok(dirs[0] === 'up' ? after.daylight > MONTHS[last].daylight : after.daylight < MONTHS[last].daylight, `${where}: ${after.name}'s days do not keep the pattern`);
+  }
 });
