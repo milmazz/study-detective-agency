@@ -61,9 +61,9 @@
 
 /* the stall and the jar sit side by side: nothing is drawn under the jar */
 .bswrap{max-width:900px}
-.scene{display:flex;gap:10px;align-items:flex-end;margin:14px 0 6px}
-.stallart{flex:1;min-width:0}
-.stallart svg{display:block;width:100%;height:auto;max-height:42vh;border-radius:22px;border:2px solid var(--line)}
+.stall-row{display:flex;gap:10px;align-items:flex-end;justify-content:center;margin:14px 0 6px}
+.stallart{flex:1 1 auto;min-width:0;max-width:calc(44vh * 1.68)}
+.stallart svg{display:block;width:100%;height:auto;border-radius:22px;border:2px solid var(--line)}
 .jar{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;gap:2px}
 .jar svg{width:64px;height:auto}
 .jarcount{font-family:var(--display);font-weight:800;color:var(--muted);font-size:.95rem}
