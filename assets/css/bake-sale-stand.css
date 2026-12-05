@@ -226,3 +226,16 @@
   .keypad{grid-template-columns:repeat(3,60px)}
   .qtext{font-size:1.18rem}
 }
+
+/* PR 2: a mystery customer's gift box, and the shop's Gifts shelf */
+.giftbox{flex-basis:100%;display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 12px;padding:12px;border:3px dashed var(--accent);border-radius:18px;background:var(--bg);text-align:center}
+.giftbox p{margin:0}
+.giftbox .giftbox-svg{height:72px;width:auto}
+.giftbox .itemart svg{height:64px}
+@media (prefers-reduced-motion: no-preference){ .giftbox .giftbox-svg{animation:giftwiggle 1.6s ease-in-out infinite} }
+@keyframes giftwiggle{0%,70%,100%{transform:rotate(0)}78%{transform:rotate(-6deg)}86%{transform:rotate(6deg)}94%{transform:rotate(-3deg)}}
+.item.mystery{border-style:dashed}
+.item.mystery .iname{font-size:1.4rem}
+.item.mystery .itemart svg{height:56px;width:auto}
+.rgift{font-weight:600}
+#qact{flex-wrap:wrap}

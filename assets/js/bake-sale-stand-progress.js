@@ -133,7 +133,7 @@ function readToday(t){
 
 /* A kept receipt, newest first: only rows the page can draw, and a day number it can print. */
 const readRow = (r) => (isObj(r) && JOB_IDS.includes(r.job) && HOWS.includes(r.how) ? { ...r, who: typeof r.who === 'string' ? r.who : 'A customer' } : null);
-const readReceipt = (x, day) => ({ ...x, day: Number.isInteger(x.day) && x.day >= 1 ? x.day : Math.max(1, day), rows: x.rows.map(readRow).filter(Boolean), tips: cents(x.tips), bonus: cents(x.bonus) });
+const readReceipt = ({ gift, ...x }, day) => ({ ...x, day: Number.isInteger(x.day) && x.day >= 1 ? x.day : Math.max(1, day), rows: x.rows.map(readRow).filter(Boolean), tips: cents(x.tips), bonus: cents(x.bonus), ...(GIFTS.includes(gift) ? { gift } : {}) });
 
 /** Never throws: anything it can't read falls back to a fresh start for that part. */
 export function loadSave(raw){
