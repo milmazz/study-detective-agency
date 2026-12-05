@@ -918,3 +918,14 @@ test('art: every item is drawn where it goes, and has a shop picture', () => {
   assert.match(stallSVG({}), /plain-cloth/);
   assert.match(giftBoxSVG(), /^<svg /);
 });
+
+test('art: both buntings hang on the counter front, drawn over the counter so they show', () => {
+  // Hung at head height they crossed Biscuit's face; drawn before the counter they hid behind it.
+  for (const id of ['hearts', 'flag-bunting']) {
+    const s = stallSVG({ bunting: id });
+    const at = s.indexOf(`data-part="${id}"`), counter = s.indexOf('y="160" width="276" height="64"');
+    assert.ok(counter > 0, 'the counter was not found in the stall');
+    assert.ok(at > counter, `${id} is drawn before the counter, so the counter covers it`);
+    assert.match(s.slice(at, at + 120), /<path d="M40 194q/, `${id}: the string runs along the counter front`);
+  }
+});

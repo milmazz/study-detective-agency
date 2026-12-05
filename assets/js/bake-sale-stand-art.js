@@ -122,8 +122,8 @@ const STALL = {
   flags(){
     const cols = ['#FF6B6B', '#FFB347', '#FFE066', '#6BD47F', '#5DA9FF', '#A77BF3'];
     let f = '';
-    for (let k = 0; k < 10; k++) { const x = 62 + k * 23.5, y = 92 + 9 * Math.sin((k / 9) * Math.PI); f += `<path d="M${x - 9} ${y.toFixed(1)}h18l-9 17z" fill="${cols[k % 6]}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`; }
-    return `<g data-part="flag-bunting"><path d="M56 92q115 20 230 0" stroke="${INK}" stroke-width="2" fill="none"/>${f}</g>`;
+    for (let k = 0; k < 10; k++) { const x = 58 + k * 25.8, t = (x - 40) / 268, y = 194 + 24 * t * (1 - t); f += `<path d="M${x - 9} ${y.toFixed(1)}h18l-9 17z" fill="${cols[k % 6]}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`; }
+    return `<g data-part="flag-bunting"><path d="M40 194q134 12 268 0" stroke="${INK}" stroke-width="2" fill="none"/>${f}</g>`;
   },
   balloons(){
     const b = (x, y, c) => `<path d="M${x} ${y + 13}q-3 14 3 30" stroke="${INK}" stroke-width="1.5" fill="none"/><ellipse cx="${x}" cy="${y}" rx="10" ry="12.5" fill="${c}" stroke="${INK}" stroke-width="2"/><path d="M${x - 2} ${y + 12}l2 3l2-3z" fill="${c}" stroke="${INK}" stroke-width="1.2"/><path d="M${x - 5} ${y - 6}q2-4 5-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>`;
@@ -174,10 +174,10 @@ export function stallSVG(worn = {}, { mood = 'idle', customer = null, arriving =
   return `<svg class="stall-svg" viewBox="0 0 420 250" aria-hidden="true" focusable="false">
   <rect width="420" height="250" fill="var(--sky)"/><rect y="222" width="420" height="28" fill="var(--ground)"/>
   <rect x="44" y="40" width="10" height="184" fill="${WOOD_DARK}" stroke="${INK}" stroke-width="2"/><rect x="288" y="40" width="10" height="184" fill="${WOOD_DARK}" stroke="${INK}" stroke-width="2"/>
-  ${hang(worn.lights)}${hang(worn.bunting)}
+  ${hang(worn.lights)}
   <g transform="translate(112 58) scale(.92)">${biscuitG(worn, mood)}</g>
   <rect x="36" y="160" width="276" height="64" fill="${WOOD}" stroke="${INK}" stroke-width="2.5"/>
-  ${DECOR[worn.tablecloth] ? hang(worn.tablecloth) : STALL.cloth()}${treats}
+  ${DECOR[worn.tablecloth] ? hang(worn.tablecloth) : STALL.cloth()}${treats}${hang(worn.bunting)}
   ${DECOR[worn.awning] ? hang(worn.awning) : STALL.awning('#FF9DC2', 'plain-awning')}${STALL.sign(worn.sign)}
   ${customer ? `<g transform="translate(316 100)"><g class="cust${arriving ? ' arriving' : ''}">${customerG(customer)}</g></g>` : ''}
 </svg>`;
@@ -233,7 +233,7 @@ const ICON_BOX = {
   'chef-hat': '24 2 72 44', beret: '24 6 72 40', bowtie: '36 84 48 34', stars: '30 44 60 36', 'rainbow-apron': '28 92 64 58',
   'cupcake-hat': '30 0 60 46', scarf: '30 86 60 50', 'round-specs': '28 48 64 28', 'cherry-apron': '30 92 60 58', crown: '28 4 64 40', medal: '40 86 40 32',
   'mint-awning': '30 24 120 52', 'glitter-sign': '102 0 138 38', hearts: '56 186 132 38', twinkle: '34 64 130 28',
-  'lemon-awning': '30 24 120 52', 'flag-bunting': '54 84 130 36', lanterns: '34 64 130 52', balloons: '22 50 46 90',
+  'lemon-awning': '30 24 120 52', 'flag-bunting': '44 188 132 36', lanterns: '34 64 130 52', balloons: '22 50 46 90',
   'gingham-cloth': '34 156 140 46', 'sparkle-cloth': '34 156 140 46',
 };
 export function itemSVG(id){

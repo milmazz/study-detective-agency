@@ -544,7 +544,7 @@ export function start(C, opts = {}){
   function wireWear(id){
     const it = C.CATALOG.find((c) => c.id === id), wearBtn = $('#wearGift');
     wearBtn.addEventListener('click', () => {
-      S = C.wear(S, id); save(); drawStall('happy');
+      S = C.wear(S, id); save(); drawStall('happy'); seeStall();
       if (it.shelf === 'outfit') talk('b_wear');
       wearBtn.disabled = true; wearBtn.textContent = it.shelf === 'outfit' ? 'Wearing ✔' : 'Up ✔';
     });
