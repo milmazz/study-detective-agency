@@ -37,7 +37,7 @@ const H = 450;
 const TOP = 100, BOTTOM = H - 62;
 /* How far Nova's drawing reaches right of and below her center: the room she needs. */
 const NOVA_REACH = 75, NOVA_BELOW = 50, NOVA_ABOVE = 46;
-const SFX_GAIN = { star: 0.45, gold: 0.6, bump: 0.35, land: 0.7, refill: 0.7, takeoff: 0.35, cheer: 0.7 };
+const SFX_GAIN = { star: 0.45, gold: 0.6, bump: 0.35, land: 0.7, refill: 0.7, takeoff: 0.35, cheer: 0.7, comet: 0.5, storm: 0.5 };
 
 export function start(C){
   const T = TUNING;
@@ -349,6 +349,7 @@ export function start(C){
     const el = mk('g', {}, cometSVG());
     itemsG.append(el);
     items.push({ kind: 'comet', el, x: W + 60, y, r: 14, vx: T.cometSpeed });
+    sfx('comet');
   }
   /* One storm cloud at a time. It comes in at a random height and drifts toward Nova's. */
   function spawnStorm(){
@@ -405,7 +406,7 @@ export function start(C){
         it.hit = true; hit();
         const n = stolen(score);
         score -= n; drawScore();
-        if (n > 0) popText(`−${n} ⭐`, nx, ny - 50);
+        if (n > 0) { popText(`−${n} ⭐`, nx, ny - 50); sfx('storm'); }
       }
     }
     items = items.filter((it) => { if (it.gone || it.x < -120 || (it.hit && it.kind === 'star')) { it.el.remove(); return false; } return true; });
@@ -516,7 +517,7 @@ export function start(C){
     hideHint();
     if (heads) { hintEl.textContent = heads; hintEl.hidden = false; hintTimer = setTimeout(hideHint, T.dangerHint * 1000); }
     say(`Leg ${run.leg + 1} of 8. The Moon is a ${PHASES[run.leg].name}. Hold Space to fly up.${heads ? ' ' + heads : ''}`);
-    prefetch('star', 'gold', 'bump', 'land');
+    prefetch('star', 'gold', 'bump', 'land', ...(plan.cometEvery !== null ? ['comet'] : []), ...(plan.stormEvery !== null ? ['storm'] : []));
   }
 
   function beginLanding(by){

@@ -384,7 +384,7 @@ test('every spoken line has its file, its words and their timings', async () => 
     }
   }
   for (const k of ['n_welcome', 'n_celebrate', 'g_celebrate', 'n_takeoff1', 'n_land1', 'n_right1', 'n_bonus1', 'n_tryagain1', 'n_explain1']) assert.ok(VOICE[k], k);
-  for (const k of ['star', 'gold', 'bump', 'land', 'refill', 'takeoff', 'cheer']) {
+  for (const k of ['star', 'gold', 'bump', 'land', 'refill', 'takeoff', 'cheer', 'comet', 'storm']) {
     assert.ok(SFX[k], `sound ${k}`);
     assert.ok(fs.existsSync(path.join(dir, `sfx-${k}.mp3`)), `sfx-${k}.mp3`);
   }

@@ -90,4 +90,6 @@ SFX = [
     ("refill", "magical rising shimmer, glowing chimes swelling upward, gentle power up", 1.3),
     ("takeoff", "owl wings flapping and a soft whoosh taking off into the night air", 1.0),
     ("cheer", "short cheerful celebration fanfare with twinkling sparkles, kids game victory jingle", 3.0),
+    ("comet", "a quick soft magical whoosh of a shooting star passing, gentle, sparkly tail, cartoon", 1.0),
+    ("storm", "a short grumpy cartoon thunder rumble, small and comical, not scary", 1.2),
 ]
