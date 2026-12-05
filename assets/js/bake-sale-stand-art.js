@@ -100,8 +100,8 @@ const STALL = {
   bunting(){
     const cols = ['#FF5F7E', '#FFB3C7', '#D63F86'];
     let h = '';
-    for (let k = 0; k < 9; k++) { const x = 66 + k * 26, y = 92 + 8 * Math.sin((k / 8) * Math.PI); h += `<path d="M${x} ${y + 4}c-6-8-16-2-10 6l10 10l10-10c6-8-4-14-10-6z" fill="${cols[k % 3]}" stroke="${INK}" stroke-width="1.5"/>`; }
-    return `<g data-part="hearts"><path d="M56 92q115 20 230 0" stroke="${INK}" stroke-width="2" fill="none"/>${h}</g>`;
+    for (let k = 0; k < 9; k++) { const x = 70 + k * 26, y = 197 + 4 * Math.sin((k / 8) * Math.PI); h += `<path d="M${x} ${y + 4}c-6-8-16-2-10 6l10 10l10-10c6-8-4-14-10-6z" fill="${cols[k % 3]}" stroke="${INK}" stroke-width="1.5"/>`; }
+    return `<g data-part="hearts"><path d="M40 194q134 12 268 0" stroke="${INK}" stroke-width="2" fill="none"/>${h}</g>`;
   },
   cloth(){
     let hem = '';
@@ -180,7 +180,7 @@ export function jarSVG(filled, total){
 /* Outfit items are shown on a close-up of Biscuit's box; decorations as a piece of the stall. */
 const ICON_BOX = {
   'chef-hat': '24 2 72 44', beret: '24 6 72 40', bowtie: '36 84 48 34', stars: '30 44 60 36', 'rainbow-apron': '28 92 64 58',
-  'mint-awning': '30 24 120 52', 'glitter-sign': '102 0 138 38', hearts: '54 84 130 36', twinkle: '34 64 130 28',
+  'mint-awning': '30 24 120 52', 'glitter-sign': '102 0 138 38', hearts: '56 186 132 38', twinkle: '34 64 130 28',
 };
 export function itemSVG(id){
   const box = ICON_BOX[id];

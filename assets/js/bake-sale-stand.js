@@ -46,6 +46,7 @@ export function start(C, opts = {}){
 
   /* ---------- elements ---------- */
   const counter = $('#counter'), stallEl = $('#stallArt'), jarEl = $('#jar'), tipsEl = $('#tips');
+  const sideEl = $('#stallSide'), mainEl = $('main');
   const sayEl = $('#say'), capEl = $('#pupSay');
   const say = (text) => { sayEl.textContent = ''; setTimeout(() => { sayEl.textContent = text; }, 30); };
 
@@ -66,9 +67,11 @@ export function start(C, opts = {}){
   function buffer(url){
     if (!AC || !url) return Promise.resolve(null);
     if (!buffers.has(url)) {
-      buffers.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-        .then((b) => new Promise((res, rej) => { const p = AC.decodeAudioData(b, res, rej); if (p && p.catch) p.catch(() => {}); }))
-        .catch(() => { buffers.delete(url); return null; }));
+      const load = fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then((b) => new Promise((res, rej) => { const p = AC.decodeAudioData(b, res, rej); if (p && p.catch) p.catch(() => {}); }));
+      // A download that never settles gives up, so the lines queued behind it still play.
+      const giveUp = new Promise((res, rej) => setTimeout(() => rej(new Error('slow')), T.waits.voiceLoad));
+      buffers.set(url, Promise.race([load, giveUp]).catch(() => { buffers.delete(url); return null; }));
     }
     return buffers.get(url);
   }
@@ -104,7 +107,8 @@ export function start(C, opts = {}){
       src.onended = () => end(true);
       // If the iPad pauses the sound mid-line (a call, another app), onended may
       // never come: give up waiting a second after the line should have ended.
-      if (Number.isFinite(b.duration)) setTimeout(() => end(true), (b.duration + 1) * 1000);
+      // Stop the line too, or it would finish over the next one when the sound comes back.
+      if (Number.isFinite(b.duration)) setTimeout(() => { if (!done) { try { src.onended = null; src.stop(); } catch (e) {} } end(true); }, (b.duration + 1) * 1000);
     }));
   }
   /*
@@ -130,7 +134,7 @@ export function start(C, opts = {}){
         if (mine !== talkToken) break;
         if (await speak(id)) await pause(T.waits.lineGap);
       }
-    }).finally(hide);
+    }).catch(() => {}).finally(hide);   // a line that fails must not stop the ones after it
   }
   function hush(){ talkToken++; stopVoice(); }
 
@@ -157,14 +161,15 @@ export function start(C, opts = {}){
 
   /* ---------- the stall, the jar and the tips ---------- */
   let mode = 'start', customer = null, job = null;
+  /* The screen the counter shows. The page's layout reads it (a tablet held upright pins a small stall during a day). */
+  const setMode = (m) => { mode = m; if (mainEl) mainEl.dataset.mode = m; };
   const itemName = (id) => (C.CATALOG.find((c) => c.id === id) || {}).name;
   function drawStall(mood = 'idle', arriving = false){
     stallEl.innerHTML = stallSVG(S.worn, { mood, customer: customer && customer.kind, arriving });
     const worn = Object.values(S.worn).map(itemName).filter(Boolean);
     stallEl.setAttribute('aria-label', `The bake sale stall. ${worn.length ? `Out today: ${worn.join(', ')}.` : ''}${customer ? ` ${customer.who} is at the counter.` : ''}`);
   }
-  function drawJar(){
-    const served = S.today ? S.today.log.length : 0;
+  function drawJar(served = S.today ? S.today.log.length : 0){
     jarEl.innerHTML = jarSVG(served, N) + `<span class="jarcount" aria-hidden="true">${served}/${N}</span>`;
     jarEl.setAttribute('aria-valuenow', String(served));
     jarEl.setAttribute('aria-valuetext', `${served} of ${N} customers served`);
@@ -177,15 +182,30 @@ export function start(C, opts = {}){
     is above the screen or far down it, so the next customer's order is never
     left out of sight above a phone's screen. Then focus its heading.
   */
+  const barBottom = () => ($('.topbar') ? $('.topbar').getBoundingClientRect().bottom : 0);
+  /* How much of the screen a pinned stall keeps above the counter: its height when it is pinned over the counter's column, 0 when it scrolls away or sits beside the counter. */
+  function pinned(){
+    if (!sideEl || getComputedStyle(sideEl).position !== 'sticky') return 0;
+    const s = sideEl.getBoundingClientRect(), c = counter.getBoundingClientRect();
+    return s.right <= c.left + 1 ? 0 : s.height;
+  }
   function bringUp(){
-    const r = counter.getBoundingClientRect(), bar = $('.topbar') ? $('.topbar').getBoundingClientRect().bottom : 0;
-    if (r.top < bar || r.top > window.innerHeight * 0.6) counter.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+    const r = counter.getBoundingClientRect(), bar = barBottom(), over = pinned(), behavior = reduce ? 'auto' : 'smooth';
+    if (!(r.top < bar + over || r.top > window.innerHeight * 0.6)) return;
+    if (over) window.scrollTo({ top: window.scrollY + r.top - bar - over - 6, behavior });
+    else counter.scrollIntoView({ block: 'start', behavior });
+  }
+  /* The stall back in view when it has mostly scrolled away: after a purchase she sees Biscuit in the new outfit. */
+  function seeStall(){
+    if (!sideEl) return;
+    const r = stallEl.getBoundingClientRect();
+    if (r.bottom - barBottom() < r.height * 0.6) sideEl.scrollIntoView?.({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
   }
   const focusTop = (el) => { bringUp(); if (el) el.focus({ preventScroll: true }); };
 
   /* ---------- the start screen ---------- */
   function showStart(fromButton){
-    mode = 'start'; customer = null; job = null; drawAll();
+    setMode('start'); customer = null; job = null; drawAll();
     const going = S.today, started = S.days || S.tips || S.owned.length || going || S.receipts.length;
     counter.innerHTML = `<div class="screenbox" id="startBox">
       <div class="duo">${dottieSVG('happy')}${biscuitSVG(S.worn, 'happy')}</div>
@@ -218,24 +238,43 @@ export function start(C, opts = {}){
   }
 
   /* ---------- a sale day ---------- */
+  /*
+    The day's seed fixes its menu prices, and each customer's name and numbers,
+    so a reload brings back the same customer with the same job (and the same
+    try), not a fresh one.
+  */
+  const newSeed = () => Math.floor(Math.random() * 4294967296);
+  /* Each name is always the same animal. */
+  const kindOf = (who) => CUSTOMER_KINDS[Math.max(0, C.NAMES.indexOf(who)) % CUSTOMER_KINDS.length];
   function openDay(){
     if (!S.today) {
-      S.today = { plan: C.planDay(S.missed, S.days + 1, Math.random), log: [], tips: 0, sold: 0 };
+      S.today = { plan: C.planDay(S.missed, S.days + 1, Math.random, S.owed), log: [], tips: 0, sold: 0, seed: newSeed() };
       save();
       talk('b_open');
-    } else talk('d_back');
-    mode = 'day';
+    } else {
+      if (!Number.isInteger(S.today.seed)) { S.today.seed = newSeed(); save(); }
+      talk('d_back');
+    }
+    setMode('day');
     nextCustomer();
   }
 
   function nextCustomer(){
     const t = S.today, i = t.log.length;
     if (i >= N) { endDay(); return; }
-    const slot = t.plan[i];
-    const p = C.makeProblem(slot.job, Math.random, { lvl: C.levelFor(S.days + 1, i) });
-    const used = new Set(t.log.map((l) => l.who));
-    customer = { who: pick(C.NAMES.filter((n) => !used.has(n))), kind: pick(CUSTOMER_KINDS.filter((k) => !customer || k !== customer.kind)) };
-    job = { p, i, slot, tries: 0, sel: new Set(), entry: '', fresh: false, hand: [], order: [], done: false };
+    const slot = t.plan[i], day = S.days + 1;
+    const r = C.rng((t.seed + (i + 1) * 0x9E3779B1) >>> 0);
+    const used = new Set(t.log.map((l) => l.who)), lastKind = i > 0 ? kindOf(t.log[i - 1].who) : null;
+    const free = C.NAMES.filter((n) => !used.has(n)), fresh = free.filter((n) => kindOf(n) !== lastKind);
+    const names = fresh.length ? fresh : free.length ? free : C.NAMES;
+    const who = names[Math.floor(r() * names.length)];
+    customer = { who, kind: kindOf(who) };
+    // One menu a day: a slice of pie costs the same for every customer.
+    const menu = C.makeMenu(C.rng(t.seed), day >= 2 ? 2 : 1);
+    const p = C.makeProblem(slot.job, r, { lvl: C.levelFor(day, i), menu, who });
+    // A reload after a first miss comes back to the second try, not a new first one.
+    const cur = t.cur && t.cur.i === i && t.cur.tries === 1 && typeof t.cur.miss === 'string' ? t.cur : null;
+    job = { p, i, slot, tries: cur ? 1 : 0, miss: cur ? cur.miss : null, back: !!cur, sel: new Set(), entry: '', fresh: false, hand: [], order: [], done: false };
     if (opts.onProblem) opts.onProblem(p);
     drawStall('idle', !reduce); drawJar(); sfx('bell');
     counter.innerHTML = `<p class="waiting" id="waiting">🛎️ ${customer.who} is walking up to the stall…</p>`;
@@ -253,13 +292,17 @@ export function start(C, opts = {}){
       <h2 class="qtext" id="jobTitle" tabindex="-1">${p.q}</h2>
       ${p.fig ? `<div class="fig">${p.fig}</div>` : ''}
       <div class="answer" id="answer">${widget(p)}</div>
-      <div class="fb" id="fb"></div>
+      <div class="fb" id="fb" aria-live="polite"></div>
       <p class="fb info" id="note" role="status"></p>
       <div class="explain" id="worked" hidden></div>
       <div class="qact" id="qact"></div>
     </article>`;
     wire(p);
-    if (back) talk('b_again');
+    if (job.back) {
+      // Back after a reload, one try down: the hint is up again, and a crossed-out choice stays crossed out.
+      if (p.kind === 'mc' && Number(job.miss) !== p.answer) crossOut(Number(job.miss));
+      hintBox('Welcome back! This is your second try.');
+    } else if (back) talk('b_again');
     focusTop($('#jobTitle'));
   }
 
@@ -303,17 +346,21 @@ export function start(C, opts = {}){
       mark(); note('');
     }));
     if (p.kind === 'change') {
-      $$('.piece', box).forEach((b) => b.addEventListener('click', () => { if (job.done) return; job.hand.push(b.dataset.k); drawHand(); note(''); }));
+      $$('.piece', box).forEach((b) => b.addEventListener('click', () => {
+        if (job.done) return;
+        if (job.hand.length >= T.handMax) { note('Your hand is full. Take some back, or empty it.'); return; }
+        job.hand.push(b.dataset.k); drawHand(); note('');
+      }));
       $('#emptyBtn', box).addEventListener('click', () => { if (job.done) return; job.hand = []; drawHand(); });
     }
-    if (p.kind === 'order') $$('.card-chip', box).forEach((b) => b.addEventListener('click', () => { if (job.done) return; job.order.push(+b.dataset.i); drawOrder(); note(''); }));
+    if (p.kind === 'order') $$('.card-chip', box).forEach((b) => b.addEventListener('click', () => { const i = +b.dataset.i; if (job.done || job.order.includes(i) || job.order.length >= p.items.length) return; job.order.push(i); drawOrder(); note(''); }));
   }
   function mark(){ $$('#answer .opt').forEach((o) => { const on = job.sel.has(+o.dataset.i); o.classList.toggle('on', on); $('.pick', o).setAttribute('aria-pressed', String(on)); }); }
 
   /* The register: the real keyboard and the on-screen keys both land here. */
   function typeKey(k){
     if (!job || job.done || job.p.kind !== 'typed') return;
-    if (job.fresh) { job.entry = ''; job.fresh = false; $('#answer .register')?.classList.remove('wrongin'); }
+    if (job.fresh) { job.fresh = false; if (k !== '⌫') job.entry = ''; $('#answer .register')?.classList.remove('wrongin'); }
     let e = job.entry;
     if (k === '⌫') e = e.slice(0, -1);
     else if (k === '.') { if (!e.includes('.')) e += '.'; }
@@ -376,25 +423,41 @@ export function start(C, opts = {}){
     return { ok: g.ok, note: `${g.inPlace} of ${p.items.length} are in the right spot.` };
   }
 
-  const handKey = () => [...job.hand].sort().join('');
+  /* Her answer as one string, by what it is worth: 3.8 and 3.80 are the same answer, and so are a dime and two nickels. */
+  function answerKey(){
+    const p = job.p;
+    if (p.kind === 'typed') return String(C.readCents(job.entry).cents);
+    if (p.kind === 'change') return String(job.hand.reduce((sum, k) => sum + (C.PIECES[k] || 0), 0));
+    if (p.kind === 'order') return job.order.join(',');
+    return [...job.sel].sort((x, y) => x - y).join(',');
+  }
+  function crossOut(i){
+    const o = $$('#answer .opt').find((x) => +x.dataset.i === i);
+    if (o) { o.classList.add('wrong', 'crossed'); $('.pick', o).disabled = true; }
+  }
+  function hintBox(lead, extra = ''){
+    fb(`<div class="fbrow">${biscuitSVG(S.worn, 'think')}<div><strong>${lead}</strong> ${extra}<p class="hint"><b>Hint:</b> ${job.p.hint}</p></div></div>`, 'oops');
+  }
   function check(){
     if (!job || job.done) return;
     const p = job.p, g = grade();
     if (g.need) { note(g.need); return; }
-    // The same answer as the miss, checked again (a second Enter, a double tap), is not her second try.
-    if (job.tries === 1 && (p.kind === 'typed' ? job.fresh : p.kind === 'change' && handKey() === job.missHand)) { note('Change your answer, then check it again.'); return; }
+    // The same answer as the miss, checked again (a second Enter, a double tap,
+    // the same amount typed another way), is not her second try.
+    const key = answerKey();
+    if (job.tries === 1 && key === job.miss) { note(`That’s the same ${p.kind === 'typed' || p.kind === 'change' ? 'amount' : 'answer'} as before. Change your answer, then check it again.`); if (p.kind === 'typed') job.fresh = true; $('#note').scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); return; }
     job.tries++;
     if (g.ok) { finish(true); return; }
     if (job.tries >= 2) { finish(false); return; }
-    // The first miss: Biscuit's hint and another go.
+    // The first miss: Biscuit's hint and another go. Her answer stays up (all but
+    // a crossed-out choice), so she can see what the hint is about and change it.
     note('');
-    if (p.kind === 'mc') { $$('#answer .opt').forEach((o) => { if (job.sel.has(+o.dataset.i)) { o.classList.add('wrong', 'crossed'); $('.pick', o).disabled = true; } }); job.sel.clear(); mark(); }
-    if (p.kind === 'multi') { job.sel.clear(); mark(); }
+    job.miss = key;
+    S.today.cur = { i: job.i, tries: 1, miss: key }; save();
+    if (p.kind === 'mc') { for (const i of job.sel) crossOut(i); job.sel.clear(); mark(); }
     if (p.kind === 'typed') { job.fresh = true; $('#answer .register').classList.add('wrongin'); }
-    if (p.kind === 'order') { job.order = []; drawOrder(); }
-    if (p.kind === 'change') job.missHand = handKey();
     const id = pick(['b_try1', 'b_try2', 'b_try3']);
-    fb(`<div class="fbrow">${biscuitSVG(S.worn, 'think')}<div><strong>${VOICE[id].text}</strong> ${g.note || ''}<p class="hint"><b>Hint:</b> ${p.hint}</p></div></div>`, 'oops');
+    hintBox(VOICE[id].text, g.note || '');
     talk(id);
     drawStall('think');
     if (p.kind === 'mc') { const open = $$('#answer .opt .pick').find((b) => !b.disabled); if (open) open.focus({ preventScroll: true }); }
@@ -411,7 +474,8 @@ export function start(C, opts = {}){
     S.tips += tip; t.tips += tip; t.sold += p.sale || 0;
     t.log.push({ job: p.job, how, who: customer.who });
     S.missed = C.noteJob(S.missed, p.job, how);
-    t.plan = C.comeback(t.plan, t.log, job.i);
+    t.plan = C.comeback(t.plan, t.log, job.i, S.owed);
+    delete t.cur;
     save(); drawTips(); drawJar(); drawStall(how === 'shown' ? 'idle' : 'happy'); sfx('coins');
     const id = how === 'first' ? pick(['b_right1', 'b_right2', 'b_right3', 'b_right4']) : how === 'second' ? pick(['b_second1', 'b_second2']) : pick(['b_shown1', 'b_shown2']);
     const tipPop = `<span class="tippop">+${tip}¢ tip in the jar</span>`;
@@ -459,8 +523,10 @@ export function start(C, opts = {}){
     const rows = t.log.map((l) => ({ who: l.who, job: l.job, how: l.how }));
     S = C.finishDay(S, { day, rows, tips: t.tips, sold: t.sold });
     save();
-    customer = null; job = null; mode = 'receipt';
-    drawAll();
+    customer = null; job = null; setMode('receipt');
+    // The jar stays full on the receipt: it is today's jar until the next day opens.
+    drawStall(); drawJar(N); drawTips();
+    say('The stall is closed for today.');
     const rc = S.receipts[0];
     showReceipt(rc);
     talk('b_closed', rc.rows.every((r) => r.how === 'first') ? 'd_allfirst' : 'd_dayend');
@@ -490,7 +556,7 @@ export function start(C, opts = {}){
   }
 
   function showPast(){
-    mode = 'past';
+    setMode('past');
     counter.innerHTML = `<div class="screenbox"><h2 id="pastTitle" tabindex="-1">🧾 Past days</h2>
       <p class="small">The last ${T.receiptsKept} days, newest first.</p>
       ${S.receipts.map((rc, k) => `<details class="pastday"${k === 0 ? ' open' : ''}><summary>Day ${rc.day}: ${rc.rows.filter((r) => r.how === 'first').length} of ${rc.rows.length} first try</summary>${receiptHTML(rc, 'h3')}</details>`).join('')}
@@ -502,13 +568,13 @@ export function start(C, opts = {}){
   /* ---------- the shop ---------- */
   let tapeHTML = '';
   function showShop(){
-    mode = 'shop'; customer = null; job = null; drawStall('happy');
+    setMode('shop'); customer = null; job = null; drawStall('happy');
     const fresh = !counter.querySelector('#shop');
     if (fresh) { tapeHTML = ''; talk('d_shop'); }
     const card = (c) => {
       const owned = !c.price || S.owned.includes(c.id), on = S.worn[c.slot] === c.id;
       const btn = !owned
-        ? `<button type="button" class="btn buy" data-id="${c.id}">Buy · ${money(c.price)}</button>`
+        ? `<button type="button" class="btn buy" data-id="${c.id}" aria-label="Buy the ${c.name} for ${money(c.price)}">Buy · ${money(c.price)}</button>`
         : `<button type="button" class="btn wear${on ? ' on' : ''}" data-id="${c.id}" aria-pressed="${on}">${on ? (c.shelf === 'outfit' ? 'Wearing ✔' : 'Up ✔') : (c.shelf === 'outfit' ? 'Put it on' : 'Hang it up')}</button>`;
       return `<li class="item${owned ? ' owned' : ''}" data-id="${c.id}"><div class="itemart">${itemSVG(c.id)}</div><b class="iname">${c.name}</b><span class="price">${c.price ? money(c.price) : 'Free'}</span>${btn}</li>`;
     };
@@ -534,6 +600,8 @@ export function start(C, opts = {}){
         talk('d_short');
       }
       showShop(); refocus(id, 'buy');
+      // The "not enough yet" line sits above the shelves: bring it into view.
+      if (tapeHTML) $('#tape')?.scrollIntoView?.({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
       return;
     }
     S = C.wear(r.save, id);
@@ -542,14 +610,18 @@ export function start(C, opts = {}){
     // A register tape she doesn't have to solve: tips − price = what's left.
     tapeHTML = `<p class="tapehead">🧾 ${it.name}</p><table class="tapesum" aria-label="${money(before)} minus ${money(price)} equals ${money(after)}"><tbody><tr><td></td><td>${money(before)}</td></tr><tr><td>−</td><td>${money(price)}</td></tr><tr class="tbar"><td>=</td><td>${money(after)}</td></tr></tbody></table><p class="vh">${money(before)} − ${money(price)} = ${money(after)} left</p>`;
     talk(it.shelf === 'outfit' ? 'b_wear' : 'd_bought');
-    showShop(); refocus(id, 'wear');
+    // "Wearing ✔" appears under the same finger: a double tap must not take it straight off again.
+    held = { id, until: Date.now() + T.waits.buyHold * scale };
+    showShop(); refocus(id, 'wear'); seeStall();
   }
+  let held = { id: null, until: 0 };
   function toggleItem(id){
+    if (held.id === id && Date.now() < held.until) return;
     const it = C.CATALOG.find((c) => c.id === id);
     S = S.worn[it.slot] === id ? C.takeOff(S, it.slot) : C.wear(S, id);
     save();
     if (S.worn[it.slot] === id && it.shelf === 'outfit') talk('b_wear');
-    showShop(); refocus(id, 'wear');
+    showShop(); refocus(id, 'wear'); seeStall();
   }
 
   /* ---------- keys ---------- */

@@ -69,6 +69,42 @@
 .jar svg{width:64px;height:auto}
 .jarcount{font-family:var(--display);font-weight:800;color:var(--muted);font-size:.95rem}
 .pupsay{margin:4px 0 0;padding:8px 14px;border-radius:16px;background:var(--pop-soft);font-weight:600;text-align:center}
+
+/*
+  The stall stays in sight while she works, so she sees the customer walk up
+  and Biscuit in what she bought.
+  A wide screen (a tablet on its side, a laptop): the stall sits beside the
+  counter and stays put while the counter scrolls.
+*/
+@media (min-width:1000px){
+  .bsbar,.bswrap{max-width:1180px}
+  .bswrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:18px;align-items:start}
+  .bswrap > .stallside{grid-column:1;grid-row:1;position:sticky;top:calc(env(safe-area-inset-top,0px) + 70px)}
+  .bswrap > .counter{grid-column:2;grid-row:1;margin-top:14px}
+  .bswrap > .bsabout{grid-column:1 / -1;grid-row:2}
+  .stallart{max-width:none}
+}
+/*
+  A tablet held upright: during a sale day a smaller stall is pinned under the
+  top bar, with the job below it. The caption keeps its line when it is empty,
+  so the job doesn't jump each time someone speaks.
+*/
+@media (min-width:561px) and (max-width:999px) and (min-height:900px){
+  .bswrap[data-mode="day"] .stallside{position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:5;background:var(--bg);border:2px solid var(--line);border-top:0;border-radius:0 0 22px 22px;padding:8px 12px}
+  .bswrap[data-mode="day"] .stall-row{margin:0}
+  .bswrap[data-mode="day"] .stallart{max-width:calc(22vh * 1.68)}
+  .bswrap[data-mode="day"] .pupsay{margin-top:6px;min-height:2.6em}
+  .bswrap[data-mode="day"] .pupsay[hidden]{display:block;visibility:hidden}
+  /* Anything scrolled into view lands below the pinned stall, not under it. */
+  html:has(.bswrap[data-mode="day"]){scroll-padding-top:calc(env(safe-area-inset-top,0px) + 22vh + 150px)}
+}
+/* Room to spare from a tablet up: the trays and the money are drawn bigger. */
+@media (min-width:561px){
+  .fig .gbox.tray svg{width:112px;height:auto}
+  .fig .money,.drawer .coinbtn svg,.drawer .inhand svg{zoom:1.25}
+}
+/* Beside the stall the counter is narrower: five trays still fit in one row. */
+@media (min-width:1000px){.fig .gbox.tray svg{width:clamp(84px,8.5vw,104px)}}
 @media (prefers-reduced-motion:no-preference){
   .cust.arriving{animation:walkin .7s ease-out}
   .bulb{animation:twinkle 1.6s ease-in-out infinite;animation-delay:calc(var(--k) * .17s)}

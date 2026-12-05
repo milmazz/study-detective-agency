@@ -24,12 +24,15 @@
 <main class="wrap bswrap">
   <h1 class="vh">Biscuit’s Bake Sale Stand</h1>
 
-  <div class="stall-row">
-    <div class="stallart" id="stallArt" role="img" aria-label="The bake sale stall"></div>
-    <div class="jar" id="jar" role="progressbar" aria-label="Fundraiser jar" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"></div>
+  <!-- The stall, the jar and the caption stay in sight while she works: beside the counter on a wide screen, pinned above it on a tablet held upright. -->
+  <div class="stallside" id="stallSide">
+    <div class="stall-row">
+      <div class="stallart" id="stallArt" role="img" aria-label="The bake sale stall"></div>
+      <div class="jar" id="jar" role="progressbar" aria-label="Fundraiser jar" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"></div>
+    </div>
+    <!-- What Dottie and Biscuit are saying, on screen as well as out loud. -->
+    <p class="pupsay" id="pupSay" aria-hidden="true" hidden></p>
   </div>
-  <!-- What Dottie and Biscuit are saying, on screen as well as out loud. -->
-  <p class="pupsay" id="pupSay" aria-hidden="true" hidden></p>
 
   <section class="counter" id="counter" aria-label="The counter"></section>
 

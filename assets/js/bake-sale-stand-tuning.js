@@ -31,6 +31,9 @@ const TUNING = {
     'glitter-sign': 725,   // glitter sign
   },
 
+  /* Make change: the most bills and coins her hand holds. Plenty for any change, and it stops a hundred pennies. */
+  handMax: 30,
+
   /* The parent's report: how many days' receipts are kept. */
   receiptsKept: 5,
 
@@ -39,7 +42,8 @@ const TUNING = {
     arrive: 700,          // a customer walks up to the counter
     lineGap: 350,         // quiet between two voice lines, so they never overlap
     cheer: 900,           // the tip drops into the jar before the next customer can be called
-    tape: 1400,           // a purchase's register tape stays up at least this long
+    buyHold: 700,         // after a purchase, a second tap on that item waits this long, so a double tap can't take it straight off
+    voiceLoad: 8000,      // a voice line that hasn't loaded by now is skipped, so one stuck download can't silence the rest
     say: 4500,            // a line shown on screen with the sound off stays up this long
   },
 };

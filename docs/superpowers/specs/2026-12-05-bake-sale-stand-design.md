@@ -180,17 +180,25 @@ regroup said), built from `columnWork`.
 
 ### The day planner
 
-`planDay(missed, day, r)` builds eight slots: the seven jobs plus the free
-slot. `missed` is the list of job types she missed, oldest first. The first
-missed type takes the free slot; the second replaces Check Biscuit's tape (the
-second add-and-subtract job); the third replaces Count the payment (the second
-money job). The rest wait. Missed jobs go early in the day; day 1's first slot
-is the gentle Ring it up.
+`planDay(missed, day, r, owed)` builds eight slots: the seven jobs plus the
+free slot. `missed` is the list of job types she missed, oldest first. Up to
+three missed types open the day. The last of them takes the free slot (it is
+on twice); each one before it uses that job's own slot, moved to the front. So
+a day with missed types still has all seven jobs. The rest wait. Day 1's first
+slot is the gentle Ring it up. The day's one doubled job has its second turn
+last.
 
 A miss today (anything but a first-try answer) brings that job type back at
-least two customers later, in the first later slot whose job isn't the only
-one of its skill that day and isn't already a comeback. A job is taken off the
-missed list by a first-try answer.
+least two customers later. It takes the slot of a job that is on twice that
+day; with none left, a later slot whose skill is on twice and that isn't
+already a comeback. So one miss in a day costs no job, and a second one can
+cost one. A job the day never got to is `owed`: it comes first the next day,
+and that day's comebacks leave it alone. A job is taken off the missed list by
+a first-try answer.
+
+(Changed after the review of the first build: before, a second and third
+missed type replaced Check Biscuit's tape and Count the payment, and a
+comeback could push out Make change, so days with mistakes lost those jobs.)
 
 ### Rewards and numbers (tuning, my call)
 
@@ -253,7 +261,10 @@ non-running state, as `night-flight.js` does.
 1. **"Missed" means anything but a first try**, as in Night Flight.
 2. **Tips and prices** as listed above, all in the tuning file.
 3. **The day in progress is saved** after each customer, so a reload picks up
-   at the next customer.
+   at the next customer. The day keeps a seed, so a reload mid-job brings back
+   the same customer with the same numbers, and a first miss is saved, so it
+   comes back as the second try (changed after the review: a reload used to
+   deal a new job with two fresh tries).
 4. **The register reads the real keyboard** anywhere on the page while a
    register job is open, so no text box pulls up the iPad keyboard.
 5. **A shown worked answer moves focus to its heading**, not to the Next

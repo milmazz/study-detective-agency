@@ -43,6 +43,7 @@ export function dec(h, places){
   return p === 0 ? String(w) : `${w}.${f.slice(0, p)}`;
 }
 /** How many decimal places dec() writes for h. */
+const liters = (h) => `${dec(h)} ${h === 100 ? 'liter' : 'liters'}`;
 const placesOf = (h) => (h % 100 === 0 ? 0 : h % 10 === 0 ? 1 : 2);
 
 /*
@@ -118,7 +119,7 @@ const MINUS = '\u2212';
   station). The digit table is for the eye; a screen reader hears the sum as
   one sentence instead.
 */
-export function workedColumns(hs, op){
+export function workedColumns(hs, op, fill = false){
   const W = columnWork(hs.map((h) => h / 100), op === '+' ? '+' : '-');
   const res = op === '+' ? hs.reduce((s, h) => s + h, 0) : hs[0] - hs[1];
   const width = Math.max(...hs.concat(res).map((h) => dec(h, 2).length));
@@ -126,7 +127,7 @@ export function workedColumns(hs, op){
   const sign = op === '+' ? '+' : MINUS;
   const said = hs.map((h) => dec(h, 2)).join(` ${op === '+' ? 'plus' : 'minus'} `) + ` equals ${dec(res, 2)}`;
   return `<div class="colwork"><p class="vh">${said}.</p><table aria-hidden="true">${hs.map((h, i) => row(h, i === hs.length - 1 ? sign : '')).join('')}<tr class="cbar"><td colspan="${width + 1}"></td></tr>${row(res, '')}</table>` +
-    `<ol class="csteps"><li>Line up the decimal points. Fill the empty places with zeros: ${hs.map((h) => dec(h, 2)).join(', ')}.</li>${W.steps.map((s) => `<li>${s.note}</li>`).join('')}<li>Bring the point straight down: <b>${dec(res, 2)}</b>.</li></ol></div>`;
+    `<ol class="csteps"><li>Line up the decimal points${fill && hs.some((h) => placesOf(h) < 2) ? '. Fill the empty places with zeros' : ''}: ${hs.map((h) => dec(h, 2)).join(', ')}.</li>${W.steps.map((s) => `<li>${s.note}</li>`).join('')}<li>Bring the point straight down: <b>${dec(res, 2)}</b>.</li></ol></div>`;
 }
 
 /* ---------- the menu board ---------- */
@@ -228,7 +229,13 @@ function tapeNumbers(r, sub, lvl){
 }
 /* What Biscuit gets when he lines up the last digits: "2.7" becomes 27 hundredths. */
 const lineLast = (h) => Number(dec(h).replace('.', ''));
-function noCarry(a, b){ let out = 0; for (let k = 3; k >= 0; k--) out = out * 10 + (Math.floor(a / 10 ** k) % 10 + Math.floor(b / 10 ** k) % 10) % 10; return out; }
+/* Adding with every regroup dropped. The top column keeps its whole sum (8 ones + 6 ones is still 14), so the slip is one a kid really makes: 8.8 + 6.28 = 14.08, not 4.08. */
+function noCarry(a, b){
+  const digit = (h, k) => Math.floor(h / 10 ** k) % 10, top = String(Math.max(a, b)).length - 1;
+  let out = digit(a, top) + digit(b, top);
+  for (let k = top - 1; k >= 0; k--) out = out * 10 + (digit(a, k) + digit(b, k)) % 10;
+  return out;
+}
 function noBorrow(a, b){ let out = 0; for (let k = 3; k >= 0; k--) out = out * 10 + Math.abs(Math.floor(a / 10 ** k) % 10 - Math.floor(b / 10 ** k) % 10); return out; }
 
 function tapeSlip(r, lvl, kind){
@@ -327,7 +334,7 @@ function countWork(o){
 }
 const COUNT_HINT = 'Count the bills first. Then count the coins from biggest to smallest: quarters, dimes, nickels, pennies.';
 
-function countPayment(r = Math.random, { lvl = 2 } = {}){
+function countPayment(r = Math.random, { lvl = 2, who } = {}){
   const x = r(), variant = x < 0.35 ? 'pile' : x < 0.65 ? 'most' : x < 0.85 ? 'left' : 'spent';
   if (variant === 'pile') {
     const { o, total } = pile(r, 150, lvl >= 2 ? 1999 : 999, lvl >= 2);
@@ -367,7 +374,9 @@ function countPayment(r = Math.random, { lvl = 2 } = {}){
     if (new Set(totals).size < 3 || best > 99 || Math.min(...totals) < 25 || best - Math.min(...totals) > 30 || !ok(...totals)) continue;
     const coins = purses.map((c) => c.length);
     if (coins[w] > Math.max(...coins.filter((_, i) => i !== w))) continue;
-    const names = shuffle(NAMES, r).slice(0, 3);
+    // "We all": the customer at the counter is one of the three, with two friends.
+    const friends = shuffle(NAMES.filter((n) => n !== who), r);
+    const names = who ? shuffle([who, friends[0], friends[1]], r) : friends.slice(0, 3);
     return { job: 'countPayment', variant, kind: 'mc', purses, names,
       say: 'We all want the very last cupcake!',
       q: 'The last cupcake goes to the customer with the most money. Who is it?',
@@ -394,7 +403,8 @@ function biggerOrder(r = Math.random, { lvl = 2 } = {}){
   if (variant === 'tip') {
     const bill = amount(r, lvl >= 2 ? 1500 : 800, lvl >= 2 ? 15000 : 3500);
     let tip;
-    do tip = (lvl >= 2 ? int(r, 2, 25) : int(r, 1, 6)) * 100 + (r() < 0.3 ? 50 : 0); while (!ok(tip));
+    const most = Math.max(2, Math.min(25, Math.floor(bill / 400)));   // whole dollars: about a quarter of the order
+    do tip = int(r, 1, most) * 100 + (r() < 0.3 ? 50 : 0); while (!ok(tip));
     const paid = [2000, 5000, 10000, 20000].find((b) => b > bill + tip);
     const change = paid - bill - tip;
     return { ...base, kind: 'typed', unit: '$', bill, tip, paid,
@@ -435,11 +445,11 @@ function biggerOrder(r = Math.random, { lvl = 2 } = {}){
       const order = shuffle([0, 1, 2], r);
       return { ...base, kind: 'mc', unit: 'L', total, poured: [a, b],
         say: 'Can you help me fill the big lemonade pitcher to the top?',
-        q: `The big pitcher holds ${dec(total)} liters. Biscuit already poured in ${dec(a)} liter and then ${dec(b)} liter. How much more lemonade will fill it?`,
+        q: `The big pitcher holds ${liters(total)}. Biscuit already poured in ${liters(a)} and then ${liters(b)}. How much more lemonade will fill it?`,
         fig: H.table(['Lemonade', 'Liters'], [['The whole pitcher holds', dec(total)], ['First pour', dec(a)], ['Second pour', dec(b)], ['Still needed', '?']]),
         opts: order.map((i) => `${dec(vals[i], 2)} L`), answer: order.indexOf(0),
         hint: `Step 1: add the two pours. Step 2: subtract that from what the whole pitcher holds. Write ${dec(b)} as ${dec(b, 2)}.`,
-        worked: `<p>Step 1: the two pours.</p>${workedColumns([a, b], '+')}<p>Step 2: what is still needed.</p>${workedColumns([total, a + b], '-')}<p><b>${dec(need, 2)} liter</b> fills the pitcher. ${dec(a + b, 2)} L is only step 1: what is already in it.</p>`,
+        worked: `<p>Step 1: the two pours.</p>${workedColumns([a, b], '+', true)}<p>Step 2: what is still needed.</p>${workedColumns([total, a + b], '-', true)}<p><b>${dec(need, 2)} L</b> more fills the pitcher. ${dec(a + b, 2)} L is only step 1: what is already in it.</p>`,
         nums: [total, a, b], sale: 0 };
     }
   }
@@ -528,8 +538,11 @@ function stockShelf(r = Math.random, { lvl = 2 } = {}){
 const LETTERS = 'ABCDE';
 /* A tray: tenths as strips, hundredths as a grid of 100. Its spoken label says what it looks like, never the number. */
 const trayFig = (v, size = 84) => (v % 10 === 0 ? H.strips(v / 10, size) : H.gridCol(v, size));
-const trayWords = (v) => (v % 10 === 0 ? `${v / 10} strips = ${v / 10} tenths = ${dec(v, 2)}` : `${Math.floor(v / 10)} columns and ${v % 10} squares = ${dec(v, 2)}`);
-const EMPTY = (label) => `<div class="gbox"><svg viewBox="0 0 88 88" width="88" height="88" role="img" aria-label="${label}: an empty spot"><rect x="4" y="4" width="80" height="80" rx="8" fill="none" stroke="var(--muted)" stroke-width="3" stroke-dasharray="7 6"/><text x="44" y="56" text-anchor="middle" font-size="34" fill="var(--muted)">?</text></svg><span aria-hidden="true">${label}</span></div>`;
+const trayWords = (v) => (v % 10 === 0 ? `${G.pl(v / 10, 'strip')} = ${G.pl(v / 10, 'tenth')} = ${dec(v, 2)}`
+  : `${v >= 10 ? `${G.pl(Math.floor(v / 10), 'column')} and ` : ''}${G.pl(v % 10, 'square')} = ${dec(v, 2)}`);
+/* A tray's box, marked so the page can draw trays bigger where there is room. */
+const tray = (label, svg) => G.labeled(label, svg).replace('class="gbox"', 'class="gbox tray"');
+const EMPTY = (label) => `<div class="gbox tray"><svg viewBox="0 0 88 88" width="88" height="88" role="img" aria-label="${label}: an empty spot"><rect x="4" y="4" width="80" height="80" rx="8" fill="none" stroke="var(--muted)" stroke-width="3" stroke-dasharray="7 6"/><text x="44" y="56" text-anchor="middle" font-size="34" fill="var(--muted)">?</text></svg><span aria-hidden="true">${label}</span></div>`;
 
 function fillTrays(r = Math.random, { lvl = 2 } = {}){
   const x = r(), variant = x < 0.4 ? 'atLeast' : x < 0.7 ? 'between' : 'wrong';
@@ -548,7 +561,7 @@ function fillTrays(r = Math.random, { lvl = 2 } = {}){
       return { ...base, kind: 'multi', threshold: t, values,
         say: `I’d like a tray that is at least ${dec(t)} full of treats, please!`,
         q: `Pick the TWO trays that show at least ${dec(t)}.`,
-        fig: values.map((v, i) => G.labeled(`Tray ${LETTERS[i]}`, trayFig(v))).join(''),
+        fig: values.map((v, i) => tray(`Tray ${LETTERS[i]}`, trayFig(v))).join(''),
         opts: values.map((v, i) => `Tray ${LETTERS[i]}`), answers: values.map((v, i) => (v >= t ? i : -1)).filter((i) => i >= 0),
         hint: `A strip is one tenth and a small square is one hundredth. Write each tray as hundredths and compare it with ${dec(t, 2)}. “At least” counts a tray that is exactly ${dec(t)}.`,
         worked: `<ul>${values.map((v, i) => `<li>Tray ${LETTERS[i]}: ${trayWords(v)} ${v >= t ? '✔ at least ' + dec(t) : '✘ less than ' + dec(t)}</li>`).join('')}</ul>`,
@@ -571,7 +584,7 @@ function fillTrays(r = Math.random, { lvl = 2 } = {}){
       return { ...base, kind: 'multi', values: row, lo, hi,
         say: 'My trays are lined up from least to greatest, but one spot is empty!',
         q: 'The trays go in order from least to greatest. Which TWO amounts could go in the empty spot?',
-        fig: full.map((v, i) => (v === null ? EMPTY(ord[i]) : G.labeled(ord[i], H.gridCol(v, 84)))).join(''),
+        fig: full.map((v, i) => (v === null ? EMPTY(ord[i]) : tray(ord[i], H.gridCol(v, 84)))).join(''),
         opts: opts.map((v) => dec(v, 2)), answers: opts.map((v, i) => (v > lo && v < hi ? i : -1)).filter((i) => i >= 0),
         hint: 'Write each grid as a decimal first. The empty spot needs a number more than the tray before it and less than the tray after it.',
         worked: `<ol><li>The grids show ${full.map((v) => (v === null ? '___' : dec(v, 2))).join(', ')}.</li><li>The empty spot needs a number between <b>${dec(lo, 2)}</b> and <b>${dec(hi, 2)}</b>.</li><li>${opts.map((v) => `${dec(v, 2)} ${v > lo && v < hi ? '✔' : '✘'}`).join(', ')}.</li></ol>`,
@@ -618,9 +631,9 @@ export const JOBS = {
   fillTrays: { id: 'fillTrays', name: 'Fill the trays', skill: 'models', shapes: ['s8', 's10', 's12'], gen: fillTrays },
 };
 
-/** One problem for one customer. `menu` keeps a day's chalkboard prices the same all day. */
-export function makeProblem(job, r = Math.random, { lvl = 2, menu } = {}){
-  return JOBS[job].gen(r, { lvl, menu });
+/** One problem for one customer. `menu` keeps a day's prices the same all day; `who` is the customer at the counter. */
+export function makeProblem(job, r = Math.random, { lvl = 2, menu, who } = {}){
+  return JOBS[job].gen(r, { lvl, menu, who });
 }
 
 /* ---------- the day planner ---------- */
@@ -628,11 +641,18 @@ export function makeProblem(job, r = Math.random, { lvl = 2, menu } = {}){
 /*
   A day is the seven jobs plus a free slot: 2 add and subtract, 2 money,
   1 multi-step, 1 compare and order, 1 models. Missed job types (oldest first)
-  take the free slot, then Check Biscuit's tape's slot, then Count the
-  payment's; the jobs they push out are each the second of their skill, so a
-  day never loses a skill. A fourth missed type waits for tomorrow.
+  open the day. The first takes the free slot; each one after it takes the
+  day's own slot of a missed job, which is on today anyway. So a day with
+  missed types still has every job and every skill. A fourth missed type waits
+  for tomorrow.
+
+  The day's one doubled job (the free slot, or the day's own slot of the last
+  missed type) has its second turn last. A comeback takes that slot first (see
+  comeback), so one miss in a day never costs a job.
+
+  `owed` are the jobs yesterday's comebacks pushed out of the day: they come
+  right after the missed ones, before a comeback today could push them out.
 */
-const SWAPPED = ['checkTape', 'countPayment'];
 
 /** How hard customer i is: day 1 warms up (a gentle first order), test level from day 2. */
 export function levelFor(day, i){
@@ -640,40 +660,51 @@ export function levelFor(day, i){
   return i === 0 ? 0 : i < 4 ? 1 : 2;
 }
 
-export function planDay(missed = [], day = 1, r = Math.random){
-  const m = [...new Set((Array.isArray(missed) ? missed : []).filter((j) => Object.hasOwn(JOBS, j)))].slice(0, 3);
-  const out = SWAPPED.slice(0, Math.max(0, m.length - 1));
+const known = (list) => [...new Set((Array.isArray(list) ? list : []).filter((j) => Object.hasOwn(JOBS, j)))];
+
+export function planDay(missed = [], day = 1, r = Math.random, owed = []){
+  const m0 = known(missed).slice(0, 3), first = known(owed);
+  // Day 1 opens with a Ring it up either way: a missed one is that opener.
+  const m = day <= 1 && m0.includes('ringUp') ? ['ringUp', ...m0.filter((j) => j !== 'ringUp')] : m0;
+  const out = m.slice(0, Math.max(0, m.length - 1));
   let rest = JOB_IDS.filter((j) => !out.includes(j)).map((job) => ({ job, why: 'base' }));
   if (!m.length) rest.push({ job: pick(JOB_IDS, r), why: 'free' });
   const head = [];
-  if (day <= 1) {
-    head.push(rest.find((s) => s.job === 'ringUp'));
-    rest = rest.filter((s) => s !== head[0]);
+  const gentle = day <= 1 && !m.includes('ringUp') && rest.find((s) => s.job === 'ringUp');
+  if (gentle) {
+    head.push(gentle);
+    rest = rest.filter((s) => s !== gentle);
   }
   head.push(...m.map((job) => ({ job, why: 'missed' })));
-  // Shuffle the rest, trying not to put the same job twice in a row.
-  let order = shuffle(rest, r);
+  // Shuffle the rest (owed jobs to the front, the doubled job's second turn last), trying not to put the same job twice in a row.
+  const spare = rest.find((s) => s.why === 'free') || rest.find((s) => s.job === m.at(-1));
+  const deal = () => { const d = shuffle(rest.filter((s) => s !== spare), r); return [...d.filter((s) => first.includes(s.job)), ...d.filter((s) => !first.includes(s.job)), ...(spare ? [spare] : [])]; };
+  let order = deal();
   const clash = (list) => list.some((s, k) => k > 0 && s.job === list[k - 1].job);
-  for (let t = 0; t < 20 && clash([...head, ...order]); t++) order = shuffle(rest, r);
+  for (let t = 0; t < 20 && clash([...head, ...order]); t++) order = deal();
   return [...head, ...order];
 }
 
 /**
  * After customer i: a job she missed (anything but a first try) comes back at
- * least two customers later, in the first slot whose job isn't the only one of
- * its skill today and isn't already a missed type or a comeback.
+ * least two customers later. It takes the place of a job that is on today's
+ * plan twice, so the day still has every kind of job. Only when there is no
+ * such slot does it take a job whose skill has another job today, and then it
+ * spares the jobs in `spare` (the ones pushed out yesterday) if it can, so no
+ * job is missing two days running. Slots for missed types and earlier
+ * comebacks are never taken.
  */
-export function comeback(plan, log, i){
+export function comeback(plan, log, i, spare = []){
   const last = log[i];
   if (!last || last.how === 'first' || plan.slice(i + 2).some((s) => s.job === last.job)) return plan;
-  const count = {};
-  for (const s of plan) count[JOBS[s.job].skill] = (count[JOBS[s.job].skill] || 0) + 1;
-  for (let k = i + 2; k < plan.length; k++) {
-    const s = plan[k];
-    if (s.why === 'missed' || s.why === 'comeback' || count[JOBS[s.job].skill] < 2) continue;
-    return plan.map((x, j) => (j === k ? { job: last.job, why: 'comeback' } : x));
-  }
-  return plan;
+  const skills = {}, jobs = {};
+  for (const s of plan) { skills[JOBS[s.job].skill] = (skills[JOBS[s.job].skill] || 0) + 1; jobs[s.job] = (jobs[s.job] || 0) + 1; }
+  const open = [];
+  for (let k = i + 2; k < plan.length; k++) if (plan[k].why !== 'missed' && plan[k].why !== 'comeback') open.push(k);
+  const doubled = open.filter((k) => skills[JOBS[plan[k].job].skill] > 1);
+  const k = open.find((x) => jobs[plan[x].job] > 1) ?? doubled.find((x) => !spare.includes(plan[x].job)) ?? doubled[0];
+  if (k === undefined) return plan;
+  return plan.map((x, j) => (j === k ? { job: last.job, why: 'comeback' } : x));
 }
 
 /** The missed list, oldest first: a miss adds a job once, a first try takes it off. */

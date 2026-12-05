@@ -98,10 +98,11 @@ function wellFormed(p, where){
 }
 /* Column digits of hundredths: [hundredths, tenths, ones, tens, ...]. */
 const digits = (h) => String(h).split('').reverse().map(Number);
+/* Each column added on its own, the regrouped 1 forgotten. The leftmost column keeps its whole sum: nobody writes 6 + 5 as 1. */
 function noCarrySum(a, b){
   const A = digits(a), B = digits(b), n = Math.max(A.length, B.length);
-  let out = 0;
-  for (let i = n - 1; i >= 0; i--) out = out * 10 + (((A[i] || 0) + (B[i] || 0)) % 10);
+  let out = (A[n - 1] || 0) + (B[n - 1] || 0);
+  for (let i = n - 2; i >= 0; i--) out = out * 10 + (((A[i] || 0) + (B[i] || 0)) % 10);
   return out;
 }
 function smallerFromBigger(a, b){
@@ -624,4 +625,189 @@ test('progress: a broken receipt or an unknown job in a full day never reaches t
     }
   }
   assert.deepEqual(got.receipts[0].rows.map((r) => r.job), ['makeChange']);
+});
+
+/* ---------- found in the review of the first build ---------- */
+
+import { workedColumns, NAMES } from '../assets/js/bake-sale-stand-problems.js';
+
+/* Every column sum inside a worked answer, re-added here: the sentence a screen reader hears, each step's own arithmetic, and the last line. */
+function checkColumns(html, where){
+  let blocks = 0;
+  for (const blk of String(html).split('<div class="colwork">').slice(1)) {
+    blocks++;
+    const said = /<p class="vh">([^<]*)<\/p>/.exec(blk)[1];
+    const m = /^(.*) equals ([\d.]+)\.$/.exec(said);
+    assert.ok(m, `${where}: "${said}"`);
+    const plus = / plus /.test(said), parts = m[1].split(/ plus | minus /).map(cents), res = cents(m[2]);
+    assert.equal(res, plus ? parts.reduce((a, b) => a + b, 0) : parts[0] - parts[1], `${where}: ${said}`);
+    const steps = [...blk.matchAll(/<li>(.*?)<\/li>/g)].map((x) => strip(x[1]));
+    assert.match(steps[0], /^Line up the decimal points/, where);
+    assert.ok(steps.at(-1).includes(dec(res, 2)), `${where}: the last step shows ${dec(res, 2)}: ${steps.at(-1)}`);
+    for (const s of steps.slice(1, -1)) {
+      if (plus) {
+        const a = /^\w+: ([\d +]+?)(?: \+ (\d+) regrouped)? = (\d+)\. Write (\d)(?:, regroup (\d+) into the \w+)?\.$/.exec(s);
+        assert.ok(a, `${where}: can't read the step "${s}"`);
+        const sum = a[1].split(' + ').reduce((t, d) => t + Number(d), 0) + Number(a[2] || 0);
+        assert.equal(Number(a[3]), sum, `${where}: ${s}`);
+        if (a[5] !== undefined) { assert.equal(Number(a[4]), sum % 10, s); assert.equal(Number(a[5]), Math.floor(sum / 10), s); }
+      } else {
+        const b = /^\w+: (\d+) − (\d+)(?:\? Not enough\. Regroup[^:]*: (\d+) − (\d+))? = (\d+)\./.exec(s);
+        assert.ok(b, `${where}: can't read the step "${s}"`);
+        const [top, under] = b[3] !== undefined ? [Number(b[3]), Number(b[4])] : [Number(b[1]), Number(b[2])];
+        assert.equal(top - under, Number(b[5]), `${where}: ${s}`);
+        assert.ok(top >= under, `${where}: ${s}`);
+      }
+    }
+  }
+  return blocks;
+}
+
+test('worked answers: every column sum re-adds, step by step', () => {
+  const r = rng(99);
+  let blocks = 0;
+  for (let k = 0; k < 3000; k++) {
+    const a = 1 + Math.floor(r() * 20000), b = 1 + Math.floor(r() * 20000), c = 1 + Math.floor(r() * 3000);
+    blocks += checkColumns(workedColumns([Math.max(a, b), Math.min(a, b)], '-'), `${a} − ${b}`);
+    blocks += checkColumns(workedColumns([a, b], '+'), `${a} + ${b}`);
+    blocks += checkColumns(workedColumns([a % 3000, c, c], '+'), `${a % 3000} + ${c} + ${c}`);
+  }
+  for (const job of JOB_IDS) for (const lvl of [0, 1, 2]) for (let seed = 1; seed <= 300; seed++) {
+    blocks += checkColumns(makeProblem(job, rng(seed * 31 + lvl), { lvl }).worked, `${job} ${seed}`);
+  }
+  assert.ok(blocks > 9000, 'the column sums were found');
+});
+
+test('worked answers: the answer is in it, and a hint never gives a typed answer away', () => {
+  for (const job of JOB_IDS) for (const lvl of [0, 1, 2]) for (let seed = 1; seed <= 400; seed++) {
+    const p = makeProblem(job, rng(seed * 31 + lvl), { lvl, who: 'Pip' });
+    const worked = strip(p.worked), where = `${job} ${seed} lvl ${lvl}`;
+    if (p.kind === 'typed') assert.ok(worked.includes(p.unit === '$' ? money(p.answer) : dec(p.answer, 2)), `${where}: ${worked}`);
+    if (p.kind === 'change') assert.ok(worked.includes(money(p.answer)), `${where}: ${worked}`);
+    if (p.kind === 'mc') assert.ok(worked.includes(strip(p.opts[p.answer])), `${where}: ${strip(p.opts[p.answer])} is not in: ${worked}`);
+    if (p.kind === 'multi' && job !== 'checkTape') for (const a of p.answers) assert.ok(worked.includes(strip(p.opts[a])), `${where}: ${strip(p.opts[a])} is not in: ${worked}`);
+    if (job === 'checkTape') assert.equal((worked.match(/✔ right/g) || []).length, 2, `${where}: ${worked}`);
+    if (p.kind === 'typed') assert.ok(!strip(p.hint).includes(dec(p.answer, 2)), `${where}: the hint gives it away: ${strip(p.hint)}`);
+  }
+});
+
+test('worked answers: "fill the empty places with zeros" only when a number was shown short', () => {
+  // Prices are always written with two places: nothing to fill.
+  assert.doesNotMatch(workedColumns([160, 140], '+'), /Fill the empty places/);
+  assert.doesNotMatch(workedColumns([1000, 580], '-'), /Fill the empty places/);
+  // Liters are written the short way (0.9), so the zero has to be filled in.
+  assert.match(workedColumns([63, 90], '+', true), /Fill the empty places with zeros: 0\.63, 0\.90/);
+  assert.doesNotMatch(workedColumns([63, 94], '+', true), /Fill the empty places/);
+  for (const job of ['ringUp', 'makeChange']) for (let seed = 1; seed <= 100; seed++) {
+    assert.doesNotMatch(makeProblem(job, rng(seed), { lvl: 2 }).worked, /Fill the empty places/, job);
+  }
+});
+
+test('words: one strip, one column, one liter; never "1 columns"', () => {
+  for (const job of JOB_IDS) for (let seed = 1; seed <= 1500; seed++) {
+    const p = makeProblem(job, rng(seed * 7 + 3), { lvl: 2 });
+    const all = strip([p.say, p.q, p.hint, p.worked, p.fig || ''].join(' '));
+    assert.doesNotMatch(all, /(^|[^\d.])1 (strips|columns|squares|tenths|hundredths|liters)\b/, `${job} ${seed}`);
+    assert.doesNotMatch(all, /(^|[^\d.])0 (strips|columns)\b/, `${job} ${seed}`);
+    assert.doesNotMatch(all, /\d\.\d+ liter\b/, `${job} ${seed}`);
+  }
+});
+
+test('bigger orders: a tip is a tip, not more than about a quarter of the order', () => {
+  let seen = 0;
+  for (const p of draws('biggerOrder', { lvl: 2 }, 5)) {
+    if (p.tip === undefined) continue;
+    seen++;
+    assert.ok(p.tip >= 100 && p.tip <= Math.max(250, p.bill / 4 + 50), `a ${money(p.tip)} tip on a ${money(p.bill)} order`);
+  }
+  assert.ok(seen > 20, 'party orders were drawn');
+});
+
+test('count the payment: the customer at the counter is one of the three with a purse', () => {
+  let seen = 0;
+  for (let seed = 1; seed <= 600; seed++) {
+    const who = NAMES[seed % NAMES.length];
+    const p = makeProblem('countPayment', rng(seed), { lvl: 2, who });
+    if (!p.names) continue;
+    seen++;
+    assert.equal(new Set(p.names).size, 3);
+    assert.ok(p.names.includes(who), `${who} says "we all" but the purses are ${p.names}`);
+  }
+  assert.ok(seen > 20, 'purse jobs were drawn');
+  // No customer given (a test, an old caller): still three different names.
+  for (let seed = 1; seed <= 200; seed++) {
+    const p = makeProblem('countPayment', rng(seed), { lvl: 2 });
+    if (p.names) assert.equal(new Set(p.names).size, 3);
+  }
+});
+
+const jobsOf = (plan) => [...new Set(plan.map((s) => s.job))].sort();
+const ALL_JOBS = [...JOB_IDS].sort();
+
+test('day planner: every one of the seven jobs is in the day, missed types or not', () => {
+  let seed = 1;
+  for (const a of JOB_IDS) for (const b of [null, ...JOB_IDS]) for (const c of [null, ...JOB_IDS]) {
+    const missed = [...new Set([a, b, c].filter(Boolean))];
+    for (const day of [1, 2, 5]) {
+      const plan = planDay(missed, day, rng(seed++));
+      assert.equal(plan.length, 8);
+      assert.deepEqual(jobsOf(plan), ALL_JOBS, `missed ${missed} → ${plan.map((s) => s.job)}`);
+      if (missed.length <= 1) for (let k = 1; k < 8; k++) assert.ok(plan[k].job !== plan[k - 1].job, `the same job twice in a row: ${plan.map((s) => s.job)}`);
+      if (day === 1) assert.equal(plan[0].job, 'ringUp', 'day 1 opens with a Ring it up');
+    }
+  }
+});
+
+test('day planner: one miss in a day costs no job, because the comeback takes the doubled one', () => {
+  for (let seed = 1; seed <= 300; seed++) {
+    const missed = seed % 3 === 0 ? [JOB_IDS[seed % 7]] : [];
+    const plan = planDay(missed, 2, rng(seed));
+    for (const i of [0, 1, 2, 3, 4, 5]) {
+      const log = plan.slice(0, i + 1).map((s, k) => ({ job: s.job, how: k === i ? 'shown' : 'first' }));
+      const next = comeback(plan, log, i);
+      assert.deepEqual(jobsOf(next), ALL_JOBS, `a miss on ${plan[i].job} at ${i}: ${plan.map((s) => s.job)} → ${next.map((s) => s.job)}`);
+    }
+  }
+});
+
+test('day planner: a job the last day never got to comes first today, and a comeback leaves it alone', () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const owed = [JOB_IDS[seed % 7]];
+    const plan = planDay([], 3, rng(seed), owed);
+    assert.equal(plan[0].job, owed[0], `${owed} is owed: ${plan.map((s) => s.job)}`);
+    // Two misses today: whatever gets dropped, it is not the job that was already dropped yesterday.
+    let p = plan;
+    const log = [];
+    for (let i = 0; i < 8; i++) {
+      log.push({ job: p[i].job, how: i === 1 || i === 2 ? 'shown' : 'first' });
+      p = comeback(p, log, i, owed);
+    }
+    assert.ok(p.some((s) => s.job === owed[0]), `${owed} was dropped two days running: ${p.map((s) => s.job)}`);
+  }
+  // Junk in the save never breaks the day.
+  assert.equal(planDay([], 3, rng(1), ['nope', 7, null]).length, 8);
+  assert.equal(planDay([], 3, rng(1), 'nope').length, 8);
+});
+
+test('progress: the day’s receipt says which jobs no customer brought, and the save keeps them', () => {
+  const rows = ['ringUp', 'checkTape', 'ringUp', 'stockShelf', 'fillTrays', 'biggerOrder', 'checkTape', 'makeChange'].map((job) => ({ job, how: 'first', who: 'Fig' }));
+  const s = finishDay({ ...newSave(), today: {} }, { day: 1, rows, tips: 0, sold: 0 });
+  assert.deepEqual(s.owed, ['countPayment']);
+  assert.deepEqual(loadSave(JSON.stringify(s)).owed, ['countPayment']);
+  assert.deepEqual(newSave().owed, []);
+  assert.deepEqual(loadSave(JSON.stringify({ ...s, owed: ['nope', 'makeChange', 'makeChange', 3] })).owed, ['makeChange']);
+  assert.deepEqual(loadSave(JSON.stringify({ ...s, owed: 'x' })).owed, []);
+});
+
+test('a day’s menu: every Ring it up order comes off it, at that day’s prices, and one is always found', () => {
+  for (let seed = 1; seed <= 150; seed++) for (const day of [1, 2]) {
+    const menu = makeMenu(rng(seed), day >= 2 ? 2 : 1);
+    for (let i = 0; i < 8; i++) {
+      const r0 = rng((seed + (i + 1) * 0x9E3779B1) >>> 0);
+      let draws = 0;
+      const r = () => { assert.ok(++draws < 200000, `no order found on the menu: seed ${seed}, day ${day}, customer ${i + 1}`); return r0(); };
+      const p = makeProblem('ringUp', r, { lvl: levelFor(day, i), menu, who: NAMES[i] });
+      for (const l of p.lines) assert.ok(menu.some((m) => m.id === l.id && m.price === l.price), `${l.one} at ${money(l.price)} is not on the day's menu`);
+    }
+  }
 });

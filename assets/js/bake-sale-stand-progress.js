@@ -11,6 +11,7 @@
     worn: { slot: id },
     days,            // sale days finished
     missed: [job],   // job types missed, oldest first (see planDay)
+    owed: [job],     // job types the last day never got to (see planDay and comeback)
     receipts: [],    // the last few days, newest first
     today,           // the day in progress, or null
     muted,           // the Sound button
@@ -42,7 +43,7 @@ const byId = (id) => CATALOG.find((c) => c.id === id);
 const HOWS = ['first', 'second', 'shown'];
 
 export const newSave = () => ({
-  v: 1, tips: 0, owned: [], worn: { hat: 'chef-hat' }, days: 0, missed: [], receipts: [], today: null, muted: false,
+  v: 1, tips: 0, owned: [], worn: { hat: 'chef-hat' }, days: 0, missed: [], owed: [], receipts: [], today: null, muted: false,
 });
 
 export const tipFor = (how) => (HOWS.includes(how) ? TUNING.tips[how] : 0);
@@ -69,13 +70,14 @@ export function takeOff(save, slot){
   return { ...save, worn };
 }
 
-/** The day is done: the thank-you bonus, the receipt on top, the day in progress cleared. */
+/** The day is done: the thank-you bonus, the receipt on top, the day in progress cleared. Jobs no customer brought today are owed tomorrow. */
 export function finishDay(save, receipt){
   const bonus = TUNING.dayBonus;
   return {
     ...save,
     tips: save.tips + bonus,
     days: save.days + 1,
+    owed: JOB_IDS.filter((j) => !receipt.rows.some((r) => r.job === j)),
     receipts: [{ ...receipt, bonus }, ...save.receipts].slice(0, TUNING.receiptsKept),
     today: null,
   };
@@ -117,6 +119,7 @@ export function loadSave(raw){
     worn,
     days: cents(s.days),
     missed: Array.isArray(s.missed) ? [...new Set(s.missed.filter((j) => JOB_IDS.includes(j)))] : [],
+    owed: Array.isArray(s.owed) ? [...new Set(s.owed.filter((j) => JOB_IDS.includes(j)))] : [],
     receipts: Array.isArray(s.receipts) ? s.receipts.filter((x) => isObj(x) && Array.isArray(x.rows)).slice(0, TUNING.receiptsKept).map((x, k) => readReceipt(x, cents(s.days) - k)) : [],
     today: readToday(s.today),
     muted: s.muted === true,
