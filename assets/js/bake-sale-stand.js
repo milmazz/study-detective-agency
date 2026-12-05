@@ -489,7 +489,7 @@ export function start(C, opts = {}){
     if (how === 'shown') { ex.innerHTML = `<h3 id="workedTitle" tabindex="-1">Biscuit’s worked answer</h3>${p.worked}`; ex.hidden = false; }
     const last = t.log.length >= N;
     const box = t.gift && t.gift.at === job.i && !t.gift.opened
-      ? `<div class="giftbox" id="giftBox">${giftBoxSVG()}<p><b>🎁 ${customer.who} left a gift box!</b> It was a mystery customer.</p><button type="button" class="btn" id="openGift">Open it 🎁</button></div>` : '';
+      ? `<div class="giftbox" id="giftBox">${giftBoxSVG()}<p><b>🎁 ${customer.who} left a gift box!</b> It was a mystery customer. Busy? It’ll wait for you at closing time.</p><button type="button" class="btn" id="openGift">Open it 🎁</button></div>` : '';
     $('#qact').innerHTML = `${box}<button type="button" class="btn primary" id="nextBtn" disabled>${last ? 'Close up for the day 🧾' : 'Next customer 🛎️'}</button>`;
     $('#openGift')?.addEventListener('click', openGift);
     const go = $('#nextBtn');
@@ -501,7 +501,8 @@ export function start(C, opts = {}){
     later(T.waits.cheer, () => {
       if (!go.isConnected) return;
       go.disabled = false;
-      if (how !== 'shown') go.focus({ preventScroll: true });
+      // An opened gift box keeps the focus on its own "Put it on".
+      if (how !== 'shown' && !$('#giftBox')?.contains(document.activeElement)) go.focus({ preventScroll: true });
       go.scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
     });
   }
@@ -531,24 +532,31 @@ export function start(C, opts = {}){
     if (!g || g.opened) return;
     S = C.takeGift(S, g.id); g.opened = true;
     save(); sfx('cheer');
-    const it = C.CATALOG.find((c) => c.id === g.id);
-    const box = $('#giftBox');
-    box.innerHTML = `<div class="itemart">${itemSVG(g.id)}</div><p><b>🎁 ${it.name}!</b> The shop doesn’t sell this one. It’s on the Gifts shelf now.</p><button type="button" class="btn primary" id="wearGift">${it.shelf === 'outfit' ? 'Put it on' : 'Hang it up'}</button>`;
+    $('#giftBox').innerHTML = revealHTML(g.id);
     talk('b_gift');
-    const wearBtn = $('#wearGift');
+    wireWear(g.id).focus({ preventScroll: true });
+  }
+  /* What was in the box: the gift, and a button to put it on there and then. */
+  function revealHTML(id, lead = ''){
+    const it = C.CATALOG.find((c) => c.id === id);
+    return `<div class="itemart">${itemSVG(id)}</div><p>${lead}<b>🎁 ${it.name}!</b> The shop doesn’t sell this one. It’s on the Gifts shelf now.</p><button type="button" class="btn primary" id="wearGift">${it.shelf === 'outfit' ? 'Put it on' : 'Hang it up'}</button>`;
+  }
+  function wireWear(id){
+    const it = C.CATALOG.find((c) => c.id === id), wearBtn = $('#wearGift');
     wearBtn.addEventListener('click', () => {
-      S = C.wear(S, g.id); save(); drawStall('happy');
+      S = C.wear(S, id); save(); drawStall('happy');
       if (it.shelf === 'outfit') talk('b_wear');
       wearBtn.disabled = true; wearBtn.textContent = it.shelf === 'outfit' ? 'Wearing ✔' : 'Up ✔';
     });
-    wearBtn.focus({ preventScroll: true });
+    return wearBtn;
   }
 
   /* ---------- end of day: the receipt ---------- */
   function endDay(){
     const t = S.today, day = S.days + 1;
     const rows = t.log.map((l) => ({ who: l.who, job: l.job, how: l.how }));
-    if (t.gift && !t.gift.opened) { S = C.takeGift(S, t.gift.id); t.gift.opened = true; }
+    const surprise = t.gift && !t.gift.opened ? t.gift.id : null;
+    if (surprise) { S = C.takeGift(S, surprise); t.gift.opened = true; }
     S = C.finishDay(S, { day, rows, tips: t.tips, sold: t.sold, ...(t.gift ? { gift: t.gift.id } : {}) });
     save();
     customer = null; job = null; setMode('receipt');
@@ -556,8 +564,8 @@ export function start(C, opts = {}){
     drawStall(); drawJar(N); drawTips();
     say('The stall is closed for today.');
     const rc = S.receipts[0];
-    showReceipt(rc);
-    talk('b_closed', rc.rows.every((r) => r.how === 'first') ? 'd_allfirst' : 'd_dayend');
+    showReceipt(rc, surprise);
+    talk('b_closed', rc.rows.every((r) => r.how === 'first') ? 'd_allfirst' : 'd_dayend', ...(surprise ? ['b_gift'] : []));
     sfx('cheer');
   }
 
@@ -574,12 +582,14 @@ export function start(C, opts = {}){
     </div>`;
   }
 
-  function showReceipt(rc){
+  function showReceipt(rc, surprise = null){
     counter.innerHTML = `<div class="screenbox">${receiptHTML(rc, 'h2', 'receipt')}
+      ${surprise ? `<div class="giftbox" id="giftBox">${revealHTML(surprise, 'The mystery customer’s gift box, opened at closing time: ')}</div>` : ''}
       <div class="screenbtns"><button type="button" class="btn primary" id="shopBtn">🛍️ Shop</button><button type="button" class="btn" id="openBtn">🧁 Open the stall: day ${S.days + 1}</button><button type="button" class="btn" id="homeBtn">🏠 Stall door</button></div></div>`;
     $('#shopBtn').addEventListener('click', showShop);
     $('#openBtn').addEventListener('click', openDay);
     $('#homeBtn').addEventListener('click', showStart);
+    if (surprise) wireWear(surprise);
     if (!reduce && rc.rows.every((r) => r.how === 'first')) confetti($('#receiptTitle'), 50);
     focusTop($('#receiptTitle'));
   }

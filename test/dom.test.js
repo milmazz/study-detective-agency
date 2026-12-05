@@ -1616,6 +1616,9 @@ test('Bake Sale Stand: a mystery customer leaves a gift box she opens and wears'
   assert.ok(open, 'no gift box after the mystery customer');
   const go = await until(() => { const b = doc.querySelector('#nextBtn'); return b && !b.disabled && b; });
   assert.equal(doc.activeElement, go, 'Next keeps the focus; the box waits for its own button');
+  assert.ok(key(win, go, 'Enter', { repeat: true }).defaultPrevented, 'a held Enter on Next');
+  assert.ok(doc.querySelector('#openGift'), 'a held Enter neither opens nor skips the box');
+  assert.match(doc.querySelector('#giftBox').textContent, /closing time/, 'the box says it will wait');
   click(win, open);
   assert.deepEqual(JSON.parse(win.localStorage.getItem(BSS_KEY)).owned, ['crown']);
   assert.match(doc.querySelector('#giftBox').textContent, /Golden crown/);
@@ -1668,6 +1671,11 @@ test('Bake Sale Stand: a gift box left closed opens itself when the day closes',
   const rc = await until(() => doc.querySelector('#receipt'));
   assert.match(rc.textContent, /Balloon garland/);
   assert.deepEqual(JSON.parse(win.localStorage.getItem(BSS_KEY)).owned, ['balloons']);
+  const box = doc.querySelector('#giftBox');
+  assert.ok(box, 'closing time opens the box for her to see, not just a line on the receipt');
+  assert.match(box.textContent, /Balloon garland/);
+  click(win, doc.querySelector('#wearGift'));
+  assert.ok(doc.querySelector('#stallArt [data-part="balloons"]'), 'she can hang it up from the reveal');
 });
 
 test('Bake Sale Stand: no gift day, no gift box all day', { skip }, async (t) => {
@@ -1701,4 +1709,34 @@ test('Bake Sale Stand: the shop has 8 + 8 to buy and a Gifts shelf that sells no
   click(win, doc.querySelector('.item[data-id="gingham-cloth"] .buy'));
   assert.ok(doc.querySelector('#stallArt [data-part="gingham-cloth"]'), 'one tablecloth at a time');
   assert.ok(!doc.querySelector('#stallArt [data-part="sparkle-cloth"]'));
+});
+
+test('Bake Sale Stand: opening the gift box at once keeps the focus on “Put it on”', { skip }, async (t) => {
+  const win = openStand(t, { save: bssSave(), setup: giftDay({ at: 1, id: 'crown' }) });
+  const doc = win.document;
+  click(win, doc.querySelector('#openBtn'));
+  await serve(win, 1);
+  await nextCustomer(win);
+  assert.ok(await jobReady(win));
+  answer(win, true);
+  click(win, doc.querySelector('#openGift'));           // before the tip has dropped into the jar
+  await until(() => { const b = doc.querySelector('#nextBtn'); return b && !b.disabled; });
+  assert.equal(doc.activeElement, doc.querySelector('#wearGift'), 'the cheer timer took the focus to Next');
+});
+
+test('Bake Sale Stand: the gift box still comes when the gift customer is a comeback', { skip }, async (t) => {
+  const today = dayOf('ringUp', [{ job: 'ringUp', how: 'shown', who: 'Fig' }, { job: 'checkTape', how: 'first', who: 'Tofu' }]);
+  today.plan[2] = { job: 'ringUp', why: 'comeback' };
+  today.gift = { at: 2, id: 'medal', opened: false };
+  const win = openStand(t, { save: bssSave({ today }) });
+  const doc = win.document;
+  click(win, doc.querySelector('#openBtn'));
+  assert.ok(await jobReady(win));
+  assert.ok(doc.querySelector('.again'), 'the comeback line');
+  answer(win, true);
+  assert.ok(doc.querySelector('#openGift'), 'no box on a comeback slot');
+  await nextCustomer(win);
+  await serve(win, 5);
+  await nextCustomer(win);
+  assert.ok(await until(() => doc.querySelector('#receipt')), 'the day still ends');
 });
