@@ -58,6 +58,7 @@ def make(k):
     if k == 'tada':   return mix(*[.18 * np.pad(tone(f, .9, r=.35, shape='tri'), (int(i * .09 * SR), 0)) for i, f in enumerate([523, 659, 784, 1047])])
     if k == 'coin':   return mix(.22 * tone(1976, .35, r=.09), .16 * np.pad(tone(2637, .5, r=.14), (int(.06 * SR), 0)))
     if k == 'wrong':  return mix(.25 * tone(330, .18, r=.12, shape='tri'), .25 * np.pad(tone(247, .3, r=.15, shape='tri'), (int(.16 * SR), 0)))
+    if k == 'twinkle': return mix(*[.11 * np.pad(tone(f, .5, r=.16), (int(i * .07 * SR), 0)) for i, f in enumerate([1568, 2093, 2637, 3136])])
     raise KeyError(k)
 
 def main(vdir):

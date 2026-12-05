@@ -32,15 +32,18 @@ Live divisions:
   their environment; plus a bonus page, *Pepita's Texas Trail*, on the
   exploration and settlement of Texas.
 - **Science Division** — a bonus page, *Mochi's Energy Lab*, on energy
-  transfer, conductors and insulators, and circuits.
+  transfer, conductors and insulators, and circuits; and *Nova's Sky Watch*,
+  on patterns in the natural world: why Earth has seasons, each season's
+  temperature and daylight, predicting the next season from data, moonlight,
+  and the phases of the Moon.
 
 Bonus pages aren't case files: each pairs a hands-on Learn section with a
 fixed, hand-written quiz, runs on `assets/js/bonus-quiz.js` instead of the
 `DetectiveGame` engine, and keeps its own theme. Their content lives in
 `assets/js/*-content.js`, and `test/bonus-pages.test.js` checks their answer
-keys and wiring. Mochi's Energy Lab, Pepita's Texas Trail and Dottie's Decimal
-Bakery also open with a **Watch the lesson** video: a narrated cartoon of the
-teacher's study guide,
+keys and wiring. Mochi's Energy Lab, Pepita's Texas Trail, Dottie's Decimal
+Bakery, Dottie's Decimal Bake Sale and Nova's Sky Watch also open with a
+**Watch the lesson** video: a narrated cartoon of the teacher's study guide,
 made with the pipeline in `tools/video/` (see [Lesson videos](#lesson-videos)).
 
 New games are announced in an **RSS feed** at
@@ -95,6 +98,9 @@ The suites:
   script imports, and that importing a module has no side effects.
 - **`test/bonus-pages.test.js`** — the bonus pages' fixed quizzes: answer
   keys, question types, and how each page wires up the bonus engine.
+- **`test/sky-watch.test.js`** — the Sky Watch's sky math: the eight Moon
+  phases in order, waxing lit on the right and waning on the left, and a
+  year of months whose temperature and daylight follow the seasons.
 - **`test/spelling-hive.test.js`** — the Spelling Hive's word list and
   helpers: every definition and sentence can be shown without giving the
   spelling away, alternate spellings count, and the answer box tells
@@ -182,6 +188,7 @@ test/
   question-modules.test.js       How each page wires up its modules
   bonus-pages.test.js            The bonus pages' quizzes and wiring
   spelling-hive.test.js          The Spelling Hive's words and helpers
+  sky-watch.test.js              The Sky Watch's Moon phases and year data
   rss-feed.test.js               The RSS feed built from the catalog
 assets/
   css/                           Each game page links ONE sheet — its subject

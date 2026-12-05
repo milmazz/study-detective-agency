@@ -1,0 +1,150 @@
+@import './bonus.css';
+
+/* Nova's Sky Watch: twilight blue with sun yellow and a sprinkle of stars, plus
+   the Year Wheel, the predictor, the Moon Lab and the phase parade. The space
+   drawings (orbit, Moon Lab, tilt) are always a night sky, in both themes. */
+:root{
+  --display:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+  --body:ui-rounded,"SF Pro Rounded","Segoe UI","Helvetica Neue",system-ui,sans-serif;
+  --bg:#EEF2FF; --dotc:#D3DCFA; --surface:#FFFFFF; --bar:rgba(238,242,255,.9);
+  --ink:#1E2A4F; --muted:#56638F; --line:#D2DBF5;
+  --accent:#3F55D9; --accent-ink:#FFFFFF; --accent-soft:#E2E8FF; --accent-text:#2E43BF;
+  --pop:#FFC531; --pop-soft:#FFF3C9; --pop-text:#8A5A00;
+  --good:#1C9A73; --good-soft:#D8F4E9; --good-text:#11704F;
+  --oops:#E0603F; --oops-soft:#FFE5DC; --oops-text:#B03E20;
+  --focus:#3F55D9;
+  --charline:#1E2A4F; --owl:#9A7BE0; --owlwing:#7A5BC4; --owlbelly:#E9DEFF; --beak:#FFB02E;
+  --gus:#B9824B; --gusbelly:#EBCB9F;
+  --warm:#F08A4B; --daycol:#F2B31B;
+  --moon-lit:#FFF4C8; --moon-dark:#3B3D5C; --moon-line:#23243B;
+  --spring:#E5F6E0; --summer:#FFF0C2; --fall:#FFE2CF; --winter:#E0EEFF;
+  --pattern:radial-gradient(circle at 30% 30%, var(--dotc) 1.8px, transparent 2.4px), radial-gradient(circle at 80% 75%, var(--dotc) 1.1px, transparent 1.7px);
+  --pattern-size:44px 44px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0E1430; --dotc:#26305E; --surface:#18204A; --bar:rgba(14,20,48,.9);
+    --ink:#EEF2FF; --muted:#AFBBE6; --line:#2E3A6E;
+    --accent:#8EA2FF; --accent-ink:#0E1430; --accent-soft:#26306A; --accent-text:#B3C1FF;
+    --pop:#FFD45C; --pop-soft:#3D3318; --pop-text:#FFD970;
+    --good:#4FCB9F; --good-soft:#173B31; --good-text:#7BE3BE;
+    --oops:#FF8B6B; --oops-soft:#442520; --oops-text:#FFAA90;
+    --focus:#B3C1FF;
+    --charline:#0E1430; --owl:#B9A0F2; --owlwing:#9478DA; --owlbelly:#F1EAFF;
+    --gus:#C99460; --gusbelly:#F0D6B0;
+    --warm:#FF9F66; --daycol:#FFCB45;
+    --moon-dark:#2A2C48; --moon-line:#5E6290;
+    --spring:#1C3A2A; --summer:#3D3318; --fall:#41291D; --winter:#1C2D4D;
+    color-scheme:dark;
+  }
+}
+.mascot{display:block}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1fr 220px;gap:18px;align-items:center;padding:30px 0 6px}
+.hero h1{margin-bottom:.15em}
+.hero-art{display:grid;grid-template-columns:1fr 84px;align-items:end;gap:4px}
+.hero-art .mascot{width:140px}
+.heromoon{grid-column:2;grid-row:1;align-self:start;width:84px;height:84px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;filter:drop-shadow(0 0 14px rgba(255,212,92,.55))}
+.heromoon svg{width:100%;height:100%}
+@media (prefers-reduced-motion:no-preference){.heromoon:hover{transform:rotate(-8deg) scale(1.06);transition:transform .2s}}
+.heronote{grid-column:1 / -1;margin:6px 0 0;text-align:center;font-weight:700;font-size:.95rem;min-height:1.6em}
+.heronote .tapme{display:block;font-weight:600;color:var(--muted);font-size:.85rem}
+@media (max-width:560px){.hero{grid-template-columns:1fr}.hero-art{order:-1;max-width:240px;margin:0 auto}}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.toc a{background:var(--surface);border:2px solid var(--line);border-radius:999px;padding:6px 14px;text-decoration:none;font-weight:700;color:var(--ink);font-size:.95rem}
+.toc a:hover{border-color:var(--accent)}
+
+/* Gus's mix-ups */
+.myth{display:flex;gap:12px;align-items:center;background:var(--oops-soft);border-radius:18px;padding:12px 16px;margin:16px 0}
+.grid2 > .myth{margin:0}
+.mythgus{flex:none;width:72px}
+.mythq{font-family:var(--display);font-weight:700;font-size:1.08rem;margin-bottom:.3em}
+.myth p:last-child{margin:0}
+[data-tilt] svg{display:block;width:100%;height:auto;margin-bottom:10px}
+
+/* Year Wheel */
+.wheel{background:var(--surface);border:2px solid var(--line);border-radius:22px;padding:14px;margin:14px 0}
+.orbitbox svg{display:block;width:100%;height:auto}
+.orbitnote{text-align:center;margin:.4em 0 0}
+.wctrl{display:flex;flex-direction:column;align-items:center;gap:8px;margin:12px auto 4px;max-width:520px}
+#month{width:100%;accent-color:var(--accent);height:28px;cursor:pointer}
+.monthticks{display:flex;justify-content:space-between;width:100%;padding:0 4px;font-size:.78rem;font-weight:700;color:var(--muted);margin-top:-6px}
+.seasonjump{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.seasonjump button{border:2px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-weight:700;cursor:pointer;min-height:40px}
+.seasonjump button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.wnow{text-align:center;font-family:var(--display);font-size:1.6rem;font-weight:800;margin:6px 0 10px}
+.wseason{display:inline-block;padding:0 14px;border-radius:999px;margin-left:6px;font-size:1.25rem}
+[data-season="spring"] .wseason{background:var(--spring)} [data-season="summer"] .wseason{background:var(--summer)}
+[data-season="fall"] .wseason{background:var(--fall)} [data-season="winter"] .wseason{background:var(--winter)}
+.gauges{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.gcard{background:var(--bg);border-radius:16px;padding:10px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.gcard h3{font-size:1.02rem;margin:0 0 4px}
+.gfig{width:100%;flex:1;display:flex;align-items:center;justify-content:center;min-height:90px}
+.gfig svg{display:block;width:100%;height:auto}
+.gfig.thermo svg{width:auto;height:110px}
+.gval{font-family:var(--display);font-weight:800;font-size:1.15rem;margin:4px 0 0;line-height:1.2}
+.gtrend{font-size:.88rem;color:var(--accent-text);font-weight:700;margin:0}
+@media (max-width:600px){.gauges{grid-template-columns:1fr}.gfig{min-height:0}.gfig svg{max-width:300px}}
+.seasons{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.scard{border-radius:18px;padding:12px 14px}
+.scard.spring{background:var(--spring)} .scard.summer{background:var(--summer)} .scard.fall{background:var(--fall)} .scard.winter{background:var(--winter)}
+.scard h3{margin:0 0 4px}
+.scard ul{margin:0;padding-left:1.1em;font-size:.95rem}
+.semoji{font-size:1.8rem;line-height:1}
+
+/* predictor */
+.predictor .pdata{display:flex;justify-content:center;margin:4px 0 8px}
+.predictor .graph{max-width:100%;height:auto}
+.pask{font-family:var(--display);font-weight:700;font-size:1.25rem;margin:.2em 0 .5em}
+.reveal{display:block;margin-top:4px;color:var(--muted);font-size:.92rem}
+.dtable{border-collapse:separate;border-spacing:0;margin:4px auto;background:var(--surface);border:2px solid var(--line);border-radius:14px;overflow:hidden;font-variant-numeric:tabular-nums}
+.dtable caption{font-family:var(--display);font-weight:800;margin-bottom:4px}
+.dtable th,.dtable td{padding:7px 14px;text-align:center;border-bottom:2px solid var(--line)}
+.dtable tr:last-child th,.dtable tr:last-child td{border-bottom:0}
+.dtable thead th{background:var(--accent-soft);color:var(--accent-text);font-size:.9rem}
+.dtable tbody th{font-weight:700}
+.scene .dtable{margin:0 auto}
+.sceneduo{display:flex;gap:12px;align-items:center}
+.sceneduo .mascot{width:64px;flex:none}
+.sceneduo p{margin:0;font-family:var(--display);font-weight:700;font-size:1.1rem}
+
+/* Moon Lab */
+.labwrap{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;align-items:stretch;margin:14px 0 8px}
+.labbox svg{display:block;width:100%;height:auto}
+.seenbox{background:var(--surface);border:2px solid var(--line);border-radius:22px;padding:12px 14px;text-align:center}
+.seenbox h3{font-size:1.02rem;margin:0 0 6px;color:var(--muted)}
+.seen{width:120px;height:120px;margin:0 auto;border-radius:50%;background:#101A3F;padding:8px}
+.seen svg{width:100%;height:100%;display:block}
+.labname{font-family:var(--display);font-weight:800;font-size:1.45rem;margin:.3em 0 0;line-height:1.15}
+.labgrow{font-weight:700;color:var(--accent-text);margin:.1em 0 .3em}
+.seenbox .small{margin:.2em 0}
+@media (max-width:600px){.labwrap{grid-template-columns:1fr}}
+.labctrl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.phasejump{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:12px 0}
+.phasejump button{width:48px;height:48px;padding:5px;border-radius:50%;border:2px solid var(--line);background:#101A3F;cursor:pointer}
+.phasejump button svg{display:block;width:100%;height:100%}
+.phasejump button[aria-pressed="true"]{border-color:var(--pop);box-shadow:0 0 0 3px var(--pop)}
+.nmmoon{width:130px;height:130px;margin:0 auto 12px;border-radius:50%;background:#101A3F;padding:9px}
+.nmmoon svg{width:100%;height:100%;display:block}
+.streak{margin:.8em 0 0;color:var(--muted);font-weight:600}
+
+/* phase parade */
+.phasecards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:14px 0}
+.pcard{position:relative;border-radius:18px;padding:12px;text-align:center;background:var(--surface);border:2px solid var(--line)}
+.pcard.wax{border-color:var(--good)} .pcard.wane{border-color:var(--warm)} .pcard.turn{border-color:var(--pop)}
+.pcard svg{width:64px;height:64px;display:block;margin:0 auto 6px;background:#101A3F;border-radius:50%;padding:4px}
+.pcard h3{font-size:1.05rem;margin:0 0 2px}
+.pcard p{font-size:.88rem;margin:0;color:var(--muted)}
+.pnum{position:absolute;top:8px;left:10px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:.85rem}
+.micon{display:inline-block;width:30px;height:30px;vertical-align:middle;margin-right:8px;border-radius:50%;background:#101A3F;padding:2px;flex:none}
+.micon svg{display:block;width:100%;height:100%}
+[data-orderer] .slots,[data-orderer] .pool{margin-bottom:10px}
+.card-chip,.slot .st{display:inline-flex;align-items:center}
+
+/* quiz figures */
+.moonrow{display:flex;gap:12px;justify-content:center}
+.moonrow svg{background:#101A3F;border-radius:50%;padding:4px}
+.stext svg.moon{width:60px;height:60px;background:#101A3F;border-radius:50%;padding:3px;vertical-align:middle}
+.stext svg.moon[width="44"]{width:44px;height:44px}

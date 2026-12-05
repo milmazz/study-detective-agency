@@ -15,6 +15,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GAMES, openPage, prepareDom, click, press, siteModules } from '../test-support/load-game.js';
+import { MONTHS } from '../assets/js/sky-math.js';
 
 // Bundles each page's module graph to a classic script once, up front — jsdom
 // does not execute <script type="module">. Everything below stays synchronous.
@@ -671,4 +672,149 @@ test('study page: two wrong tries show the answer in a box that stays readable',
   assert.ok(graded(doc), 'the second wrong try should reveal the answer');
   assert.equal(input.value, q.show);
   assert.ok(input.readOnly && !input.disabled);
+});
+
+/*
+  Nova's Sky Watch (games/science/sky-watch.html): the Learn section's own
+  widgets, driven the way a kid drives them.
+*/
+
+// What a screen reader says for a button: its aria-label, else the text it
+// holds outside aria-hidden parts.
+function spokenName(el) {
+  const label = el.getAttribute('aria-label');
+  if (label && label.trim()) return label.trim();
+  const walk = (n) => n.nodeType === 3 ? n.textContent
+    : n.nodeType === 1 && n.getAttribute('aria-hidden') !== 'true' ? [...n.childNodes].map(walk).join('') : '';
+  return walk(el).trim();
+}
+
+test('Sky Watch: every Learn button has a name a screen reader can say', { skip }, () => {
+  const win = openPage('skyWatch');
+  const doc = win.document;
+  const unnamed = () => [...doc.querySelectorAll('#view-learn button')]
+    .filter((b) => !spokenName(b)).map((b) => b.id || b.className || b.outerHTML.slice(0, 80));
+  assert.deepEqual(unnamed(), [], 'when the page opens');
+  click(win, doc.querySelector('#heroMoon')); // a tap redraws the Moon inside the button
+  assert.deepEqual(unnamed(), [], 'after tapping the hero Moon');
+});
+
+test('Sky Watch: the Year Wheel never says something about a month that its numbers disprove', { skip }, () => {
+  // Each gauge shows the month's own number above a line about the pattern.
+  // "Shortest days" under January's 10 hours 24 minutes, with December at
+  // 10 hours 12, tells the kid the pattern she is studying is wrong. A line
+  // that names the season is a claim about the whole season; one that does
+  // not is a claim about the month on screen.
+  const win = openPage('skyWatch');
+  const doc = win.document;
+  const slider = doc.querySelector('#month');
+  const GAUGES = { wTempT: 'temp', wDayT: 'daylight', wSunT: 'sun' };
+  const MOST = { hottest: 'max', coldest: 'min', longest: 'max', shortest: 'min', highest: 'max', lowest: 'min' };
+  const TREND = { warmer: 'up', cooler: 'down', longer: 'up', shorter: 'down', higher: 'up', lower: 'down' };
+  const seasons = [...new Set(MONTHS.map((m) => m.season))];
+  const average = (season, k) => {
+    const ms = MONTHS.filter((m) => m.season === season);
+    return ms.reduce((sum, m) => sum + m[k], 0) / ms.length;
+  };
+  for (let i = 0; i < 12; i++) {
+    slider.value = String(i);
+    slider.dispatchEvent(new win.Event('input', { bubbles: true }));
+    const M = MONTHS[i], next = MONTHS[(i + 1) % 12];
+    for (const [id, k] of Object.entries(GAUGES)) {
+      const line = doc.getElementById(id).textContent.toLowerCase();
+      assert.ok(line.trim(), `${M.name}: #${id} is empty`);
+      const where = `${M.name}, ${k} ${M[k]}, "${line}"`;
+      for (const [word, end] of Object.entries(MOST)) {
+        if (!new RegExp(`\\b${word}\\b`).test(line)) continue;
+        const better = (a, b) => (end === 'max' ? b > a : b < a);
+        if (/\bseason\b/.test(line)) {
+          const top = seasons.reduce((a, b) => (better(average(a, k), average(b, k)) ? b : a));
+          assert.equal(top, M.season, `${where}: ${M.season} is not the ${word} season`);
+        } else {
+          const top = MONTHS.reduce((a, b) => (better(a[k], b[k]) ? b : a));
+          assert.equal(top.name, M.name, `${where}: ${top.name} is the ${word} month, not ${M.name}`);
+        }
+      }
+      for (const [word, dir] of Object.entries(TREND)) {
+        if (!new RegExp(`\\b${word}\\b`).test(line)) continue;
+        assert.ok(dir === 'up' ? next[k] > M[k] : next[k] < M[k], `${where}: ${next.name} (${next[k]}) is not ${word}`);
+      }
+    }
+  }
+});
+
+test('Sky Watch: "Play a whole year" plays twelve months and stops', { skip }, () => {
+  // It used to loop forever, beeping and announcing a month every second.
+  const win = openPage('skyWatch');
+  const doc = win.document;
+  const ticks = [];
+  let cleared = 0;
+  win.setInterval = (fn) => { ticks.push(fn); return ticks.length; };
+  win.clearInterval = () => { cleared++; };
+  const play = doc.querySelector('#playYear'), slider = doc.querySelector('#month');
+  const start = slider.value;
+  click(win, play);
+  assert.equal(ticks.length, 1, 'playing starts one timer');
+  for (let n = 0; n < 11; n++) ticks[0]();
+  assert.equal(play.getAttribute('aria-pressed'), 'true', 'still playing after 11 months');
+  ticks[0]();
+  assert.equal(slider.value, start, 'a whole year ends on the month it started from');
+  assert.equal(play.getAttribute('aria-pressed'), 'false', 'and then it stops');
+  assert.match(play.textContent, /Play a whole year/);
+  assert.equal(cleared, 1, 'the timer is cleared');
+});
+
+test('Sky Watch: dragging the Year Wheel slider says the month once', { skip }, () => {
+  // The slider's aria-valuetext already says "August, Summer". A live region
+  // that starts "August is in summer" made a screen reader say it twice.
+  const win = openPage('skyWatch');
+  const doc = win.document;
+  const slider = doc.querySelector('#month'), say = doc.querySelector('#wSay');
+  slider.value = '7';
+  slider.dispatchEvent(new win.Event('input', { bubbles: true }));
+  assert.match(slider.getAttribute('aria-valuetext'), /August/);
+  assert.doesNotMatch(say.textContent, /August/, say.textContent);
+  assert.match(say.textContent, /97 degrees/, 'it still reads out the gauges');
+  // A season button moves the slider without the slider speaking, so there
+  // the live region is what names the month.
+  click(win, doc.querySelector('.seasonjump button[data-s="winter"]'));
+  assert.match(say.textContent, /January/, say.textContent);
+});
+
+test('Sky Watch: a wrong tap in the season sorter does not say there is one other choice', { skip }, () => {
+  // The sorter has four seasons to pick from; "try the other choice" is the
+  // engine's line for a two-way sorter.
+  const SKY = siteModules.get('assets/js/sky-watch-content.js');
+  const win = openPage('skyWatch');
+  const doc = win.document;
+  const sorter = doc.querySelector('[data-sorter="clues"]');
+  const buttons = [...sorter.querySelectorAll('.sbig')];
+  assert.equal(buttons.length, 4);
+  const shown = sorter.querySelector('.sorter-item').textContent;
+  const it = SKY.sorters.clues.items.find((x) => shown.includes(x.t));
+  click(win, buttons.find((_, j) => j !== it.a));
+  const fb = sorter.querySelector('.sorter-fb');
+  assert.match(fb.className, /oops/);
+  assert.doesNotMatch(fb.textContent, /the other choice/, fb.textContent);
+});
+
+test('Sky Watch: the Moon Lab says how much is lit in words that agree with the phase', { skip }, () => {
+  // Night 7 is a first quarter, "The right half is lit", and it read
+  // "46% of the face we see is lit" right under it.
+  const win = openPage('skyWatch');
+  const doc = win.document;
+  const WORDS = { 'New Moon': /^(None|Almost none) /, 'Full Moon': /^(All|Almost all) /, Quarter: /^About half /, Crescent: /^Less than half /, Gibbous: /^More than half / };
+  for (let night = 0; night < 30; night++) {
+    const name = doc.querySelector('#labName').textContent, amount = doc.querySelector('#labPct').textContent;
+    const key = Object.keys(WORDS).find((k) => name.includes(k));
+    assert.match(amount, WORDS[key], `night ${night}, ${name}: "${amount}"`);
+    click(win, doc.querySelector('#nightNext'));
+  }
+});
+
+test('Sky Watch: Name that Moon describes its moon to a screen reader', { skip }, () => {
+  // The picture was labeled only "Which phase is this moon?".
+  const win = openPage('skyWatch');
+  const label = win.document.querySelector('#nameMoon .nmmoon svg').getAttribute('aria-label');
+  assert.match(label, /lit on the (right|left)|Dark|Fully lit/, label);
 });
