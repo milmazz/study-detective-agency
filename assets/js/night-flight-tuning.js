@@ -47,6 +47,35 @@ const TUNING = {
   starReach: 24,           // how near counts as catching a star (added to the star's size)
   cloudReach: 20,          // how near counts as a bump (added to the cloud's size)
 
+  /* The ramp: each leg (0 to 7) is faster, and new dangers arrive partway. */
+  speedRamp: 0.07,         // the sky is this much faster each leg: leg 8 is about 1.5 times leg 1
+
+  /* Shooting stars: a glow warns at Nova's height, then the star streaks across. */
+  cometFromLeg: 2,         // 0-based: the third leg
+  cometEvery: 9,           // seconds between them on their first leg...
+  cometRamp: 0.8,          // ...this much less each leg after...
+  cometEveryMin: 5,        // ...and never less than this
+  cometWarn: 1,            // seconds the warning glows before the star flies
+  cometWarnReduced: 1.6,   // and under reduced motion
+  cometSpeed: 3.2,         // times the sky's speed
+  cometReach: 18,          // how near counts as a hit (added to its size)
+  firstCometDelay: 3,      // seconds into a leg before the first warning
+
+  /* The storm cloud: it drifts toward Nova's height, and steals stars if it catches her. */
+  stormFromLeg: 4,         // 0-based: the fifth leg
+  stormEvery: 14,
+  stormRamp: 1.3,
+  stormEveryMin: 10,
+  stormSpeed: 0.8,         // times the sky's speed: slower than the other clouds
+  stormTurn: 70,           // how fast it can change height (units per second); Nova sinks at 150
+  stormReach: 22,
+  stormSteal: 5,           // stars it takes, never more than she has
+  firstStormDelay: 4,
+
+  /* Star streaks: stars caught in a row without a hit. */
+  streakStep: 10,          // every this many raises the multiplier by one
+  streakMax: 3,
+
   /* Landing and taking off. */
   landSeconds: 3,          // the glide down to the perch: long enough for Nova's landing line (about 3 seconds)
   cardPause: 0.9,          // quiet after Nova's landing line ends, before Gus speaks on the fact card

@@ -16,6 +16,7 @@ import { PHASES, PHASE_DAY, MONTHS, SEASONS, phaseIndex, seasonOf, describeMoon 
 import { journalGraph } from '../assets/js/sky-watch-art.js';
 import SKY_WATCH from '../assets/js/sky-watch-content.js';
 import TUNING from '../assets/js/night-flight-tuning.js';
+import { legPlan, streakMult, stolen } from '../assets/js/night-flight-ramp.js';
 import {
   FACTS, TEACH_ORDER, GEN, NEW_QUESTIONS, questionFor, resolveQuestion, pickFact, recordStop, newProgress,
 } from '../assets/js/night-flight-content.js';
@@ -302,6 +303,40 @@ test('pickFact and recordStop leave their inputs alone', () => {
   recordStop(p, TEACH_ORDER[0], false);
   assert.equal(JSON.stringify(p), copy);
   assert.deepEqual(log, []);
+});
+
+test('ramp: the first leg is today\'s game, and no leg is easier than the one before', () => {
+  const p0 = legPlan(0);
+  assert.equal(p0.speed, 1);
+  assert.equal(p0.cloudEvery, TUNING.cloudEvery);
+  assert.equal(p0.cometEvery, null);
+  assert.equal(p0.stormEvery, null);
+  for (let leg = 1; leg < TUNING.legs; leg++) {
+    const a = legPlan(leg - 1), b = legPlan(leg);
+    assert.ok(b.speed > a.speed, `leg ${leg} speed`);
+    assert.ok(b.cloudEvery <= a.cloudEvery, `leg ${leg} clouds`);
+    if (a.cometEvery !== null) assert.ok(b.cometEvery !== null && b.cometEvery <= a.cometEvery, `leg ${leg} comets`);
+    if (a.stormEvery !== null) assert.ok(b.stormEvery !== null && b.stormEvery <= a.stormEvery, `leg ${leg} storm`);
+  }
+});
+
+test('ramp: shooting stars from the third leg, the storm cloud from the fifth', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((l) => legPlan(l).cometEvery !== null), [false, false, true, true, true, true, true, true]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((l) => legPlan(l).stormEvery !== null), [false, false, false, false, true, true, true, true]);
+  assert.equal(legPlan(2).cometEvery, 9);
+  assert.ok(Math.abs(legPlan(7).cometEvery - 5) < 1e-9);
+  assert.equal(legPlan(4).stormEvery, 14);
+  assert.ok(legPlan(7).stormEvery >= TUNING.stormEveryMin);
+  assert.ok(legPlan(7).cloudEvery >= TUNING.cloudEveryMin);
+  const top = legPlan(7).speed;
+  assert.ok(top >= 1.4 && top <= 1.6, `leg 8 is about one and a half times leg 1, got ${top}`);
+  assert.deepEqual(legPlan(-3), legPlan(0));
+  assert.deepEqual(legPlan(99), legPlan(7));
+});
+
+test('ramp: streaks and stealing', () => {
+  assert.deepEqual([0, 9, 10, 19, 20, 500].map(streakMult), [1, 1, 2, 2, 3, 3]);
+  assert.deepEqual([0, 3, 5, 40].map(stolen), [0, 3, 5, 5]);
 });
 
 test('tuning numbers all live in the tuning module', () => {
