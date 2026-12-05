@@ -378,6 +378,110 @@ function countPayment(r = Math.random, { lvl = 2 } = {}){
   }
 }
 
+/* ---------- multi-step: Bigger orders ---------- */
+
+/** An amount of cents between lo and hi that isn't a whole dollar or a guide number; step 5 makes it end in 0 or 5. */
+function amount(r, lo, hi, step = 1){
+  for (;;) { const c = Math.round(int(r, lo, hi) / step) * step; if (c % 100 && ok(c) && c >= lo && c <= hi) return c; }
+}
+const SUPPLIES = ['paper cups', 'napkins', 'cake boxes', 'lemons', 'a bag of sugar', 'a bag of flour', 'sprinkles', 'ribbon'];
+
+function biggerOrder(r = Math.random, { lvl = 2 } = {}){
+  const x = r(), variant = x < 0.3 ? 'tip' : x < 0.5 ? 'earned' : x < 0.75 ? 'pitcher' : 'statements';
+  const base = { job: 'biggerOrder', variant };
+
+  if (variant === 'tip') {
+    const bill = amount(r, lvl >= 2 ? 1500 : 800, lvl >= 2 ? 15000 : 3500);
+    let tip;
+    do tip = (lvl >= 2 ? int(r, 2, 25) : int(r, 1, 6)) * 100 + (r() < 0.3 ? 50 : 0); while (!ok(tip));
+    const paid = [2000, 5000, 10000, 20000].find((b) => b > bill + tip);
+    const change = paid - bill - tip;
+    return { ...base, kind: 'typed', unit: '$', bill, tip, paid,
+      say: `Our party order is ${money(bill)}, and we’d like to add a ${money(tip)} tip. Here’s ${money(paid)}!`,
+      q: 'How much change do they get back? Type it on the register.',
+      fig: `<table class="ticket"><tbody><tr><th scope="row">The order</th><td>${money(bill)}</td></tr><tr><th scope="row">The tip</th><td>${money(tip)}</td></tr><tr><th scope="row">They pay</th><td>${money(paid)}</td></tr></tbody></table>`,
+      answer: change,
+      hint: 'Step 1: add the order and the tip. Step 2: subtract that total from what they paid.',
+      worked: `<p>Step 1: the order and the tip.</p>${workedColumns([bill, tip], '+')}<p>Step 2: the change.</p>${workedColumns([paid, bill + tip], '-')}<p>Their change is <b>${money(change)}</b>.</p>`,
+      nums: [bill, tip], sale: bill };
+  }
+
+  if (variant === 'earned') {
+    for (;;) {
+      const earned = amount(r, lvl >= 2 ? 2000 : 1000, lvl >= 2 ? 6000 : 2500), costs = [amount(r, 150, 999), amount(r, 150, lvl >= 2 ? 1500 : 800)];
+      const left = earned - costs[0] - costs[1];
+      if (left <= 100) continue;
+      const [what1, what2] = shuffle(SUPPLIES, r);
+      return { ...base, kind: 'typed', unit: '$', earned, costs,
+        say: `I’m keeping the bake sale’s money book! The stall earned ${money(earned)} this morning. Then Biscuit spent ${money(costs[0])} on ${what1} and ${money(costs[1])} on ${what2}.`,
+        q: 'How much money is left? Type it on the register.',
+        answer: left,
+        hint: 'Step 1: add the two things Biscuit bought. Step 2: subtract that from what the stall earned.',
+        worked: `<p>Step 1: what Biscuit spent.</p>${workedColumns(costs, '+')}<p>Step 2: what is left.</p>${workedColumns([earned, costs[0] + costs[1]], '-')}<p><b>${money(left)}</b> is left.</p>`,
+        nums: [earned, ...costs], sale: 0 };
+    }
+  }
+
+  if (variant === 'pitcher') {
+    for (;;) {
+      const total = int(r, 12, 25) * 10 + (r() < 0.5 ? int(r, 1, 9) : 0);
+      let a; do a = int(r, 15, 80); while (a % 10 === 0);
+      const b = int(r, 2, 9) * 10, need = total - a - b;
+      if (need < 6 || !ok(total, a, b) || !regroupsSub(total, a + b)) continue;
+      const slip = noBorrow(total, a + b);
+      const vals = [need, a + b, slip];
+      if (new Set(vals).size < 3 || slip <= 0) continue;
+      const order = shuffle([0, 1, 2], r);
+      return { ...base, kind: 'mc', unit: 'L', total, poured: [a, b],
+        say: 'Can you help me fill the big lemonade pitcher to the top?',
+        q: `The big pitcher holds ${dec(total)} liters. Biscuit already poured in ${dec(a)} liter and then ${dec(b)} liter. How much more lemonade will fill it?`,
+        fig: H.table(['Lemonade', 'Liters'], [['The whole pitcher holds', dec(total)], ['First pour', dec(a)], ['Second pour', dec(b)], ['Still needed', '?']]),
+        opts: order.map((i) => `${dec(vals[i], 2)} L`), answer: order.indexOf(0),
+        hint: `Step 1: add the two pours. Step 2: subtract that from what the whole pitcher holds. Write ${dec(b)} as ${dec(b, 2)}.`,
+        worked: `<p>Step 1: the two pours.</p>${workedColumns([a, b], '+')}<p>Step 2: what is still needed.</p>${workedColumns([total, a + b], '-')}<p><b>${dec(need, 2)} liter</b> fills the pitcher. ${dec(a + b, 2)} L is only step 1: what is already in it.</p>`,
+        nums: [total, a, b], sale: 0 };
+    }
+  }
+
+  // Two true statements about four prices.
+  for (;;) {
+    const names = shuffle(SUPPLIES, r).slice(0, 4);
+    const prices = names.map(() => amount(r, lvl >= 2 ? 500 : 200, lvl >= 2 ? 3500 : 1500, 5));
+    if (new Set(prices).size < 4) continue;
+    const sum = prices.reduce((s, c) => s + c, 0), off = () => pick([10, 100, -10, -100], r);
+    const item = (i) => names[i].replace(/^an? (bag of )?/, (m) => (m.includes('bag') ? 'the bag of ' : 'the '));
+    const pool = [
+      { kind: 'total', items: [], claim: sum },
+      { kind: 'total', items: [], claim: sum + off() },
+    ];
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
+      pool.push({ kind: 'pair', items: [i, j], claim: prices[i] + prices[j] }, { kind: 'pair', items: [i, j], claim: prices[i] + prices[j] + off() });
+      for (let k = 0; k < 4; k++) if (k !== i && k !== j && prices[k] !== prices[i] + prices[j]) pool.push({ kind: 'more', items: [k, i, j] });
+    }
+    const truth = (s) => (s.kind === 'total' ? s.claim === sum : s.kind === 'pair' ? s.claim === prices[s.items[0]] + prices[s.items[1]] : prices[s.items[0]] > prices[s.items[1]] + prices[s.items[2]]);
+    const text = (s) => (s.kind === 'total' ? `Biscuit spent ${money(s.claim)} in all.`
+      : s.kind === 'pair' ? `Biscuit spent ${money(s.claim)} on ${item(s.items[0])} and ${item(s.items[1])}.`
+      : `Biscuit spent more on ${item(s.items[0])} than on ${item(s.items[1])} and ${item(s.items[2])} together.`);
+    const yes = shuffle(pool.filter(truth), r), no = shuffle(pool.filter((s) => !truth(s)), r);
+    const chosen = [], key = (s) => `${s.kind}:${[...s.items].sort().join()}`;
+    const take = (list, n) => { for (const s of list) { if (n && !chosen.some((c) => key(c) === key(s)) && !(s.kind === 'total' && chosen.some((c) => c.kind === 'total'))) { chosen.push(s); n--; } } return n === 0; };
+    if (!take(yes, 2) || !take(no, 3)) continue;
+    if (!chosen.some((s) => s.kind === 'more') || chosen.every((s) => s.kind === 'more')) continue;
+    const statements = shuffle(chosen, r).map((s) => ({ ...s, text: text(s) }));
+    const show = (s) => (s.kind === 'total' ? `In all: ${prices.map(money).join(' + ')} = ${money(sum)}`
+      : s.kind === 'pair' ? `${money(prices[s.items[0]])} + ${money(prices[s.items[1]])} = ${money(prices[s.items[0]] + prices[s.items[1]])}`
+      : `${money(prices[s.items[1]])} + ${money(prices[s.items[2]])} = ${money(prices[s.items[1]] + prices[s.items[2]])}, and ${money(prices[s.items[0]])} is ${prices[s.items[0]] > prices[s.items[1]] + prices[s.items[2]] ? 'more' : 'less'}`);
+    return { ...base, kind: 'multi', prices, names, statements,
+      say: 'Here’s what Biscuit bought for the bake sale. I wrote some notes about it!',
+      q: 'Which TWO statements are true?',
+      fig: H.table(['Item', 'Cost'], names.map((n, i) => [n[0].toUpperCase() + n.slice(1), money(prices[i])])),
+      opts: statements.map((s) => s.text), answers: statements.map((s, i) => (truth(s) ? i : -1)).filter((i) => i >= 0),
+      hint: 'Check each statement on scrap paper, lining up the points. For “more than … together”, add those two first, then compare.',
+      worked: `<ul>${statements.map((s) => `<li>${truth(s) ? '✔' : '✘'} ${s.text} ${show(s)}.</li>`).join('')}</ul>`,
+      nums: prices, sale: 0 };
+  }
+}
+
 /* ---------- the jobs ---------- */
 
 export const JOBS = {
@@ -385,4 +489,5 @@ export const JOBS = {
   checkTape: { id: 'checkTape', name: 'Check Biscuit’s tape', skill: 'add', shapes: ['s5', 's17', 's18'], gen: checkTape },
   makeChange: { id: 'makeChange', name: 'Make change', skill: 'money', shapes: ['s13', 's15'], gen: makeChange },
   countPayment: { id: 'countPayment', name: 'Count the payment', skill: 'money', shapes: ['s11', 's13'], gen: countPayment },
+  biggerOrder: { id: 'biggerOrder', name: 'Bigger orders', skill: 'multi', shapes: ['s1', 's4', 's6', 's14'], gen: biggerOrder },
 };

@@ -228,3 +228,45 @@ test('count the payment: every kind re-counted in cents', () => {
   assert.deepEqual([...seen].sort(), ['left', 'most', 'pile', 'spent']);
   assert.ok(fewestWins > 0, 'sometimes the fewest coins win');
 });
+
+test('bigger orders: every two-step story re-worked in cents', () => {
+  const seen = new Set();
+  for (const lvl of [1, 2]) for (const p of draws('biggerOrder', { lvl }, lvl + 5)) {
+    wellFormed(p, `biggerOrder ${p.variant}`);
+    seen.add(p.variant);
+    if (p.variant === 'tip') {
+      assert.equal(p.kind, 'typed');
+      assert.ok([2000, 5000, 10000, 20000].includes(p.paid));
+      assert.equal(p.answer, p.paid - (p.bill + p.tip));
+      assert.ok(p.answer > 0);
+      for (const a of [p.bill, p.tip, p.paid]) assert.ok(strip(p.say + p.fig).includes(money(a)), money(a));
+    }
+    if (p.variant === 'earned') {
+      assert.equal(p.answer, p.earned - p.costs[0] - p.costs[1]);
+      assert.ok(p.answer > 0);
+    }
+    if (p.variant === 'pitcher') {
+      assert.equal(p.kind, 'mc');
+      assert.equal(p.opts.length, 3);
+      const vals = p.opts.map((o) => cents(strip(o).replace(/ L$/, '')));
+      assert.equal(vals[p.answer], p.total - p.poured[0] - p.poured[1]);
+      assert.ok(vals[p.answer] > 0);
+      assert.ok(vals.includes(p.poured[0] + p.poured[1]), 'one choice stops after the first step');
+      assert.equal(new Set(vals).size, 3);
+    }
+    if (p.variant === 'statements') {
+      assert.equal(p.kind, 'multi');
+      assert.equal(p.opts.length, 5);
+      const price = p.prices;
+      const truth = p.statements.map((s) => s.kind === 'total' ? s.claim === price.reduce((a, b) => a + b, 0)
+        : s.kind === 'pair' ? s.claim === price[s.items[0]] + price[s.items[1]]
+        : price[s.items[0]] > price[s.items[1]] + price[s.items[2]]);
+      assert.deepEqual(truth.map((t, i) => (t ? i : -1)).filter((i) => i >= 0), [...p.answers].sort(), p.opts.map(strip).join(' | '));
+      // Every amount a statement claims is printed in it.
+      p.statements.forEach((s, i) => { if (s.kind !== 'more') assert.ok(strip(p.opts[i]).includes(money(s.claim))); });
+      // No "more than combined" ties.
+      for (const s of p.statements) if (s.kind === 'more') assert.notEqual(price[s.items[0]], price[s.items[1]] + price[s.items[2]]);
+    }
+  }
+  assert.deepEqual([...seen].sort(), ['earned', 'pitcher', 'statements', 'tip']);
+});
