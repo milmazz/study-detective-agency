@@ -449,3 +449,115 @@ test('makeProblem: every job, every level, makes a well-formed problem', () => {
     wellFormed(p, `${job} lvl ${lvl} seed ${seed}`);
   }
 });
+
+/* ---------- progress: tips, shop, receipts, saves ---------- */
+
+import {
+  CATALOG, SLOTS, newSave, loadSave, tipFor, buy, wear, takeOff, finishDay,
+} from '../assets/js/bake-sale-stand-progress.js';
+
+test('progress: tips are 85, 45 and 20 cents, and never negative', () => {
+  assert.equal(tipFor('first'), 85);
+  assert.equal(tipFor('second'), 45);
+  assert.equal(tipFor('shown'), 20);
+  assert.equal(tipFor('nonsense'), 0);
+});
+
+test('progress: the catalogue has 4 outfits and 4 decorations, priced from the tuning file', () => {
+  assert.deepEqual(CATALOG.filter((c) => c.price > 0).map((c) => c.id).sort(),
+    ['beret', 'bowtie', 'glitter-sign', 'hearts', 'mint-awning', 'rainbow-apron', 'stars', 'twinkle']);
+  assert.equal(CATALOG.filter((c) => c.price > 0 && c.shelf === 'outfit').length, 4);
+  assert.equal(CATALOG.filter((c) => c.price > 0 && c.shelf === 'stall').length, 4);
+  for (const c of CATALOG) {
+    assert.ok(SLOTS[c.shelf].includes(c.slot), `${c.id} sits in a ${c.shelf} slot`);
+    if (c.price) { assert.equal(c.price, TUNING.prices[c.id]); assert.notEqual(c.price % 100, 0, 'a decimal price'); }
+  }
+  assert.deepEqual(SLOTS.outfit, ['hat', 'neckwear', 'glasses', 'apron']);
+  assert.deepEqual(SLOTS.stall, ['awning', 'bunting', 'lights', 'tablecloth', 'sign']);
+  const cheapest = Math.min(...CATALOG.filter((c) => c.price).map((c) => c.price));
+  assert.ok(cheapest <= 8 * TUNING.tips.shown + TUNING.dayBonus, 'something is affordable after the worst first day');
+});
+
+test('progress: a new save wears the chef hat and owns nothing to buy', () => {
+  const s = newSave();
+  assert.equal(s.tips, 0);
+  assert.equal(s.days, 0);
+  assert.deepEqual(s.owned, []);
+  assert.equal(s.worn.hat, 'chef-hat');
+  assert.deepEqual(s.missed, []);
+  assert.deepEqual(s.receipts, []);
+  assert.equal(s.today, null);
+});
+
+test('progress: buying prints a register tape, and too little or twice changes nothing', () => {
+  const s = { ...newSave(), tips: 300 };
+  const got = buy(s, 'beret');
+  assert.deepEqual(got.tape, { before: 300, price: 235, after: 65 });
+  assert.equal(got.save.tips, 65);
+  assert.deepEqual(got.save.owned, ['beret']);
+  assert.equal(s.tips, 300, 'the old save is not changed');
+  const again = buy(got.save, 'beret');
+  assert.equal(again.reason, 'owned');
+  assert.equal(again.save, undefined);
+  const poor = buy(got.save, 'stars');
+  assert.equal(poor.need, 465 - 65);
+  assert.equal(buy(s, 'nope').reason, 'unknown');
+  assert.equal(poor.reason, 'short');
+});
+
+test('progress: wearing one thing per slot, and taking it off', () => {
+  let s = { ...newSave(), tips: 1000 };
+  s = buy(s, 'beret').save;
+  s = wear(s, 'beret');
+  assert.equal(s.worn.hat, 'beret');
+  s = wear(s, 'stars');
+  assert.equal(s.worn.glasses, undefined, 'only what is owned');
+  s = wear(s, 'chef-hat');
+  assert.equal(s.worn.hat, 'chef-hat', 'the free chef hat is always there');
+  s = takeOff(s, 'hat');
+  assert.equal(s.worn.hat, undefined);
+  s = buy(s, 'hearts').save;
+  s = wear(s, 'hearts');
+  assert.equal(s.worn.bunting, 'hearts');
+});
+
+test('progress: a day ends with the bonus, and five receipts are kept', () => {
+  let s = newSave();
+  for (let d = 1; d <= 6; d++) {
+    s = { ...s, tips: s.tips + 400 };
+    s = finishDay(s, { day: d, rows: [{ who: 'Pip', job: 'ringUp', how: 'first' }], tips: 400 });
+  }
+  assert.equal(s.days, 6);
+  assert.equal(s.tips, 6 * (400 + TUNING.dayBonus));
+  assert.equal(s.receipts.length, TUNING.receiptsKept);
+  assert.deepEqual(s.receipts.map((x) => x.day), [6, 5, 4, 3, 2], 'newest first');
+  assert.equal(s.receipts[0].bonus, TUNING.dayBonus);
+  assert.equal(s.today, null, 'the day in progress is cleared');
+});
+
+test('progress: a save round-trips, and a broken one never breaks the game', () => {
+  let s = { ...newSave(), tips: 1234 };
+  s = buy(s, 'twinkle').save;
+  s = wear(s, 'twinkle');
+  s = { ...s, missed: ['makeChange'], today: { plan: [{ job: 'ringUp', why: 'base' }], log: [], i: 0 } };
+  s = finishDay({ ...s }, { day: 1, rows: [], tips: 0 });
+  s = { ...s, today: { plan: Array.from({ length: 8 }, () => ({ job: 'ringUp', why: 'base' })), log: [{ job: 'ringUp', how: 'second', who: 'Pip' }], tips: 45, sold: 512 } };
+  assert.deepEqual(loadSave(JSON.stringify(s)), s);
+  for (const raw of [null, '', 'garbage', '[]', '42', '{"v":1,"owned":["nope"],"tips":"x"}',
+    '{"v":1,"tips":-50,"worn":{"hat":"stars","glasses":"stars"},"days":"x","receipts":"no"}',
+    '{"v":1,"today":{"plan":[{"job":"nope"}],"log":[]},"missed":["nope","ringUp"]}']) {
+    const got = loadSave(raw);
+    assert.equal(typeof got.tips, 'number', raw);
+    assert.ok(got.tips >= 0 && Number.isInteger(got.tips), raw);
+    assert.ok(Array.isArray(got.owned) && got.owned.every((id) => CATALOG.some((c) => c.id === id)), raw);
+    assert.ok(Number.isInteger(got.days) && got.days >= 0, raw);
+    assert.ok(Array.isArray(got.receipts), raw);
+    assert.ok(Array.isArray(got.missed) && got.missed.every((j) => JOB_IDS.includes(j)), raw);
+    for (const [slot, id] of Object.entries(got.worn)) {
+      const item = CATALOG.find((c) => c.id === id);
+      assert.ok(item && item.slot === slot && (item.price === 0 || got.owned.includes(id)), `${raw}: ${slot}=${id}`);
+    }
+    assert.ok(got.today === null || got.today.plan.length === TUNING.customersPerDay, raw);
+  }
+  assert.deepEqual(loadSave('{"v":1,"today":{"plan":[{"job":"nope"}],"log":[]},"missed":["nope","ringUp"]}').missed, ['ringUp']);
+});
