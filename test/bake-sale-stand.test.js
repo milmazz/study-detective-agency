@@ -454,7 +454,7 @@ test('makeProblem: every job, every level, makes a well-formed problem', () => {
 /* ---------- progress: tips, shop, receipts, saves ---------- */
 
 import {
-  CATALOG, SLOTS, GIFTS, newSave, loadSave, tipFor, buy, wear, takeOff, finishDay, takeGift,
+  CATALOG, SLOTS, GIFTS, newSave, loadSave, tipFor, buy, wear, takeOff, finishDay, takeGift, rollGift,
 } from '../assets/js/bake-sale-stand-progress.js';
 
 test('progress: tips are 85, 45 and 20 cents, and never negative', () => {
@@ -839,4 +839,61 @@ test('a day’s menu: every Ring it up order comes off it, at that day’s price
       for (const l of p.lines) assert.ok(menu.some((m) => m.id === l.id && m.price === l.price), `${l.one} at ${money(l.price)} is not on the day's menu`);
     }
   }
+});
+
+/* ---------- PR 2: gift days ---------- */
+
+test('gift days: about one day in three, never two in a row, never the first or last customer', () => {
+  const r = rng(2026);
+  let s = newSave(), gifts = 0, prev = false;
+  const N = 3000;
+  for (let d = 0; d < N; d++) {
+    const g = rollGift(s, r);
+    if (g) {
+      gifts++;
+      assert.ok(!prev, `two gift days in a row (day ${d + 1})`);
+      assert.ok(Number.isInteger(g.at) && g.at >= 1 && g.at <= 6, `gift at customer ${g.at + 1}`);
+      assert.ok(GIFTS.includes(g.id));
+    }
+    prev = !!g;
+    s = finishDay({ ...s, today: { plan: [], log: [], tips: 0, sold: 0, gift: g ? { ...g, opened: false } : null } }, { day: d + 1, rows: [], tips: 0 });
+  }
+  const share = gifts / N;
+  assert.ok(share > 0.22 && share < 0.34, `gift days: ${share}`);
+});
+
+test('gift days: never a gift she already has, and none once she has all four', () => {
+  const r = rng(7);
+  let s = { ...newSave(), days: 3, lastGiftDay: -1 };
+  const seen = new Set();
+  for (let k = 0; k < 400 && seen.size < 4; k++) {
+    const g = rollGift(s, r);
+    if (!g) continue;
+    assert.ok(!s.owned.includes(g.id), `${g.id} again`);
+    seen.add(g.id);
+    s = takeGift(s, g.id);
+  }
+  assert.equal(seen.size, 4);
+  for (let k = 0; k < 200; k++) assert.equal(rollGift(s, r), null);
+  assert.equal(rollGift({ ...newSave(), days: 4, lastGiftDay: 4 }, () => 0), null, 'the day after a gift day');
+  assert.ok(rollGift({ ...newSave(), days: 4, lastGiftDay: 3 }, () => 0), 'two days after');
+});
+
+test('gift days: a save from before gifts loads, and a broken gift is dropped, not the day', () => {
+  const old = { v: 1, tips: 300, owned: ['beret'], worn: { hat: 'beret' }, days: 2, missed: [], receipts: [], today: null, muted: false };
+  const got = loadSave(JSON.stringify(old));
+  assert.equal(got.lastGiftDay, -1);
+  assert.deepEqual(got.owned, ['beret']);
+  assert.equal(newSave().lastGiftDay, -1);
+  const plan = Array.from({ length: 8 }, () => ({ job: 'ringUp', why: 'base' }));
+  const day = (gift) => loadSave(JSON.stringify({ ...old, lastGiftDay: 'x', today: { plan, log: [], tips: 0, sold: 0, gift } }));
+  assert.equal(day({ at: 3, id: 'nope', opened: false }).today.gift, null);
+  assert.equal(day({ at: 9, id: 'crown', opened: false }).today.gift, null);
+  assert.equal(day('crown').today.gift, null);
+  assert.deepEqual(day({ at: 3, id: 'crown', opened: true }).today.gift, { at: 3, id: 'crown', opened: true });
+  assert.equal(day(undefined).today.plan.length, 8, 'the day stays');
+  assert.equal(day(undefined).lastGiftDay, -1);
+  const done = finishDay({ ...got, today: { plan, log: [], tips: 0, sold: 0, gift: { at: 2, id: 'medal', opened: true } } }, { day: 3, rows: [], tips: 0 });
+  assert.equal(done.lastGiftDay, 3);
+  assert.equal(finishDay({ ...got, today: { plan, log: [], tips: 0, sold: 0, gift: null } }, { day: 3, rows: [], tips: 0 }).lastGiftDay, -1);
 });
