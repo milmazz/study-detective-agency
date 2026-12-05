@@ -898,6 +898,21 @@ test('gift days: a save from before gifts loads, and a broken gift is dropped, n
   assert.equal(finishDay({ ...got, today: { plan, log: [], tips: 0, sold: 0, gift: null } }, { day: 3, rows: [], tips: 0 }).lastGiftDay, -1);
 });
 
+test('shop: no price is a number from the study guide or the quiz', () => {
+  // The register tape works each purchase out in front of her, so a price is a decimal she reads.
+  for (const [id, price] of Object.entries(TUNING.prices)) assert.ok(!FORBIDDEN.has(price), `${id} costs ${price}¢, a number from the study guide or the quiz`);
+});
+
+test('reading a save: an unopened gift she already owns is dropped, so no box announces nothing', () => {
+  const plan = Array.from({ length: TUNING.customersPerDay }, () => ({ job: 'ringUp', why: 'base' }));
+  const today = (gift) => ({ plan, log: [{ job: 'ringUp', how: 'first', who: 'Fig' }, { job: 'ringUp', how: 'first', who: 'Tofu' }], tips: 0, sold: 0, gift });
+  const owns = { ...newSave(), owned: ['crown'] };
+  assert.equal(loadSave(JSON.stringify({ ...owns, today: today({ at: 1, id: 'crown', opened: false }) })).today.gift, null);
+  assert.deepEqual(loadSave(JSON.stringify({ ...owns, today: today({ at: 1, id: 'crown', opened: true }) })).today.gift, { at: 1, id: 'crown', opened: true }, 'an opened gift stays: it is what she got today');
+  assert.deepEqual(loadSave(JSON.stringify({ ...owns, today: today({ at: 1, id: 'medal', opened: false }) })).today.gift, { at: 1, id: 'medal', opened: false });
+  assert.deepEqual(loadSave(JSON.stringify({ ...owns, today: today({ at: 1, id: 'medal', opened: false }) })).owned, ['crown'], 'nothing she owns is lost');
+});
+
 import { biscuitSVG, stallSVG, itemSVG, giftBoxSVG } from '../assets/js/bake-sale-stand-art.js';
 
 test('art: every item is drawn where it goes, and has a shop picture', () => {
@@ -928,20 +943,4 @@ test('art: both buntings hang on the counter front, drawn over the counter so th
     assert.ok(at > counter, `${id} is drawn before the counter, so the counter covers it`);
     assert.match(s.slice(at, at + 120), /<path d="M40 194q/, `${id}: the string runs along the counter front`);
   }
-});
-
-
-test('shop: no price is a number from the study guide or the quiz', () => {
-  // The register tape works each purchase out in front of her, so a price is a decimal she reads.
-  for (const [id, price] of Object.entries(TUNING.prices)) assert.ok(!FORBIDDEN.has(price), `${id} costs ${price}¢, a number from the study guide or the quiz`);
-});
-
-test('reading a save: an unopened gift she already owns is dropped, so no box announces nothing', () => {
-  const plan = Array.from({ length: TUNING.customersPerDay }, () => ({ job: 'ringUp', why: 'base' }));
-  const today = (gift) => ({ plan, log: [{ job: 'ringUp', how: 'first', who: 'Fig' }, { job: 'ringUp', how: 'first', who: 'Tofu' }], tips: 0, sold: 0, gift });
-  const owns = { ...newSave(), owned: ['crown'] };
-  assert.equal(loadSave(JSON.stringify({ ...owns, today: today({ at: 1, id: 'crown', opened: false }) })).today.gift, null);
-  assert.deepEqual(loadSave(JSON.stringify({ ...owns, today: today({ at: 1, id: 'crown', opened: true }) })).today.gift, { at: 1, id: 'crown', opened: true }, 'an opened gift stays: it is what she got today');
-  assert.deepEqual(loadSave(JSON.stringify({ ...owns, today: today({ at: 1, id: 'medal', opened: false }) })).today.gift, { at: 1, id: 'medal', opened: false });
-  assert.deepEqual(loadSave(JSON.stringify({ ...owns, today: today({ at: 1, id: 'medal', opened: false }) })).owned, ['crown'], 'nothing she owns is lost');
 });
