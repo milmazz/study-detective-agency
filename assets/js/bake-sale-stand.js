@@ -18,7 +18,7 @@
 
   Importing this module has no side effects; the page calls start(content).
 */
-import { biscuitSVG, dottieSVG, stallSVG, customerSVG, CUSTOMER_KINDS, jarSVG, itemSVG, pieceSVG } from './bake-sale-stand-art.js';
+import { biscuitSVG, dottieSVG, stallSVG, customerSVG, CUSTOMER_KINDS, jarSVG, itemSVG, pieceSVG, giftBoxSVG } from './bake-sale-stand-art.js';
 import { VOICE, SFX } from './bake-sale-stand-voice.js';
 
 const SFX_GAIN = { bell: 0.45, register: 0.6, coins: 0.6, cheer: 0.6 };
@@ -218,10 +218,12 @@ export function start(C, opts = {}){
         <button type="button" class="btn" id="shopBtn">🛍️ Shop</button>
         ${S.receipts.length ? '<button type="button" class="btn" id="pastBtn">🧾 Past days</button>' : ''}
       </div>
+      ${giftWaiting() ? `<div class="giftbox" id="giftBox">${giftBoxSVG()}<p><b>🎁 A mystery customer left you a gift box!</b></p><button type="button" class="btn primary" id="openGift">Open it 🎁</button></div>` : ''}
       ${started ? '<div class="overrow" id="overRow"><button type="button" class="btn small-btn" id="overBtn">Start over</button></div>' : ''}
     </div>`;
     $('#openBtn').addEventListener('click', openDay);
     $('#shopBtn').addEventListener('click', showShop);
+    $('#openGift')?.addEventListener('click', openGift);
     $('#pastBtn')?.addEventListener('click', showPast);
     $('#overBtn')?.addEventListener('click', askStartOver);
     if (fromButton) focusTop($('#startTitle'));
@@ -248,7 +250,8 @@ export function start(C, opts = {}){
   const kindOf = (who) => CUSTOMER_KINDS[Math.max(0, C.NAMES.indexOf(who)) % CUSTOMER_KINDS.length];
   function openDay(){
     if (!S.today) {
-      S.today = { plan: C.planDay(S.missed, S.days + 1, Math.random, S.owed), log: [], tips: 0, sold: 0, seed: newSeed() };
+      const gift = opts.rollGift ? opts.rollGift(S) : C.rollGift(S, Math.random);
+      S.today = { plan: C.planDay(S.missed, S.days + 1, Math.random, S.owed), log: [], tips: 0, sold: 0, seed: newSeed(), gift: gift ? { at: gift.at, id: gift.id, opened: false } : null };
       save();
       talk('b_open');
     } else {
@@ -480,11 +483,15 @@ export function start(C, opts = {}){
     const id = how === 'first' ? pick(['b_right1', 'b_right2', 'b_right3', 'b_right4']) : how === 'second' ? pick(['b_second1', 'b_second2']) : pick(['b_shown1', 'b_shown2']);
     const tipPop = `<span class="tippop">+${tip}¢ tip in the jar</span>`;
     fb(`<div class="fbrow">${biscuitSVG(S.worn, how === 'shown' ? 'idle' : 'happy')}<div><strong>${VOICE[id].text}</strong> ${tipPop}${how === 'first' ? '' : '<br>This kind of order will come back, so you can go for the first-try tip.'}</div></div>`, how === 'shown' ? 'oops' : 'good');
-    talk(id);
+    // A mystery customer: Dottie spots the gift box right after Biscuit's line.
+    talk(id, ...(t.gift && t.gift.at === job.i && !t.gift.opened ? ['d_gift'] : []));
     const ex = $('#worked');
     if (how === 'shown') { ex.innerHTML = `<h3 id="workedTitle" tabindex="-1">Biscuit’s worked answer</h3>${p.worked}`; ex.hidden = false; }
     const last = t.log.length >= N;
-    $('#qact').innerHTML = `<button type="button" class="btn primary" id="nextBtn" disabled>${last ? 'Close up for the day 🧾' : 'Next customer 🛎️'}</button>`;
+    const box = t.gift && t.gift.at === job.i && !t.gift.opened
+      ? `<div class="giftbox" id="giftBox">${giftBoxSVG()}<p><b>🎁 ${customer.who} left a gift box!</b> It was a mystery customer. Busy? It’ll wait for you at closing time.</p><button type="button" class="btn" id="openGift">Open it 🎁</button></div>` : '';
+    $('#qact').innerHTML = `${box}<button type="button" class="btn primary" id="nextBtn" disabled>${last ? 'Close up for the day 🧾' : 'Next customer 🛎️'}</button>`;
+    $('#openGift')?.addEventListener('click', openGift);
     const go = $('#nextBtn');
     go.addEventListener('click', () => { if (!last) talk(pick(['b_next1', 'b_next2'])); nextCustomer(); });
     // A shown answer takes focus to its heading, so a held key can't skip it.
@@ -494,7 +501,8 @@ export function start(C, opts = {}){
     later(T.waits.cheer, () => {
       if (!go.isConnected) return;
       go.disabled = false;
-      if (how !== 'shown') go.focus({ preventScroll: true });
+      // An opened gift box keeps the focus on its own "Put it on".
+      if (how !== 'shown' && !$('#giftBox')?.contains(document.activeElement)) go.focus({ preventScroll: true });
       go.scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
     });
   }
@@ -517,19 +525,47 @@ export function start(C, opts = {}){
     }
   }
 
+  /* ---------- a mystery customer's gift box ---------- */
+  function giftWaiting(){ const t = S.today; return !!(t && t.gift && !t.gift.opened && t.log.length > t.gift.at); }
+  function openGift(){
+    const t = S.today, g = t && t.gift;
+    if (!g || g.opened) return;
+    S = C.takeGift(S, g.id); g.opened = true;
+    save(); sfx('cheer');
+    $('#giftBox').innerHTML = revealHTML(g.id);
+    talk('b_gift');
+    wireWear(g.id).focus({ preventScroll: true });
+  }
+  /* What was in the box: the gift, and a button to put it on there and then. */
+  function revealHTML(id, lead = ''){
+    const it = C.CATALOG.find((c) => c.id === id);
+    return `<div class="itemart">${itemSVG(id)}</div><p>${lead}<b>🎁 ${it.name}!</b> The shop doesn’t sell this one. It’s on the Gifts shelf now.</p><button type="button" class="btn primary" id="wearGift">${it.shelf === 'outfit' ? 'Put it on' : 'Hang it up'}</button>`;
+  }
+  function wireWear(id){
+    const it = C.CATALOG.find((c) => c.id === id), wearBtn = $('#wearGift');
+    wearBtn.addEventListener('click', () => {
+      S = C.wear(S, id); save(); drawStall('happy'); seeStall();
+      if (it.shelf === 'outfit') talk('b_wear');
+      wearBtn.disabled = true; wearBtn.textContent = it.shelf === 'outfit' ? 'Wearing ✔' : 'Up ✔';
+    });
+    return wearBtn;
+  }
+
   /* ---------- end of day: the receipt ---------- */
   function endDay(){
     const t = S.today, day = S.days + 1;
     const rows = t.log.map((l) => ({ who: l.who, job: l.job, how: l.how }));
-    S = C.finishDay(S, { day, rows, tips: t.tips, sold: t.sold });
+    const surprise = t.gift && !t.gift.opened ? t.gift.id : null;
+    if (surprise) { S = C.takeGift(S, surprise); t.gift.opened = true; }
+    S = C.finishDay(S, { day, rows, tips: t.tips, sold: t.sold, ...(t.gift ? { gift: t.gift.id } : {}) });
     save();
     customer = null; job = null; setMode('receipt');
     // The jar stays full on the receipt: it is today's jar until the next day opens.
     drawStall(); drawJar(N); drawTips();
     say('The stall is closed for today.');
     const rc = S.receipts[0];
-    showReceipt(rc);
-    talk('b_closed', rc.rows.every((r) => r.how === 'first') ? 'd_allfirst' : 'd_dayend');
+    showReceipt(rc, surprise);
+    talk('b_closed', rc.rows.every((r) => r.how === 'first') ? 'd_allfirst' : 'd_dayend', ...(surprise ? ['b_gift'] : []));
     sfx('cheer');
   }
 
@@ -542,15 +578,18 @@ export function start(C, opts = {}){
       <tbody>${rc.rows.map((r) => `<tr><th scope="row">${r.who}</th><td>${job(r).name}</td><td>${C.SKILLS[job(r).skill] || ''}</td><td><span class="pill ${HOW_PILL[r.how]}">${HOW[r.how]}</span></td></tr>`).join('')}</tbody></table></div>
       <p class="rtotals">First try: <b>${firsts} of ${rc.rows.length}</b> · Tips: <b>${money(rc.tips || 0)}</b> · Thank-you bonus: <b>${money(rc.bonus || 0)}</b></p>
       ${all ? '<p class="allfirst">🌟 Every one first try!</p>' : ''}
+      ${rc.gift && itemName(rc.gift) ? `<p class="rgift">🎁 A mystery customer left a gift box: <b>${itemName(rc.gift)}</b>.</p>` : ''}
     </div>`;
   }
 
-  function showReceipt(rc){
+  function showReceipt(rc, surprise = null){
     counter.innerHTML = `<div class="screenbox">${receiptHTML(rc, 'h2', 'receipt')}
+      ${surprise ? `<div class="giftbox" id="giftBox">${revealHTML(surprise, 'The mystery customer’s gift box, opened at closing time: ')}</div>` : ''}
       <div class="screenbtns"><button type="button" class="btn primary" id="shopBtn">🛍️ Shop</button><button type="button" class="btn" id="openBtn">🧁 Open the stall: day ${S.days + 1}</button><button type="button" class="btn" id="homeBtn">🏠 Stall door</button></div></div>`;
     $('#shopBtn').addEventListener('click', showShop);
     $('#openBtn').addEventListener('click', openDay);
     $('#homeBtn').addEventListener('click', showStart);
+    if (surprise) wireWear(surprise);
     if (!reduce && rc.rows.every((r) => r.how === 'first')) confetti($('#receiptTitle'), 50);
     focusTop($('#receiptTitle'));
   }
@@ -572,18 +611,20 @@ export function start(C, opts = {}){
     const fresh = !counter.querySelector('#shop');
     if (fresh) { tapeHTML = ''; talk('d_shop'); }
     const card = (c) => {
-      const owned = !c.price || S.owned.includes(c.id), on = S.worn[c.slot] === c.id;
+      const owned = c.free || S.owned.includes(c.id), on = S.worn[c.slot] === c.id;
+      if (c.gift && !owned) return `<li class="item gift mystery" data-id="${c.id}"><div class="itemart">${giftBoxSVG()}</div><b class="iname">?</b><span class="price">Found on a gift day</span></li>`;
       const btn = !owned
         ? `<button type="button" class="btn buy" data-id="${c.id}" aria-label="Buy the ${c.name} for ${money(c.price)}">Buy · ${money(c.price)}</button>`
         : `<button type="button" class="btn wear${on ? ' on' : ''}" data-id="${c.id}" aria-pressed="${on}">${on ? (c.shelf === 'outfit' ? 'Wearing ✔' : 'Up ✔') : (c.shelf === 'outfit' ? 'Put it on' : 'Hang it up')}</button>`;
-      return `<li class="item${owned ? ' owned' : ''}" data-id="${c.id}"><div class="itemart">${itemSVG(c.id)}</div><b class="iname">${c.name}</b><span class="price">${c.price ? money(c.price) : 'Free'}</span>${btn}</li>`;
+      return `<li class="item${owned ? ' owned' : ''}${c.gift ? ' gift' : ''}" data-id="${c.id}"><div class="itemart">${itemSVG(c.id)}</div><b class="iname">${c.name}</b><span class="price">${c.gift ? 'A gift' : c.price ? money(c.price) : 'Free'}</span>${btn}</li>`;
     };
-    const shelf = (s) => C.CATALOG.filter((c) => c.shelf === s).map(card).join('');
+    const shelf = (s) => C.CATALOG.filter((c) => c.shelf === s && !c.gift).map(card).join('');
     counter.innerHTML = `<div class="screenbox shop" id="shop">
       <div class="shophead">${dottieSVG('happy')}<div><h2 id="shopTitle" tabindex="-1">🛍️ The shop</h2><p>Your tips: <b class="shoptips">${money(S.tips)}</b></p></div></div>
       <div class="tape" id="tape" aria-live="polite"${tapeHTML ? '' : ' hidden'}>${tapeHTML}</div>
       <h3>For Biscuit</h3><ul class="items">${shelf('outfit')}</ul>
       <h3>For the stall</h3><ul class="items">${shelf('stall')}</ul>
+      <h3>Gifts</h3><p class="small">Mystery customers leave these. The shop never sells them.</p><ul class="items">${C.CATALOG.filter((c) => c.gift).map(card).join('')}</ul>
       <div class="screenbtns"><button type="button" class="btn primary" id="homeBtn">Back to the stall</button></div></div>`;
     $$('#shop .buy').forEach((b) => b.addEventListener('click', () => buyItem(b.dataset.id)));
     $$('#shop .wear').forEach((b) => b.addEventListener('click', () => toggleItem(b.dataset.id)));

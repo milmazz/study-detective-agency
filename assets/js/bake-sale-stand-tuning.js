@@ -29,10 +29,23 @@ const TUNING = {
     twinkle: 395,          // twinkle lights
     'mint-awning': 545,    // mint striped awning
     'glitter-sign': 725,   // glitter sign
+    'cupcake-hat': 590,    // cupcake hat
+    scarf: 360,            // striped scarf
+    'round-specs': 295,    // round specs
+    'cherry-apron': 405,   // cherry apron
+    'gingham-cloth': 480,  // gingham tablecloth
+    'flag-bunting': 335,   // rainbow flag bunting
+    lanterns: 615,         // paper lanterns
+    'lemon-awning': 570,   // lemon striped awning
   },
 
   /* Make change: the most bills and coins her hand holds. Plenty for any change, and it stops a hundred pennies. */
   handMax: 30,
+
+  /* Gift boxes: about one day in three a mystery customer leaves an item the
+     shop doesn't sell. Never on the day after a gift day, so the share of
+     gift days comes out a little under this chance. */
+  gift: { chance: 0.34 },
 
   /* The parent's report: how many days' receipts are kept. */
   receiptsKept: 5,

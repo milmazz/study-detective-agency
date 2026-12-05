@@ -16,7 +16,7 @@ python3 tools/game-audio/night-flight/gen.py
 
 - `bake-sale-stand/` — Biscuit's Bake Sale Stand (`games/math/bake-sale-stand.html`).
   The same tool, copied: `lines.py` holds the fixed lines Dottie and Biscuit
-  say (the welcome, Biscuit's hints and cheers, the shop, the end of the day)
+  say (the welcome, Biscuit's hints and cheers, the shop, the gift box, the end of the day)
   and four sound effects (the door bell, the register, coins in the jar, a
   cheer). The voices are the Decimal Bake Sale video's, from
   `tools/video/videos/dottie-bake-sale/lines.py`. Customers' orders are made

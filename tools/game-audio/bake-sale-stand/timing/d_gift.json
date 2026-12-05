@@ -1,0 +1,46 @@
+{
+ "source": "[excited] Ooh, a mystery customer left a gift box!",
+ "text": "Ooh, a mystery customer left a gift box!",
+ "words": [
+  [
+   "Ooh,",
+   0.144,
+   0.64
+  ],
+  [
+   "a",
+   0.68,
+   0.72
+  ],
+  [
+   "mystery",
+   0.78,
+   1.2
+  ],
+  [
+   "customer",
+   1.262,
+   1.76
+  ],
+  [
+   "left",
+   1.808,
+   2.0
+  ],
+  [
+   "a",
+   2.08,
+   2.16
+  ],
+  [
+   "gift",
+   2.24,
+   2.56
+  ],
+  [
+   "box!",
+   2.72,
+   3.28
+  ]
+ ]
+}

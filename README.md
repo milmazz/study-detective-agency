@@ -20,7 +20,9 @@ Live divisions:
   counting money and making change, two-step money problems, comparing and
   ordering, and decimal models. *Biscuit's Bake Sale Stand* is a study game
   on the same skills: run the stall with Biscuit the puppy, where every
-  customer brings one decimal job, and spend the tips in the shop.
+  customer brings one decimal job, and spend the tips in the shop (eight
+  outfits and eight decorations). About one day in three a mystery customer
+  leaves a gift box with something the shop never sells.
 - **Words Division** (ELA) — author's purpose, central message, figurative
   language, text formatting clues; plus a second file on *Kitoto the Mighty*
   covering retelling, story elements, theme, author's craft, context clues,
@@ -62,7 +64,7 @@ Biscuit's Bake Sale Stand is built the same way: its engine is
 `assets/js/bake-sale-stand.js`; the seven jobs, the answer reading and the
 day planner are in `bake-sale-stand-problems.js`; tips, the shop and the
 save in `bake-sale-stand-progress.js`; the drawings in
-`bake-sale-stand-art.js`; and every tip, price and wait in
+`bake-sale-stand-art.js`; and every tip, price, wait and the gift-day odds in
 `bake-sale-stand-tuning.js`. A day is eight customers; a job missed comes
 back later that day and early the next. Progress is saved in
 `localStorage` under one key, `bake-sale-stand-v1`.
@@ -130,7 +132,8 @@ The suites:
   generator run hundreds of times and its answer re-worked in whole cents,
   each answer once among the choices, exactly two right in a "pick two",
   no number copied from the study guide or the quiz; the day planner's mix
-  and comebacks; tips, the shop's register tape, and reading a broken save.
+  and comebacks; tips, the shop's register tape, gift days (about one in
+  three, never two in a row), every item drawn, and reading a broken save.
 - **`test/spelling-hive.test.js`** — the Spelling Hive's word list and
   helpers: every definition and sentence can be shown without giving the
   spelling away, alternate spellings count, and the answer box tells

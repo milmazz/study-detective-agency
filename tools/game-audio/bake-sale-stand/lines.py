@@ -7,7 +7,7 @@ always agree.
 
 Customers' orders are speech bubbles, not audio: they are made up fresh for
 every customer. These are the fixed lines only: the welcome, Biscuit's hints
-and cheers, the shop, and the end of the day. assets/js/bake-sale-stand.js
+and cheers, the shop, the gift box, and the end of the day. assets/js/bake-sale-stand.js
 names them by id, and test/bake-sale-stand.test.js checks every id it names
 is here, with its sound file.
 
@@ -26,6 +26,7 @@ LINES = [
     ("d_shop", D, "[cheerfully] Welcome to the shop! Spend your tips on something fun."),
     ("d_bought", D, "Great pick! The register tape shows what’s left."),
     ("d_short", D, "[gently] Not quite enough tips yet. Keep selling, and you’ll get there!"),
+    ("d_gift", D, "[excited] Ooh, a mystery customer left a gift box!"),
 
     # ---------- Biscuit: the counter ----------
     ("b_open", B, "[excited] Woof! The stall is open. Here comes our first customer!"),
@@ -44,6 +45,7 @@ LINES = [
     ("b_shown1", B, "[warmly] Let’s work it out together. Here’s how."),
     ("b_shown2", B, "[gently] No worries! Here’s how I’d do it."),
     ("b_wear", B, "[playfully] How do I look?"),
+    ("b_gift", B, "[excited] Woof! The shop doesn’t even sell this one!"),
     ("b_closed", B, "[warmly] Time to close up the stall. Thanks for helping!"),
 ]
 

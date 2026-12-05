@@ -454,7 +454,7 @@ test('makeProblem: every job, every level, makes a well-formed problem', () => {
 /* ---------- progress: tips, shop, receipts, saves ---------- */
 
 import {
-  CATALOG, SLOTS, newSave, loadSave, tipFor, buy, wear, takeOff, finishDay,
+  CATALOG, SLOTS, GIFTS, newSave, loadSave, tipFor, buy, wear, takeOff, finishDay, takeGift, rollGift,
 } from '../assets/js/bake-sale-stand-progress.js';
 
 test('progress: tips are 85, 45 and 20 cents, and never negative', () => {
@@ -464,19 +464,48 @@ test('progress: tips are 85, 45 and 20 cents, and never negative', () => {
   assert.equal(tipFor('nonsense'), 0);
 });
 
-test('progress: the catalogue has 4 outfits and 4 decorations, priced from the tuning file', () => {
-  assert.deepEqual(CATALOG.filter((c) => c.price > 0).map((c) => c.id).sort(),
-    ['beret', 'bowtie', 'glitter-sign', 'hearts', 'mint-awning', 'rainbow-apron', 'stars', 'twinkle']);
-  assert.equal(CATALOG.filter((c) => c.price > 0 && c.shelf === 'outfit').length, 4);
-  assert.equal(CATALOG.filter((c) => c.price > 0 && c.shelf === 'stall').length, 4);
+test('progress: the shop has 8 outfits and 8 decorations, priced from the tuning file, and 4 gifts it never sells', () => {
+  const sold = CATALOG.filter((c) => c.price > 0);
+  assert.deepEqual(sold.map((c) => c.id).sort(), [
+    'beret', 'bowtie', 'cherry-apron', 'cupcake-hat', 'flag-bunting', 'gingham-cloth', 'glitter-sign', 'hearts',
+    'lanterns', 'lemon-awning', 'mint-awning', 'rainbow-apron', 'round-specs', 'scarf', 'stars', 'twinkle']);
+  assert.equal(sold.filter((c) => c.shelf === 'outfit').length, 8);
+  assert.equal(sold.filter((c) => c.shelf === 'stall').length, 8);
+  assert.ok(sold.some((c) => c.slot === 'tablecloth'), 'a tablecloth among them');
+  assert.equal(new Set(sold.map((c) => c.price)).size, 16, 'no two prices the same');
   for (const c of CATALOG) {
     assert.ok(SLOTS[c.shelf].includes(c.slot), `${c.id} sits in a ${c.shelf} slot`);
-    if (c.price) { assert.equal(c.price, TUNING.prices[c.id]); assert.notEqual(c.price % 100, 0, 'a decimal price'); }
+    if (c.price) {
+      assert.equal(c.price, TUNING.prices[c.id]);
+      assert.notEqual(c.price % 100, 0, 'a decimal price');
+      assert.ok(c.price >= 200 && c.price <= 800 && Number.isInteger(c.price), `${c.id} costs ${c.price}`);
+      assert.equal(c.gift, false);
+    }
   }
+  assert.deepEqual([...GIFTS].sort(), ['balloons', 'crown', 'medal', 'sparkle-cloth']);
+  for (const id of GIFTS) {
+    const c = CATALOG.find((x) => x.id === id);
+    assert.ok(c && c.gift && c.price === 0 && !(id in TUNING.prices), `${id} is a gift, never for sale`);
+  }
+  assert.ok(TUNING.gift.chance > 0.25 && TUNING.gift.chance < 0.4, 'about one day in three');
   assert.deepEqual(SLOTS.outfit, ['hat', 'neckwear', 'glasses', 'apron']);
   assert.deepEqual(SLOTS.stall, ['awning', 'bunting', 'lights', 'tablecloth', 'sign']);
-  const cheapest = Math.min(...CATALOG.filter((c) => c.price).map((c) => c.price));
+  const cheapest = Math.min(...sold.map((c) => c.price));
   assert.ok(cheapest <= 8 * TUNING.tips.shown + TUNING.dayBonus, 'something is affordable after the worst first day');
+});
+
+test('progress: a gift can be worn once she has it, but never bought', () => {
+  const s = { ...newSave(), tips: 5000 };
+  const r = buy(s, 'crown');
+  assert.equal(r.save, undefined);
+  assert.equal(r.reason, 'unknown');
+  assert.deepEqual(wear(s, 'crown'), s, 'not hers yet');
+  const got = takeGift(s, 'crown');
+  assert.equal(got.tips, 5000, 'a gift costs nothing');
+  assert.deepEqual(takeGift(got, 'crown').owned, ['crown'], 'one copy');
+  assert.equal(wear(got, 'crown').worn.hat, 'crown');
+  assert.deepEqual(loadSave(JSON.stringify(wear(got, 'crown'))).worn, { hat: 'crown' }, 'a worn gift survives a reload');
+  assert.deepEqual(takeGift(s, 'beret').owned, [], 'only gifts are given');
 });
 
 test('progress: a new save wears the chef hat and owns nothing to buy', () => {
@@ -809,5 +838,94 @@ test('a day’s menu: every Ring it up order comes off it, at that day’s price
       const p = makeProblem('ringUp', r, { lvl: levelFor(day, i), menu, who: NAMES[i] });
       for (const l of p.lines) assert.ok(menu.some((m) => m.id === l.id && m.price === l.price), `${l.one} at ${money(l.price)} is not on the day's menu`);
     }
+  }
+});
+
+/* ---------- PR 2: gift days ---------- */
+
+test('gift days: about one day in three, never two in a row, never the first or last customer', () => {
+  const r = rng(2026);
+  let s = newSave(), gifts = 0, prev = false;
+  const N = 3000;
+  for (let d = 0; d < N; d++) {
+    const g = rollGift(s, r);
+    if (g) {
+      gifts++;
+      assert.ok(!prev, `two gift days in a row (day ${d + 1})`);
+      assert.ok(Number.isInteger(g.at) && g.at >= 1 && g.at <= 6, `gift at customer ${g.at + 1}`);
+      assert.ok(GIFTS.includes(g.id));
+    }
+    prev = !!g;
+    s = finishDay({ ...s, today: { plan: [], log: [], tips: 0, sold: 0, gift: g ? { ...g, opened: false } : null } }, { day: d + 1, rows: [], tips: 0 });
+  }
+  const share = gifts / N;
+  assert.ok(share > 0.22 && share < 0.34, `gift days: ${share}`);
+});
+
+test('gift days: never a gift she already has, and none once she has all four', () => {
+  const r = rng(7);
+  let s = { ...newSave(), days: 3, lastGiftDay: -1 };
+  const seen = new Set();
+  for (let k = 0; k < 400 && seen.size < 4; k++) {
+    const g = rollGift(s, r);
+    if (!g) continue;
+    assert.ok(!s.owned.includes(g.id), `${g.id} again`);
+    seen.add(g.id);
+    s = takeGift(s, g.id);
+  }
+  assert.equal(seen.size, 4);
+  for (let k = 0; k < 200; k++) assert.equal(rollGift(s, r), null);
+  assert.equal(rollGift({ ...newSave(), days: 4, lastGiftDay: 4 }, () => 0), null, 'the day after a gift day');
+  assert.ok(rollGift({ ...newSave(), days: 4, lastGiftDay: 3 }, () => 0), 'two days after');
+});
+
+test('gift days: a save from before gifts loads, and a broken gift is dropped, not the day', () => {
+  const old = { v: 1, tips: 300, owned: ['beret'], worn: { hat: 'beret' }, days: 2, missed: [], receipts: [], today: null, muted: false };
+  const got = loadSave(JSON.stringify(old));
+  assert.equal(got.lastGiftDay, -1);
+  assert.deepEqual(got.owned, ['beret']);
+  assert.equal(newSave().lastGiftDay, -1);
+  const plan = Array.from({ length: 8 }, () => ({ job: 'ringUp', why: 'base' }));
+  const day = (gift) => loadSave(JSON.stringify({ ...old, lastGiftDay: 'x', today: { plan, log: [], tips: 0, sold: 0, gift } }));
+  assert.equal(day({ at: 3, id: 'nope', opened: false }).today.gift, null);
+  assert.equal(day({ at: 9, id: 'crown', opened: false }).today.gift, null);
+  assert.equal(day('crown').today.gift, null);
+  assert.deepEqual(day({ at: 3, id: 'crown', opened: true }).today.gift, { at: 3, id: 'crown', opened: true });
+  assert.equal(day(undefined).today.plan.length, 8, 'the day stays');
+  assert.equal(day(undefined).lastGiftDay, -1);
+  const done = finishDay({ ...got, today: { plan, log: [], tips: 0, sold: 0, gift: { at: 2, id: 'medal', opened: true } } }, { day: 3, rows: [], tips: 0 });
+  assert.equal(done.lastGiftDay, 3);
+  assert.equal(finishDay({ ...got, today: { plan, log: [], tips: 0, sold: 0, gift: null } }, { day: 3, rows: [], tips: 0 }).lastGiftDay, -1);
+});
+
+import { biscuitSVG, stallSVG, itemSVG, giftBoxSVG } from '../assets/js/bake-sale-stand-art.js';
+
+test('art: every item is drawn where it goes, and has a shop picture', () => {
+  for (const c of CATALOG) {
+    if (c.shelf === 'outfit') {
+      assert.match(biscuitSVG({ [c.slot]: c.id }), new RegExp(`data-worn="${c.id}"`), `${c.id} on Biscuit`);
+      assert.match(stallSVG({ [c.slot]: c.id }), new RegExp(`data-worn="${c.id}"`), `${c.id} on Biscuit at the stall`);
+    } else {
+      const s = stallSVG({ [c.slot]: c.id });
+      assert.match(s, new RegExp(`data-part="${c.id}"`), `${c.id} on the stall`);
+      if (c.slot === 'tablecloth') assert.doesNotMatch(s, /plain-cloth/, `${c.id} replaces the plain cloth`);
+      if (c.slot === 'awning') assert.doesNotMatch(s, /plain-awning/, `${c.id} replaces the plain awning`);
+    }
+    const icon = itemSVG(c.id);
+    assert.match(icon, /^<svg [^>]*viewBox="-?[\d.]+ -?[\d.]+ [\d.]+ [\d.]+"/, `${c.id} has a shop picture`);
+    assert.ok(icon.length > 200, `${c.id}'s picture is empty`);
+  }
+  assert.match(stallSVG({}), /plain-cloth/);
+  assert.match(giftBoxSVG(), /^<svg /);
+});
+
+test('art: both buntings hang on the counter front, drawn over the counter so they show', () => {
+  // Hung at head height they crossed Biscuit's face; drawn before the counter they hid behind it.
+  for (const id of ['hearts', 'flag-bunting']) {
+    const s = stallSVG({ bunting: id });
+    const at = s.indexOf(`data-part="${id}"`), counter = s.indexOf('y="160" width="276" height="64"');
+    assert.ok(counter > 0, 'the counter was not found in the stall');
+    assert.ok(at > counter, `${id} is drawn before the counter, so the counter covers it`);
+    assert.match(s.slice(at, at + 120), /<path d="M40 194q/, `${id}: the string runs along the counter front`);
   }
 });

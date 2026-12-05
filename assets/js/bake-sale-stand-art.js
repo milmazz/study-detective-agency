@@ -24,6 +24,12 @@ const OUTFIT = {
   beret: `<path d="M30 38q4-20 30-22q30 0 32 16q-2 8-30 10q-28 0-32-4z" fill="#FF5F7E" stroke="${INK}" stroke-width="2.5"/><path d="M58 17q-2-7 3-9" stroke="#2F9E5B" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M60 15q8-6 12 0q-6 3-12 0z" fill="#3DBB6E" stroke="${INK}" stroke-width="1.5"/><g fill="#FFF3C9"><ellipse cx="44" cy="30" rx="1.6" ry="2.4"/><ellipse cx="56" cy="26" rx="1.6" ry="2.4"/><ellipse cx="70" cy="27" rx="1.6" ry="2.4"/><ellipse cx="80" cy="33" rx="1.6" ry="2.4"/><ellipse cx="62" cy="35" rx="1.6" ry="2.4"/></g>`,
   bowtie: `<path d="M60 101l-15-9v18zM60 101l15-9v18z" fill="#4DA3FF" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><g fill="#fff"><circle cx="50" cy="97" r="1.8"/><circle cx="51" cy="105" r="1.8"/><circle cx="70" cy="97" r="1.8"/><circle cx="69" cy="105" r="1.8"/></g><circle cx="60" cy="101" r="4.5" fill="#2F7FD6" stroke="${INK}" stroke-width="2"/>`,
   stars: `<path d="M58 61h4" stroke="${INK}" stroke-width="3"/>${[49, 71].map((x) => `<path d="${star(x, 62, 12, 5.5)}" fill="#2B2440" stroke="#FF5FA2" stroke-width="3" stroke-linejoin="round"/><path d="M${x - 4} ${58}l3 -2" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>`).join('')}`,
+  'cupcake-hat': `<path d="M40 42l4-14h32l4 14z" fill="#FF8FB1" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M50 29l-1 13M60 29v13M70 29l1 13" stroke="#D63F86" stroke-width="2"/><path d="M38 29q0-20 22-20q22 0 22 20q-3 4-7 1q-4 4-8 0q-4 4-7 0q-4 4-7 0q-4 4-8 0q-4 3-7-1z" fill="#FFF3C9" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><g stroke-width="2.5" stroke-linecap="round"><path d="M48 18l3 2" stroke="#5DA9FF"/><path d="M66 15l3-1" stroke="#4FCB9F"/><path d="M57 22l-2 2" stroke="#FF5F7E"/><path d="M73 22l2 2" stroke="#A77BF3"/></g><circle cx="60" cy="7" r="4.5" fill="#E0303F" stroke="${INK}" stroke-width="2"/><path d="M60 3q2-5 6-5" stroke="#2F9E5B" stroke-width="2" fill="none"/>`,
+  scarf: `<path d="M35 95q25 11 50 0v10q-25 11-50 0z" fill="#5DA9FF" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M43 97.5v9.5M52 99.5v10M68 99.5v10M77 97.5v9.5" stroke="#fff" stroke-width="3"/><path d="M68 104l5 26h-11l-1-24z" fill="#5DA9FF" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M65 113h7M66 121h7" stroke="#fff" stroke-width="3"/><path d="M62 130l-1 4M66 130v4M70 130l1 4" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`,
+  'round-specs': `<g fill="#DDF3FF" fill-opacity=".45" stroke="#7A4B9E" stroke-width="3"><circle cx="49" cy="61" r="9.5"/><circle cx="71" cy="61" r="9.5"/></g><path d="M58.5 60q1.5-3 3 0M39.5 59l-8-3M80.5 59l8-3" stroke="#7A4B9E" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 57l3-3M66 57l3-3" stroke="#fff" stroke-width="2" stroke-linecap="round"/>`,
+  'cherry-apron': `<path d="M47 106l-6-10M73 106l6-10" stroke="#fff" stroke-width="3"/><path d="M42 106h36l5 42h-46z" fill="#FFFFFF" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M37.5 142h45" stroke="#FF5F7E" stroke-width="4"/>${[[50, 118], [68, 116], [58, 132]].map(([x, y]) => `<path d="M${x} ${y - 4}q3-8 8-9M${x + 7} ${y - 3}q0-6 1-10" stroke="#2F9E5B" stroke-width="1.8" fill="none"/><circle cx="${x}" cy="${y}" r="4" fill="#E0303F" stroke="${INK}" stroke-width="1.5"/><circle cx="${x + 7}" cy="${y + 1}" r="4" fill="#E0303F" stroke="${INK}" stroke-width="1.5"/>`).join('')}`,
+  crown: `<path d="M37 40l-3-24l13 10l13-17l13 17l13-10l-3 24z" fill="#FFC531" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><rect x="37" y="34" width="46" height="7" fill="#F2A900" stroke="${INK}" stroke-width="2"/><circle cx="60" cy="27" r="4" fill="#FF5F7E" stroke="${INK}" stroke-width="1.5"/><circle cx="46" cy="31" r="2.8" fill="#5DA9FF" stroke="${INK}" stroke-width="1.2"/><circle cx="74" cy="31" r="2.8" fill="#4FCB9F" stroke="${INK}" stroke-width="1.2"/><circle cx="34" cy="16" r="2.5" fill="#FFE066" stroke="${INK}" stroke-width="1.2"/><circle cx="60" cy="9" r="2.5" fill="#FFE066" stroke="${INK}" stroke-width="1.2"/><circle cx="86" cy="16" r="2.5" fill="#FFE066" stroke="${INK}" stroke-width="1.2"/>`,
+  medal: `<path d="M47 92l9 8h8l9-8" fill="none" stroke="#D63F86" stroke-width="6" stroke-linejoin="round"/><circle cx="60" cy="106" r="9" fill="#FFC531" stroke="${INK}" stroke-width="2.5"/><path d="${star(60, 106, 6, 2.6)}" fill="#FFF3C9" stroke="#C98A00" stroke-width="1"/>`,
   'rainbow-apron': `<path d="M47 106l-6-10M73 106l6-10" stroke="#fff" stroke-width="3"/>${['#FF6B6B', '#FFB347', '#FFE066', '#6BD47F', '#5DA9FF', '#A77BF3'].map((c, k) => `<rect x="${42 - k}" y="${106 + k * 7}" width="${36 + k * 2}" height="7.2" fill="${c}"/>`).join('')}<path d="M42 106h36l5 42h-46z" fill="none" stroke="${INK}" stroke-width="2.5"/><rect x="52" y="124" width="16" height="10" rx="2" fill="none" stroke="#fff" stroke-width="2"/>`,
 };
 
@@ -103,12 +109,57 @@ const STALL = {
     for (let k = 0; k < 9; k++) { const x = 70 + k * 26, y = 197 + 4 * Math.sin((k / 8) * Math.PI); h += `<path d="M${x} ${y + 4}c-6-8-16-2-10 6l10 10l10-10c6-8-4-14-10-6z" fill="${cols[k % 3]}" stroke="${INK}" stroke-width="1.5"/>`; }
     return `<g data-part="hearts"><path d="M40 194q134 12 268 0" stroke="${INK}" stroke-width="2" fill="none"/>${h}</g>`;
   },
-  cloth(){
+  cloth(id = 'plain-cloth'){
+    const look = {
+      'plain-cloth': { base: '#FFFFFF', hem: '#FFFFFF', edge: '#F4A3C4', over: '' },
+      'gingham-cloth': { base: '#FFFFFF', hem: '#FF9AA8', edge: '#E0303F', over: gingham() },
+      'sparkle-cloth': { base: '#C9B3F5', hem: '#B79CF2', edge: '#8E5BD6', over: sparkles() },
+    }[id];
     let hem = '';
-    for (let k = 0; k < 12; k++) hem += `<path d="M${36 + k * 23} 188a11.5 11.5 0 0 0 23 0z" fill="#FFFFFF" stroke="#F4A3C4" stroke-width="2"/>`;
-    return `<g data-part="plain-cloth"><rect x="36" y="160" width="276" height="28" fill="#FFFFFF"/>${hem}<path d="M36 160h276" stroke="#F4A3C4" stroke-width="3"/></g>`;
+    for (let k = 0; k < 12; k++) hem += `<path d="M${36 + k * 23} 188a11.5 11.5 0 0 0 23 0z" fill="${look.hem}" stroke="${look.edge}" stroke-width="2"/>`;
+    return `<g data-part="${id}"><rect x="36" y="160" width="276" height="28" fill="${look.base}"/>${look.over}${hem}<path d="M36 160h276" stroke="${look.edge}" stroke-width="3"/></g>`;
+  },
+  flags(){
+    const cols = ['#FF6B6B', '#FFB347', '#FFE066', '#6BD47F', '#5DA9FF', '#A77BF3'];
+    let f = '';
+    for (let k = 0; k < 10; k++) { const x = 58 + k * 25.8, t = (x - 40) / 268, y = 194 + 24 * t * (1 - t); f += `<path d="M${x - 9} ${y.toFixed(1)}h18l-9 17z" fill="${cols[k % 6]}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`; }
+    return `<g data-part="flag-bunting"><path d="M40 194q134 12 268 0" stroke="${INK}" stroke-width="2" fill="none"/>${f}</g>`;
+  },
+  balloons(){
+    const b = (x, y, c) => `<path d="M${x} ${y + 13}q-3 14 3 30" stroke="${INK}" stroke-width="1.5" fill="none"/><ellipse cx="${x}" cy="${y}" rx="10" ry="12.5" fill="${c}" stroke="${INK}" stroke-width="2"/><path d="M${x - 2} ${y + 12}l2 3l2-3z" fill="${c}" stroke="${INK}" stroke-width="1.2"/><path d="M${x - 5} ${y - 6}q2-4 5-4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>`;
+    return `<g data-part="balloons">${b(36, 74, '#FF5F7E')}${b(54, 66, '#FFE066')}${b(46, 92, '#5DA9FF')}${b(290, 66, '#4FCB9F')}${b(308, 76, '#A77BF3')}${b(298, 94, '#FF9DC2')}</g>`;
+  },
+  lanterns(){
+    const cols = ['#FF5F7E', '#FFC531', '#4FCB9F', '#5DA9FF', '#A77BF3'];
+    let l = '';
+    for (let k = 0; k < 6; k++) { const x = 62 + k * 44, y = 84 + (k % 2) * 4, c = cols[k % 5]; l += `<path d="M${x} ${y - 12}v5" stroke="${INK}" stroke-width="2"/><rect x="${x - 5}" y="${y - 8}" width="10" height="3" fill="${INK}"/><ellipse class="bulb" style="--k:${k}" cx="${x}" cy="${y + 5}" rx="11" ry="13" fill="${c}" stroke="${INK}" stroke-width="2"/><path d="M${x - 6} ${y - 6}q-3 11 0 22M${x + 6} ${y - 6}q3 11 0 22" stroke="${INK}" stroke-width="1" fill="none" opacity=".5"/><rect x="${x - 5}" y="${y + 17}" width="10" height="3" fill="${INK}"/>`; }
+    return `<g data-part="lanterns"><path d="M36 70q68 14 136 2q68-12 136 2" stroke="${INK}" stroke-width="2" fill="none"/>${l}</g>`;
   },
 };
+function gingham(){
+  let g = '';
+  for (let k = 0; k < 12; k++) g += `<rect x="${36 + k * 23}" y="160" width="11.5" height="28" fill="#FF9AA8" opacity=".55"/>`;
+  return `${g}<rect x="36" y="167" width="276" height="7" fill="#FF9AA8" opacity=".55"/><rect x="36" y="181" width="276" height="7" fill="#FF9AA8" opacity=".55"/>`;
+}
+function sparkles(){
+  let s = '';
+  for (let k = 0; k < 10; k++) { const x = 48 + k * 28, y = 168 + (k % 2) * 10; s += `<path d="M${x} ${y - 5}l1.4 3.6l3.6 1.4l-3.6 1.4l-1.4 3.6l-1.4-3.6l-3.6-1.4l3.6-1.4z" fill="#FFF3C9"/>`; }
+  return s;
+}
+/* Each decoration by its item id: what stallSVG hangs and what the shop shows. */
+const DECOR = {
+  'mint-awning': () => STALL.awning('#8FE3C6', 'mint-awning'),
+  'lemon-awning': () => STALL.awning('#FFE066', 'lemon-awning'),
+  'glitter-sign': () => STALL.sign('glitter-sign'),
+  twinkle: () => STALL.lights(),
+  lanterns: () => STALL.lanterns(),
+  hearts: () => STALL.bunting(),
+  'flag-bunting': () => STALL.flags(),
+  balloons: () => STALL.balloons(),
+  'gingham-cloth': () => STALL.cloth('gingham-cloth'),
+  'sparkle-cloth': () => STALL.cloth('sparkle-cloth'),
+};
+const hang = (id) => (DECOR[id] ? DECOR[id]() : '');
 
 const treats = `<g aria-hidden="true">
   <path d="M64 158l-6-18h28l-6 18z" fill="#FF8FB1" stroke="${INK}" stroke-width="2"/><path d="M56 141q0-14 16-16q16 2 16 16z" fill="#FFF3C9" stroke="${INK}" stroke-width="2"/><circle cx="72" cy="122" r="4" fill="#E0303F" stroke="${INK}" stroke-width="1.5"/>
@@ -120,14 +171,14 @@ const treats = `<g aria-hidden="true">
  * parts = { mood, customer: kind or null, arriving }.
  */
 export function stallSVG(worn = {}, { mood = 'idle', customer = null, arriving = false } = {}){
-  const awning = worn.awning === 'mint-awning' ? STALL.awning('#8FE3C6', 'mint-awning') : STALL.awning('#FF9DC2', 'plain-awning');
   return `<svg class="stall-svg" viewBox="0 0 420 250" aria-hidden="true" focusable="false">
   <rect width="420" height="250" fill="var(--sky)"/><rect y="222" width="420" height="28" fill="var(--ground)"/>
   <rect x="44" y="40" width="10" height="184" fill="${WOOD_DARK}" stroke="${INK}" stroke-width="2"/><rect x="288" y="40" width="10" height="184" fill="${WOOD_DARK}" stroke="${INK}" stroke-width="2"/>
+  ${hang(worn.lights)}
   <g transform="translate(112 58) scale(.92)">${biscuitG(worn, mood)}</g>
   <rect x="36" y="160" width="276" height="64" fill="${WOOD}" stroke="${INK}" stroke-width="2.5"/>
-  ${STALL.cloth()}${treats}
-  ${awning}${worn.lights === 'twinkle' ? STALL.lights() : ''}${worn.bunting === 'hearts' ? STALL.bunting() : ''}${STALL.sign(worn.sign)}
+  ${DECOR[worn.tablecloth] ? hang(worn.tablecloth) : STALL.cloth()}${treats}${hang(worn.bunting)}
+  ${DECOR[worn.awning] ? hang(worn.awning) : STALL.awning('#FF9DC2', 'plain-awning')}${STALL.sign(worn.sign)}
   ${customer ? `<g transform="translate(316 100)"><g class="cust${arriving ? ' arriving' : ''}">${customerG(customer)}</g></g>` : ''}
 </svg>`;
 }
@@ -180,15 +231,26 @@ export function jarSVG(filled, total){
 /* Outfit items are shown on a close-up of Biscuit's box; decorations as a piece of the stall. */
 const ICON_BOX = {
   'chef-hat': '24 2 72 44', beret: '24 6 72 40', bowtie: '36 84 48 34', stars: '30 44 60 36', 'rainbow-apron': '28 92 64 58',
+  'cupcake-hat': '30 0 60 46', scarf: '30 86 60 50', 'round-specs': '28 48 64 28', 'cherry-apron': '30 92 60 58', crown: '28 4 64 40', medal: '40 86 40 32',
   'mint-awning': '30 24 120 52', 'glitter-sign': '102 0 138 38', hearts: '56 186 132 38', twinkle: '34 64 130 28',
+  'lemon-awning': '30 24 120 52', 'flag-bunting': '44 188 132 36', lanterns: '34 64 130 52', balloons: '22 50 46 90',
+  'gingham-cloth': '34 156 140 46', 'sparkle-cloth': '34 156 140 46',
 };
 export function itemSVG(id){
   const box = ICON_BOX[id];
   if (!box) return '';
-  const art = OUTFIT[id] ? OUTFIT[id]
-    : id === 'mint-awning' ? STALL.awning('#8FE3C6', 'icon') : id === 'glitter-sign' ? STALL.sign('glitter-sign')
-      : id === 'hearts' ? STALL.bunting() : STALL.lights();
+  const art = OUTFIT[id] || hang(id);
   return `<svg class="item-svg" viewBox="${box}" aria-hidden="true" focusable="false">${art.replace(/data-part="[^"]*"/g, '')}</svg>`;
+}
+
+/** A mystery customer's gift box, wrapped, with a bow. */
+export function giftBoxSVG(){
+  return `<svg class="giftbox-svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+  <rect x="16" y="44" width="68" height="48" rx="4" fill="#B79CF2" stroke="${INK}" stroke-width="3"/>
+  <rect x="10" y="32" width="80" height="16" rx="4" fill="#C9B3F5" stroke="${INK}" stroke-width="3"/>
+  <rect x="44" y="32" width="12" height="60" fill="#FFC531" stroke="${INK}" stroke-width="2.5"/>
+  <path d="M50 32q-22-22-26-6q-2 8 26 6zM50 32q22-22 26-6q2 8-26 6z" fill="#FFC531" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+</svg>`;
 }
 
 /* ---------- the cash drawer ---------- */
