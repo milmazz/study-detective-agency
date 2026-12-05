@@ -16,6 +16,8 @@
   Pure data and functions; importing this module has no side effects.
 */
 
+import { columnWork } from './decimal-bake-sale-content.js';
+
 /* ---------- small helpers ---------- */
 
 /** A seeded random source (mulberry32), so a test failure can be replayed. */
@@ -90,4 +92,184 @@ export const SKILLS = {
 };
 export const JOB_IDS = ['ringUp', 'checkTape', 'makeChange', 'countPayment', 'biggerOrder', 'stockShelf', 'fillTrays'];
 
-export const _internal = { int, pick, shuffle, placesOf, ok };
+
+/** Did adding these (hundredths) need a regroup in the first `cols` columns (hundredths, tenths, ones, tens)? */
+function regroupsAdd(list, cols = 4){
+  let carry = 0;
+  for (let k = 0; k < cols; k++) {
+    const col = list.reduce((s, h) => s + Math.floor(h / 10 ** k) % 10, 0) + carry;
+    if (col >= 10) return true;
+    carry = Math.floor(col / 10);
+  }
+  return false;
+}
+/** Did a - b need a regroup? */
+function regroupsSub(a, b){
+  for (let k = 0; k < 4; k++) if (Math.floor(a / 10 ** k) % 10 < Math.floor(b / 10 ** k) % 10) return true;
+  return false;
+}
+const MINUS = '\u2212';
+
+/*
+  The worked answer for a sum or a difference: the numbers in columns with the
+  points lined up and the empty places filled with zeros, then each column
+  said out loud (columnWork, from the Bake Sale's own "line up the points"
+  station). The digit table is for the eye; a screen reader hears the sum as
+  one sentence instead.
+*/
+export function workedColumns(hs, op){
+  const W = columnWork(hs.map((h) => h / 100), op === '+' ? '+' : '-');
+  const res = op === '+' ? hs.reduce((s, h) => s + h, 0) : hs[0] - hs[1];
+  const width = Math.max(...hs.concat(res).map((h) => dec(h, 2).length));
+  const row = (h, sign) => `<tr><td class="cop">${sign}</td>${dec(h, 2).padStart(width, ' ').split('').map((c) => `<td${c === '.' ? ' class="cpt"' : ''}>${c === ' ' ? '' : c}</td>`).join('')}</tr>`;
+  const sign = op === '+' ? '+' : MINUS;
+  const said = hs.map((h) => dec(h, 2)).join(` ${op === '+' ? 'plus' : 'minus'} `) + ` equals ${dec(res, 2)}`;
+  return `<div class="colwork"><p class="vh">${said}.</p><table aria-hidden="true">${hs.map((h, i) => row(h, i === hs.length - 1 ? sign : '')).join('')}<tr class="cbar"><td colspan="${width + 1}"></td></tr>${row(res, '')}</table>` +
+    `<ol class="csteps"><li>Line up the decimal points. Fill the empty places with zeros: ${hs.map((h) => dec(h, 2)).join(', ')}.</li>${W.steps.map((s) => `<li>${s.note}</li>`).join('')}<li>Bring the point straight down: <b>${dec(res, 2)}</b>.</li></ol></div>`;
+}
+
+/* ---------- the menu board ---------- */
+
+/* [id, one, many, emoji, lowest price, highest price]. Prices are in cents. */
+const TREATS = [
+  ['cookie', 'cookie', 'cookies', '🍪', 45, 95],
+  ['donut', 'donut', 'donuts', '🍩', 70, 185],
+  ['lemonade', 'lemonade', 'lemonades', '🥤', 85, 195],
+  ['pretzel', 'pretzel', 'pretzels', '🥨', 95, 245],
+  ['brownie', 'brownie', 'brownies', '🍫', 110, 265],
+  ['croissant', 'croissant', 'croissants', '🥐', 140, 295],
+  ['cupcake', 'cupcake', 'cupcakes', '🧁', 150, 345],
+  ['pie', 'slice of pie', 'slices of pie', '🥧', 240, 465],
+  ['bread', 'loaf of banana bread', 'loaves of banana bread', '🍞', 420, 790],
+  ['cake', 'birthday cake', 'birthday cakes', '🎂', 1240, 2480],
+];
+const NUM_WORD = ['zero', 'one', 'two', 'three'];
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+
+/** A price between lo and hi (cents) that ends in a zero ($2.50) or doesn't ($0.75), never a whole dollar or a guide number. */
+function price(r, lo, hi, zero, taken = new Set()){
+  for (let tries = 0; tries < 200; tries++) {
+    let c = int(r, lo, hi);
+    if (zero) c = Math.round(c / 10) * 10; else if (c % 10 === 0) c += c + 1 <= hi ? 1 : -1;
+    if (c % 100 && ok(c) && !taken.has(c) && c >= lo - 10 && c <= hi + 10) return c;
+  }
+  throw new Error(`no price between ${lo} and ${hi}`);
+}
+
+/**
+  The day's menu board: six treats, at least two prices ending in a zero
+  ($2.50) and at least two that don't ($0.75), so the points have to line up.
+  A birthday cake is on the board only at test level (lvl 2).
+*/
+export function makeMenu(r = Math.random, lvl = 2){
+  const pool = shuffle(TREATS.filter((t) => lvl >= 2 || t[0] !== 'cake'), r).slice(0, 6);
+  const zeros = shuffle([true, true, false, false, r() < 0.5, r() < 0.5], r);
+  const taken = new Set();
+  return pool.map(([id, one, many, emoji, lo, hi], i) => {
+    const c = price(r, lo, hi, zeros[i], taken);
+    taken.add(c);
+    return { id, one, many, emoji, price: c };
+  });
+}
+const orderWords = (lines) => {
+  const parts = lines.map((l) => (l.qty === 1 ? `${/^[aeiou]/.test(l.one) ? 'an' : 'a'} ${l.one}` : `${NUM_WORD[l.qty]} ${l.many}`));
+  return parts.length === 1 ? parts[0] : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1];
+};
+function ticket(lines){
+  return `<table class="ticket"><caption>The order</caption><tbody>${lines.map((l) =>
+    `<tr><th scope="row"><span aria-hidden="true">${l.emoji}</span> ${cap(l.qty === 1 ? l.one : l.many)}</th><td>${l.qty > 1 ? `${l.qty} × ` : ''}${money(l.price)}${l.qty > 1 ? ' each' : ''}</td></tr>`).join('')}</tbody></table>`;
+}
+
+/* ---------- add and subtract: Ring it up ---------- */
+
+function ringUp(r = Math.random, { lvl = 2, menu } = {}){
+  const board = menu || makeMenu(r, lvl);
+  for (let tries = 0; ; tries++) {
+    let lines;
+    if (lvl === 0) {
+      const cheap = board.filter((m) => m.price <= 300);
+      const two = shuffle(cheap.length >= 2 ? cheap : board.slice().sort((a, b) => a.price - b.price).slice(0, 2), r).slice(0, 2);
+      lines = two.map((m) => ({ ...m, qty: 1 }));
+    } else if (r() < 0.35) {
+      const [a, b] = shuffle(board, r);
+      lines = [{ ...a, qty: 2 }, { ...b, qty: 1 }];
+    } else {
+      lines = shuffle(board, r).slice(0, r() < 0.5 ? 2 : 3).map((m) => ({ ...m, qty: 1 }));
+    }
+    const list = lines.flatMap((l) => Array(l.qty).fill(l.price));
+    // Test level regroups in the hundredths or the tenths: that is the whole point of lining up.
+    if (lvl > 0 && !regroupsAdd(list, 2) && tries < 100) continue;
+    if (lvl === 0 && lines.some((l) => l.price > 300) && tries < 100) continue;
+    const total = list.reduce((s, h) => s + h, 0), double = lines.some((l) => l.qty > 1);
+    return { job: 'ringUp', kind: 'typed', unit: '$', lines,
+      say: `${cap(orderWords(lines))}, please!`,
+      q: 'Ring up the order. What is the total?',
+      fig: ticket(lines),
+      answer: total,
+      hint: `Write the prices one under the other with the decimal points lined up. Add the pennies (hundredths) first, then the dimes (tenths), then the dollars, and regroup when a column makes 10 or more.${double ? ' Two of the same thing means adding its price two times.' : ''}`,
+      worked: workedColumns(list, '+') + `<p>The total is <b>${money(total)}</b>.</p>`,
+      nums: lines.map((l) => l.price), sale: total };
+  }
+}
+
+/* ---------- add and subtract: Check Biscuit's tape ---------- */
+
+/* A number written with one place (or none) next to one with two: the points have to line up. */
+function tapeNumbers(r, sub, lvl){
+  for (;;) {
+    const short = sub && lvl >= 2 && r() < 0.25 ? int(r, 3, 9) * 100 : (() => { let t; do t = int(r, 1, 99) * 10; while (t % 100 === 0); return t; })();
+    let long; do long = int(r, 11, 999); while (long % 10 === 0);
+    if (!ok(short, long)) continue;
+    if (!sub) return r() < 0.5 ? [short, long] : [long, short];
+    if (short > long) return [short, long];
+    if (long > short) return [long, short];
+  }
+}
+/* What Biscuit gets when he lines up the last digits: "2.7" becomes 27 hundredths. */
+const lineLast = (h) => Number(dec(h).replace('.', ''));
+function noCarry(a, b){ let out = 0; for (let k = 3; k >= 0; k--) out = out * 10 + (Math.floor(a / 10 ** k) % 10 + Math.floor(b / 10 ** k) % 10) % 10; return out; }
+function noBorrow(a, b){ let out = 0; for (let k = 3; k >= 0; k--) out = out * 10 + Math.abs(Math.floor(a / 10 ** k) % 10 - Math.floor(b / 10 ** k) % 10); return out; }
+
+function tapeSlip(r, lvl, kind){
+  for (;;) {
+    const sub = r() < 0.5, [a, b] = tapeNumbers(r, sub, lvl), truth = sub ? a - b : a + b;
+    let shown = truth;
+    if (kind === 'line') {
+      // The number with fewer places is the one that slides over.
+      const shortA = placesOf(a) < 2;
+      const x = shortA ? lineLast(a) : a, y = shortA ? b : lineLast(b);
+      shown = sub ? x - y : x + y;
+      if (shown < 0) continue;
+    } else if (kind === 'regroup') {
+      if (sub ? !regroupsSub(a, b) : !regroupsAdd([a, b])) continue;
+      shown = sub ? noBorrow(a, b) : noCarry(a, b);
+    }
+    if (kind !== 'right' && shown === truth) continue;
+    return { a, b, sub, truth, shown, kind, text: `${dec(a)} ${sub ? MINUS : '+'} ${dec(b)} = ${dec(shown)}` };
+  }
+}
+
+function checkTape(r = Math.random, { lvl = 2 } = {}){
+  let slips;
+  do slips = shuffle(['right', 'right', 'line', r() < 0.5 ? 'line' : 'regroup'].map((k, i) => tapeSlip(r, lvl, i === 2 && r() < 0.5 ? 'regroup' : k)), r);
+  while (new Set(slips.map((s) => s.text)).size < 4);
+  const fix = r() < 0.5;
+  const answers = slips.map((s, i) => ((s.kind === 'right') !== fix ? i : -1)).filter((i) => i >= 0);
+  const why = (s) => s.kind === 'right' ? '✔ right.'
+    : s.kind === 'line' ? `should be <b>${dec(s.truth, 2)}</b>. Biscuit lined up the last digits instead of the decimal points.`
+    : `should be <b>${dec(s.truth, 2)}</b>. Biscuit ${s.sub ? 'took the smaller digit from the bigger one instead of regrouping' : 'forgot to regroup'}.`;
+  return { job: 'checkTape', kind: 'multi', slips,
+    say: 'Biscuit rang up these sums by himself. Can you check his tape?',
+    q: fix ? 'Pick the TWO that Biscuit has to fix.' : 'Pick the TWO that are right.',
+    opts: slips.map((s) => s.text), answers,
+    hint: 'Redo each one on your own: line up the decimal points, write zeros in the empty places, and regroup when a column needs it. Then compare with Biscuit’s answer.',
+    worked: `<ul>${slips.map((s) => `<li><b>${dec(s.a)} ${s.sub ? MINUS : '+'} ${dec(s.b)}</b>: ${dec(s.a, 2)} ${s.sub ? MINUS : '+'} ${dec(s.b, 2)} = ${dec(s.truth, 2)}, so ${dec(s.shown)} ${why(s)}</li>`).join('')}</ul>`,
+    nums: slips.flatMap((s) => [s.a, s.b]) };
+}
+
+/* ---------- the jobs ---------- */
+
+export const JOBS = {
+  ringUp: { id: 'ringUp', name: 'Ring it up', skill: 'add', shapes: ['s2', 's3', 's7'], gen: ringUp },
+  checkTape: { id: 'checkTape', name: 'Check Biscuit’s tape', skill: 'add', shapes: ['s5', 's17', 's18'], gen: checkTape },
+};

@@ -63,3 +63,113 @@ test('tuning: the numbers the design pins', () => {
   assert.equal(TUNING.receiptsKept, 5);
   for (const k of ['lineGap', 'arrive', 'cheer']) assert.ok(TUNING.waits[k] > 0, k);
 });
+
+/* ---------- the jobs ---------- */
+
+import { JOBS, makeMenu } from '../assets/js/bake-sale-stand-problems.js';
+
+const DRAWS = 400;
+const strip = (s) => String(s).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+/* A written decimal ("3.7", "$12.05", "8") as whole hundredths, read on its own here, not with the game's reader. */
+function cents(s){
+  const m = /^\$?(\d+)(?:\.(\d{1,2}))?$/.exec(String(s).trim());
+  assert.ok(m, `not an amount: "${s}"`);
+  return Number(m[1]) * 100 + (m[2] ? Number(m[2].padEnd(2, '0')) : 0);
+}
+const draws = (job, opt = {}, seed = 1) => { const r = rng(seed * 104729 + job.length); return Array.from({ length: DRAWS }, () => JOBS[job].gen(r, opt)); };
+
+/* What every job of every kind must be. */
+function wellFormed(p, where){
+  assert.ok(['typed', 'mc', 'multi', 'change', 'order'].includes(p.kind), `${where}: kind ${p.kind}`);
+  assert.ok(p.say && p.q && p.hint && p.worked, `${where}: needs words for the customer, a prompt, a hint and a worked answer`);
+  assert.equal(JOBS[p.job].skill, SKILLS[JOBS[p.job].skill] ? JOBS[p.job].skill : null);
+  assert.ok(Array.isArray(p.nums) && p.nums.length && p.nums.every(Number.isInteger), `${where}: its given numbers, in hundredths`);
+  for (const h of p.nums) assert.ok(!FORBIDDEN.has(h), `${where}: ${dec(h)} is a study guide or quiz number`);
+  if (p.kind === 'typed') assert.ok(Number.isInteger(p.answer) && p.answer >= 0, `${where}: typed answer ${p.answer}`);
+  if (p.kind === 'mc' || p.kind === 'multi') {
+    assert.equal(new Set(p.opts.map(strip)).size, p.opts.length, `${where}: two choices read the same: ${p.opts.map(strip)}`);
+  }
+  if (p.kind === 'mc') assert.ok(Number.isInteger(p.answer) && p.answer >= 0 && p.answer < p.opts.length, `${where}: answer out of range`);
+  if (p.kind === 'multi') {
+    assert.equal(p.answers.length, 2, `${where}: a pick-two job has exactly two right answers`);
+    assert.ok(p.answers.every((a) => a >= 0 && a < p.opts.length) && p.answers[0] !== p.answers[1], `${where}: bad answers`);
+  }
+}
+/* Column digits of hundredths: [hundredths, tenths, ones, tens, ...]. */
+const digits = (h) => String(h).split('').reverse().map(Number);
+function noCarrySum(a, b){
+  const A = digits(a), B = digits(b), n = Math.max(A.length, B.length);
+  let out = 0;
+  for (let i = n - 1; i >= 0; i--) out = out * 10 + (((A[i] || 0) + (B[i] || 0)) % 10);
+  return out;
+}
+function smallerFromBigger(a, b){
+  const A = digits(a), B = digits(b), n = Math.max(A.length, B.length);
+  let out = 0;
+  for (let i = n - 1; i >= 0; i--) out = out * 10 + Math.abs((A[i] || 0) - (B[i] || 0));
+  return out;
+}
+/* "2.7" lined up by its last digit is 27 hundredths. */
+const lastDigitLined = (s) => Number(String(s).replace('.', ''));
+
+test('ring it up: the total is the order, added in cents', () => {
+  for (const lvl of [0, 1, 2]) for (const p of draws('ringUp', { lvl }, lvl + 1)) {
+    wellFormed(p, `ringUp lvl ${lvl}`);
+    assert.equal(p.kind, 'typed');
+    assert.equal(p.unit, '$');
+    const total = p.lines.reduce((s, l) => s + l.price * l.qty, 0);
+    assert.equal(p.answer, total);
+    assert.equal(p.sale, total);
+    // The ticket shows every item with its price.
+    for (const l of p.lines) assert.ok(strip(p.fig).includes(money(l.price)), `the ticket shows ${money(l.price)}`);
+    const addends = p.lines.reduce((n, l) => n + l.qty, 0);
+    if (lvl === 0) {
+      assert.equal(addends, 2, 'a gentle order is two things');
+      assert.ok(p.lines.every((l) => l.price <= 300), 'a gentle order is small');
+    } else {
+      assert.ok(addends === 2 || addends === 3);
+      // Test level needs at least one regroup.
+      const list = p.lines.flatMap((l) => Array(l.qty).fill(l.price));
+      const h = list.reduce((s, x) => s + (x % 10), 0), t = list.reduce((s, x) => s + Math.floor(x / 10) % 10, 0) + Math.floor(h / 10);
+      assert.ok(h >= 10 || t >= 10, `no regroup in ${list.map(money)}`);
+    }
+  }
+});
+
+test('ring it up: a menu mixes prices that end in a zero and prices that don’t', () => {
+  const r = rng(11);
+  for (let i = 0; i < 300; i++) {
+    const m = makeMenu(r, i % 3);
+    assert.equal(m.length, 6);
+    assert.equal(new Set(m.map((x) => x.price)).size, 6, 'six different prices');
+    assert.ok(m.filter((x) => x.price % 10 === 0).length >= 2 && m.filter((x) => x.price % 10).length >= 2, m.map((x) => money(x.price)).join(' '));
+    assert.ok(m.every((x) => x.price % 100 && !FORBIDDEN.has(x.price)));
+  }
+});
+
+test('check Biscuit’s tape: exactly two slips are right, and each wrong one is one of his two slips', () => {
+  for (const p of draws('checkTape', { lvl: 2 })) {
+    wellFormed(p, 'checkTape');
+    assert.equal(p.kind, 'multi');
+    assert.equal(p.opts.length, 4);
+    const right = [];
+    p.opts.forEach((o, i) => {
+      const m = /^([\d.]+) ([+−]) ([\d.]+) = ([\d.]+)$/.exec(strip(o));
+      assert.ok(m, `a slip reads "a + b = c": ${strip(o)}`);
+      const [a, b, shown] = [cents(m[1]), cents(m[3]), cents(m[4])], add = m[2] === '+';
+      const truth = add ? a + b : a - b;
+      assert.ok(truth >= 0);
+      // One number has two places and the other fewer, so the points matter.
+      assert.ok([m[1], m[3]].some((s) => /\.\d\d$/.test(s)) && [m[1], m[3]].some((s) => !/\.\d\d$/.test(s)), strip(o));
+      if (shown === truth) { right.push(i); return; }
+      const shortIsA = !/\.\d\d$/.test(m[1]);
+      const lined = add ? (shortIsA ? lastDigitLined(m[1]) + b : a + lastDigitLined(m[3])) : (shortIsA ? lastDigitLined(m[1]) - b : a - lastDigitLined(m[3]));
+      const noRegroup = add ? noCarrySum(a, b) : smallerFromBigger(a, b);
+      assert.ok(shown === lined || shown === noRegroup, `"${strip(o)}" is wrong, but not by lining up the last digits (${lined}) or skipping a regroup (${noRegroup})`);
+    });
+    assert.equal(right.length, 2, `exactly two right: ${p.opts.map(strip).join(' | ')}`);
+    const fix = /fix/i.test(strip(p.q));
+    const want = fix ? [0, 1, 2, 3].filter((i) => !right.includes(i)) : right;
+    assert.deepEqual([...p.answers].sort(), want, p.q);
+  }
+});
