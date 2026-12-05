@@ -71,6 +71,7 @@ const TUNING = {
   stormReach: 22,
   stormSteal: 5,           // stars it takes, never more than she has
   firstStormDelay: 4,
+  dangerHint: 5,           // seconds the heads-up shows at takeoff on the leg a danger arrives
 
   /* Star streaks: stars caught in a row without a hit. */
   streakStep: 10,          // every this many raises the multiplier by one

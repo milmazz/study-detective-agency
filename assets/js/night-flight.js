@@ -3,11 +3,16 @@
 
   A run is eight legs, one per Moon phase from New Moon round to New Moon.
   On each leg Nova flies (hold to rise, let go to glide), collects stars and
-  bumps into the odd sleepy cloud, while her moonlight drains. When it runs
-  out, or the kid taps Land now, she lands and the stop opens: a fact card
-  (Gus's mix-up, then Nova's fact, read aloud with each word lit up), then one
-  question. However the question goes, the moonlight refills, the Moon moves
-  to its next phase and she takes off again; a first-try answer earns a bonus.
+  bumps into the odd sleepy cloud, while her moonlight drains. Each leg is
+  harder than the one before (night-flight-ramp.js): the sky slides faster,
+  shooting stars arrive from the third leg and a grumpy storm cloud that
+  steals stars from the fifth, each with a warning first. Stars caught in a
+  row, with no hit, count double, then triple. A hit costs moonlight or stars,
+  never the run. When the moonlight runs out, or the kid taps Land now, she
+  lands and the stop opens: a fact card (Gus's mix-up, then Nova's fact, read
+  aloud with each word lit up), then one question. However the question goes,
+  the moonlight refills, the Moon moves to its next phase and she takes off
+  again; a first-try answer earns a bonus.
 
   The scene is one inline SVG; the HUD, the stop and the celebration are
   plain HTML. Every speed, cost and score comes from night-flight-tuning.js.
@@ -22,7 +27,8 @@
 */
 import TUNING from './night-flight-tuning.js';
 import { VOICE, SFX } from './night-flight-voice.js';
-import { flyingOwlSVG, cloudSVG, starSVG, perchSVG, skylineSVG } from './night-flight-art.js';
+import { flyingOwlSVG, cloudSVG, starSVG, perchSVG, skylineSVG, cometSVG, cometWarnSVG, stormCloudSVG } from './night-flight-art.js';
+import { legPlan, streakMult, stolen } from './night-flight-ramp.js';
 import { PHASES, PHASE_DAY, moonSVG } from './sky-math.js';
 import { owlSVG, gusSVG } from './sky-watch-art.js';
 
@@ -200,8 +206,14 @@ export function start(C){
   let ny = H * 0.45, vy = 0, tilt = 0, flapT = 0, mood = 'idle', moodT = 0, grace = 0;
   let items = [], starT = 0, cloudT = 1.5, lane = H * 0.42, hillFar = 0, hillNear = 0;
   let phaseT = 0, landFrom = { y: 0 }, perchX = 0;
+  // This leg's plan (how fast, and which dangers how often), the danger timers, and the star streak.
+  let plan = legPlan(0), cometT = 0, stormT = 0, streak = 0;
 
-  const speedK = () => (reduce ? T.reducedMotionSpeed : 1);
+  // Reduced motion slows the whole world; the plan speeds up the sky leg by leg.
+  const motionK = () => (reduce ? T.reducedMotionSpeed : 1);
+  const speedK = () => motionK() * plan.speed;
+  // Seconds to the next cloud or shooting star: its gap, give or take cloudJitter.
+  const jitter = (secs) => secs / motionK() * (1 - T.cloudJitter + Math.random() * 2 * T.cloudJitter);
 
   /* Nova's drawing changes only when her mood or wing position does. */
   let novaKey = '';
@@ -223,7 +235,16 @@ export function start(C){
     if (tens !== shownML) { shownML = tens; mlight.setAttribute('aria-valuenow', tens); }
     mlight.classList.toggle('low', v > 0 && v <= T.lowMoonlight && state === 'fly');
   }
-  function drawScore(){ $('#score').textContent = score; }
+  const multEl = $('#mult');
+  function drawScore(){
+    $('#score').textContent = score;
+    const m = streakMult(streak);
+    multEl.hidden = m < 2; multEl.textContent = m > 1 ? `×${m}` : '';
+  }
+  /* The heads-up about a new danger, at takeoff on the leg it arrives. */
+  const hintEl = $('#dangerHint');
+  let hintTimer = 0;
+  function hideHint(){ clearTimeout(hintTimer); hintEl.hidden = true; }
   /* The Moon in the sky shows the phase of the current leg; legs before it are done. */
   function drawMoon(phase, done){
     $('#skyMoon').innerHTML = moonSVG(PHASE_DAY[phase], { label: `The Moon tonight: ${PHASES[phase].name}` });
@@ -291,7 +312,10 @@ export function start(C){
       if (!lowSaid && moonlight <= T.lowMoonlight) { lowSaid = true; say('Moonlight low. Nova will land soon.'); }
       starT -= dt; cloudT -= dt;
       if (starT <= 0) { spawnStar(); starT = T.starEvery / k; }
-      if (cloudT <= 0) { spawnCloud(); cloudT = Math.max(T.cloudEveryMin, T.cloudEvery - T.cloudRamp * run.leg) / k * (1 - T.cloudJitter + Math.random() * 2 * T.cloudJitter); }
+      if (cloudT <= 0) { spawnCloud(); cloudT = jitter(plan.cloudEvery); }
+      // The dangers of the later legs, each only once its leg has come.
+      if (plan.cometEvery !== null && (cometT -= dt) <= 0) { spawnWarn(); cometT = jitter(plan.cometEvery); }
+      if (plan.stormEvery !== null && (stormT -= dt) <= 0) { spawnStorm(); stormT = plan.stormEvery / motionK(); }
       if (moonlight <= 0) { moonlight = 0; beginLanding('empty'); }
     }
     moveItems(dt, scroll, state === 'fly');
@@ -315,28 +339,77 @@ export function start(C){
     items.push({ kind: 'cloud', el, x: W + 90, y, r: 34 * s, rx: 52 * s, vx: T.cloudSpeed + Math.random() * T.cloudSpeedSpread });
   }
 
+  /* A shooting star starts as a glow at the right edge, at Nova's height; it doesn't move. */
+  function spawnWarn(){
+    const el = mk('g', {}, cometWarnSVG());
+    itemsG.append(el);
+    items.push({ kind: 'warn', el, x: W - 34, y: ny, vx: 0, t: reduce ? T.cometWarnReduced : T.cometWarn });
+  }
+  function launchComet(y){
+    const el = mk('g', {}, cometSVG());
+    itemsG.append(el);
+    items.push({ kind: 'comet', el, x: W + 60, y, r: 14, vx: T.cometSpeed });
+  }
+  /* One storm cloud at a time. It comes in at a random height and drifts toward Nova's. */
+  function spawnStorm(){
+    if (items.some((it) => it.kind === 'storm')) return;
+    const el = mk('g', {}, stormCloudSVG());
+    itemsG.append(el);
+    items.push({ kind: 'storm', el, x: W + 80, y: top + Math.random() * (bottom - top), r: 26, rx: 44, vx: T.stormSpeed });
+  }
+  /* A hit from anything: the streak is over, she can't be hit again for a moment, and the sky shakes. */
+  function hit(){
+    grace = T.bumpGrace; streak = 0; drawScore();
+    setMood('oops', 0.9);
+    if (!reduce) { stage.classList.remove('bumped'); void stage.offsetWidth; stage.classList.add('bumped'); }
+  }
+  /* A cloud or a shooting star costs moonlight and knocks her down. */
+  function bump(){
+    hit();
+    moonlight = Math.max(0, moonlight - T.bumpCost);
+    vy = T.bumpKnock; sfx('bump');
+    popText(`−${T.bumpCost} 🌙`, nx, ny - 50);
+  }
+
   function moveItems(dt, scroll, collide){
+    const launch = [];
     for (const it of items) {
+      // A warning glows where it is until its time is up; then the shooting star flies, only while she's flying.
+      if (it.kind === 'warn') {
+        it.el.setAttribute('transform', `translate(${it.x.toFixed(1)} ${it.y.toFixed(1)})`);
+        if ((it.t -= dt) <= 0) { it.gone = true; if (collide) launch.push(it.y); }
+        continue;
+      }
       it.x -= scroll * it.vx * dt;
+      // The storm cloud turns toward her height, more slowly than she can climb or sink.
+      if (it.kind === 'storm' && collide) it.y += Math.max(-T.stormTurn * dt, Math.min(T.stormTurn * dt, ny - it.y));
       const y = it.kind === 'star' && !reduce ? it.y + Math.sin(flapT * 3 + it.bob) * 4 : it.y;
       it.el.setAttribute('transform', `translate(${it.x.toFixed(1)} ${y.toFixed(1)})`);
       if (!collide || it.hit) continue;
       const dx = it.x - nx, dy = y - (ny + 2);
       if (it.kind === 'star' && dx * dx + dy * dy < (it.r + T.starReach) ** 2) {
         it.hit = true; it.el.remove();
-        const v = it.gold ? T.goldStarValue : T.starValue;
-        score += v; drawScore(); popText(`+${v}`, it.x, y);
+        const before = streakMult(streak), v = (it.gold ? T.goldStarValue : T.starValue) * before;
+        score += v; streak++; drawScore(); popText(`+${v}`, it.x, y);
         sfx(it.gold ? 'gold' : 'star');
         if (it.gold) setMood('happy', 1);
+        const m = streakMult(streak);
+        if (m > before) say(`Star streak! Stars count ${m === 2 ? 'double' : 'triple'}.`);
       } else if (it.kind === 'cloud' && grace <= 0 && (dx / (it.rx + T.cloudReach)) ** 2 + (dy / (it.r + T.cloudReach)) ** 2 < 1) {
-        it.hit = true; grace = T.bumpGrace;
-        moonlight = Math.max(0, moonlight - T.bumpCost);
-        vy = T.bumpKnock; setMood('oops', 0.9); sfx('bump');
-        popText(`−${T.bumpCost} 🌙`, nx, ny - 50);
-        if (!reduce) { stage.classList.remove('bumped'); void stage.offsetWidth; stage.classList.add('bumped'); }
+        it.hit = true; bump();
+      } else if (it.kind === 'comet' && grace <= 0 && dx * dx + dy * dy < (it.r + T.cometReach) ** 2) {
+        it.hit = true; bump();
+      } else if (it.kind === 'storm' && grace <= 0 && (dx / (it.rx + T.stormReach)) ** 2 + (dy / (it.r + T.stormReach)) ** 2 < 1) {
+        // It grabs once, as many stars as she has up to stormSteal. While she's in her grace time
+        // it isn't marked, so it grabs as soon as that ends if it still has her.
+        it.hit = true; hit();
+        const n = stolen(score);
+        score -= n; drawScore();
+        if (n > 0) popText(`−${n} ⭐`, nx, ny - 50);
       }
     }
-    items = items.filter((it) => { if (it.x < -120 || (it.hit && it.kind === 'star')) { it.el.remove(); return false; } return true; });
+    items = items.filter((it) => { if (it.gone || it.x < -120 || (it.hit && it.kind === 'star')) { it.el.remove(); return false; } return true; });
+    launch.forEach(launchComet);
   }
 
   function popText(text, x, y){
@@ -427,6 +500,7 @@ export function start(C){
   function takeOff(first){
     state = 'takeoff'; phaseT = 0; moonlight = 100; lowSaid = false; grace = 0; vy = -T.takeoffKick;
     starT = T.firstStarDelay; cloudT = T.firstCloudDelay; lane = H * 0.42;
+    plan = legPlan(run.leg); cometT = T.firstCometDelay; stormT = T.firstStormDelay;
     setMood('idle'); setCtrls(true);
     drawMoonlight(); drawScore();
     stage.focus({ preventScroll: true });
@@ -436,7 +510,12 @@ export function start(C){
     sfx('takeoff');
     if (first && S.runs === 0 && run.leg === 0) { line('n_welcome'); const h = $('#holdHint'); h.hidden = false; setTimeout(() => { h.hidden = true; }, 7000); }
     else line(pick(['n_takeoff1', 'n_takeoff2', 'n_takeoff3']));
-    say(`Leg ${run.leg + 1} of 8. The Moon is a ${PHASES[run.leg].name}. Hold Space to fly up.`);
+    // The leg a new danger arrives, a heads-up on screen and for a screen reader.
+    const heads = run.leg === T.cometFromLeg ? 'Watch out: shooting stars! Dodge the glow.'
+      : run.leg === T.stormFromLeg ? 'Watch out: a storm cloud! Shake it off or it grabs your stars.' : '';
+    hideHint();
+    if (heads) { hintEl.textContent = heads; hintEl.hidden = false; hintTimer = setTimeout(hideHint, T.dangerHint * 1000); }
+    say(`Leg ${run.leg + 1} of 8. The Moon is a ${PHASES[run.leg].name}. Hold Space to fly up.${heads ? ' ' + heads : ''}`);
     prefetch('star', 'gold', 'bump', 'land');
   }
 
@@ -444,6 +523,9 @@ export function start(C){
     if (state !== 'fly' && state !== 'takeoff') return;
     state = 'landing'; phaseT = 0; holding = false;
     landFrom = { y: ny };
+    // A shooting star is never launched at a landing owl; what's already flying drifts off.
+    items = items.filter((it) => { if (it.kind === 'warn') { it.el.remove(); return false; } return true; });
+    hideHint();
     setCtrls(false); setMood('think');
     perchG.setAttribute('visibility', 'visible');
     drawMoonlight();
@@ -747,6 +829,7 @@ export function start(C){
   function beginRun(first){
     $('#startScreen').hidden = true;
     ny = H * 0.5; perchG.setAttribute('visibility', 'hidden'); clearItems();
+    streak = 0;
     drawMoon(run.leg, run.leg);
     takeOff(first);
   }

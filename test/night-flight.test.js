@@ -346,12 +346,16 @@ test('tuning numbers all live in the tuning module', () => {
   assert.ok(TUNING.legSeconds >= 50 && TUNING.legSeconds <= 70, 'a leg lasts about a minute');
   const engine = fs.readFileSync(path.join(ROOT, 'assets/js/night-flight.js'), 'utf8');
   assert.match(engine, /night-flight-tuning\.js/);
+  // How each leg gets harder comes from the ramp module, not a formula in the engine.
+  assert.match(engine, /night-flight-ramp\.js/);
+  assert.doesNotMatch(engine, /T\.cloudRamp/);
   // Every number that changes how a flight feels, read by the engine from TUNING.
   // (TOP/BOTTOM follow the HUD layout and the sound levels follow the files, so
   // those stay in the engine.)
   const FEEL = ['lift', 'gravity', 'maxRise', 'maxSink', 'scrollSpeed', 'bumpCost', 'bumpGrace', 'bumpKnock',
     'takeoffKick', 'firstStarDelay', 'firstCloudDelay', 'cloudJitter', 'cloudSpeed', 'cloudSpeedSpread',
-    'laneWander', 'cloudLaneGap', 'starReach', 'cloudReach', 'farHills', 'nearHills'];
+    'laneWander', 'cloudLaneGap', 'starReach', 'cloudReach', 'farHills', 'nearHills',
+    'cometWarn', 'cometWarnReduced', 'cometSpeed', 'cometReach', 'firstCometDelay', 'stormSpeed', 'stormTurn', 'stormReach', 'firstStormDelay'];
   for (const k of FEEL) {
     assert.equal(typeof TUNING[k], 'number', `TUNING.${k} is missing`);
     assert.match(engine, new RegExp(`\\bT\\.${k}\\b`), `the engine never reads TUNING.${k}`);
