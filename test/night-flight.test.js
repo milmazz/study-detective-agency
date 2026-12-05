@@ -409,11 +409,22 @@ test('the cards keep the science straight', async () => {
 test('the game art draws without gaps', async () => {
   const art = await import('../assets/js/night-flight-art.js');
   const out = [art.flyingOwlSVG('idle', 0), art.flyingOwlSVG('happy', 1), art.flyingOwlSVG('think', 0.5), art.flyingOwlSVG('oops', 0),
-    art.cloudSVG(0), art.cloudSVG(2), art.starSVG(false), art.starSVG(true), art.perchSVG(), art.skylineSVG(800, 450, 0), art.skylineSVG(450, 450, 1)];
+    art.cloudSVG(0), art.cloudSVG(2), art.starSVG(false), art.starSVG(true), art.perchSVG(), art.skylineSVG(800, 450, 0), art.skylineSVG(450, 450, 1),
+    art.cometSVG(), art.cometWarnSVG(), art.stormCloudSVG()];
   for (const s of out) {
     assert.equal(typeof s, 'string');
     assert.doesNotMatch(s, /undefined|NaN|null/);
   }
+});
+
+test('the new dangers are drawn, and the page has a place for the multiplier and the heads-up', async () => {
+  const art = await import('../assets/js/night-flight-art.js');
+  assert.match(art.cometSVG(), /class="comet"/);
+  assert.match(art.cometWarnSVG(), /class="cometwarn"/);
+  assert.match(art.stormCloudSVG(), /class="storm"/);
+  const html = fs.readFileSync(path.join(ROOT, 'games/science/night-flight.html'), 'utf8');
+  assert.match(html, /id="mult"[^>]*hidden/);
+  assert.match(html, /id="dangerHint"[^>]*hidden/);
 });
 
 test('Sky Watch points to the Night Flight, and the flight points back', () => {

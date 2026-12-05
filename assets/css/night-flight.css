@@ -65,6 +65,8 @@
 }
 @keyframes twinkle{from{opacity:.25}to{opacity:.95}}
 @keyframes bump{30%{transform:translate(-4px,2px)}60%{transform:translate(4px,-2px)}}
+@media (prefers-reduced-motion:no-preference){.sky .cometwarn{animation:warnpulse .35s ease-in-out infinite alternate}}
+@keyframes warnpulse{from{opacity:.55}to{opacity:1}}
 .sky .pop{font-family:var(--display);font-weight:800;font-size:22px;fill:#FFE38A;stroke:#0A0F2E;stroke-width:4px;paint-order:stroke}
 
 /* HUD */
@@ -96,8 +98,11 @@
 .hudbtn:disabled{opacity:.4;cursor:default}
 .hudbtn.land{background:#3F55D9;border-color:#8EA2FF}
 .holdhint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);margin:0;background:rgba(10,15,46,.8);color:#FFF4C8;border-radius:999px;padding:6px 14px;font-weight:800;pointer-events:none;white-space:nowrap}
+/* the heads-up about a new danger: like the hold hint, but it may wrap on a narrow screen */
+.dangerhint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);margin:0;width:max-content;max-width:min(86%,30em);background:rgba(10,15,46,.85);color:#FFE38A;border:2px solid #FF9F7A;border-radius:18px;padding:6px 14px;font-weight:800;line-height:1.25;text-align:center;pointer-events:none}
+.mult{display:inline-block;margin-left:6px;background:var(--pop);color:#1E2A4F;border-radius:999px;padding:0 8px;font-weight:800;font-size:.85em}
 .novasay{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);margin:0;width:max-content;max-width:min(78%,30em);background:#FFF4C8;color:#1B1430;border:2px solid #0A0F2E;border-radius:16px;padding:6px 14px;font-weight:800;line-height:1.25;text-align:center;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}
-@media (max-width:560px){.holdhint{bottom:66px}
+@media (max-width:560px){.holdhint,.dangerhint{bottom:66px}
   /* a phone: Nova rests low, just above the buttons, so her words go under the HUD; the welcome line already says how to fly */
   .novasay{top:100px;bottom:auto;font-size:.9rem}.holdhint:has(~ .novasay:not([hidden])){display:none}.hudbtn{padding:6px 11px}
   /* a phone: smaller phase cells, and the Moon above its name, so the HUD fits 320px */
@@ -109,7 +114,7 @@
 /* flex + auto margins, not grid centering: a box taller than the stage (a phone) still scrolls to its top */
 .screen{position:absolute;inset:0;display:flex;flex-direction:column;padding:14px;background:rgba(8,12,38,.55);overflow:auto}
 .screen>.screenbox{margin:auto}
-.screen[hidden],.holdhint[hidden],.novasay[hidden]{display:none}
+.screen[hidden],.holdhint[hidden],.dangerhint[hidden],.novasay[hidden],.mult[hidden]{display:none}
 .screenbox{background:var(--surface);color:var(--ink);border-radius:22px;padding:18px 22px;max-width:520px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4)}
 .screenbox h2{font-size:clamp(1.5rem,4vw,2rem);margin-bottom:.3em}
 .screenbox .small{color:var(--muted);font-size:.95rem}

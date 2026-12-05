@@ -63,6 +63,48 @@ export function cloudSVG(variant = 0){
   <ellipse cx="-20" cy="11" rx="5" ry="3" fill="#FF8FB1" opacity=".45"/><ellipse cx="26" cy="11" rx="5" ry="3" fill="#FF8FB1" opacity=".45"/></g>`;
 }
 
+/*
+  A shooting star flying left: a bright head about 14 in radius at (0, 0),
+  with a tail that tapers away to the right, about 90 long.
+*/
+export function cometSVG(){
+  return `<g class="comet">
+  <path d="M0 -16Q48 -9 94 0Q48 9 0 16Z" fill="#8FD3FF" opacity=".3"/>
+  <path d="M0 -9Q40 -4 72 0Q40 4 0 9Z" fill="#FFF4C8" opacity=".75"/>
+  <circle r="20" fill="#FFF4C8" opacity=".22"/>
+  <circle r="12" fill="#FFF7DA" stroke="#E8C766" stroke-width="2.4"/>
+  <path d="M0 -8L2 -2L8 0L2 2L0 8L-2 2L-8 0L-2 -2Z" fill="#fff"/>
+</g>`;
+}
+
+/* The warning before a shooting star: a soft glow with a "!" in it, about 22 in radius. The page's CSS makes it pulse. */
+export function cometWarnSVG(){
+  return `<g class="cometwarn">
+  <circle r="22" fill="#FF9F7A" opacity=".35"/>
+  <circle r="14" fill="#FFE38A" stroke="#0A0F2E" stroke-width="2.4"/>
+  <path d="M-2.6 -9H2.6L1.6 2H-1.6Z" fill="#0A0F2E"/><circle cy="6.5" r="2.4" fill="#0A0F2E"/>
+</g>`;
+}
+
+/*
+  The storm cloud: small, dark and grumpy, about 100 wide and 56 tall, with
+  one little lightning bolt underneath. Mischievous, not frightening. Drawn
+  like cloudSVG: outlines first, then the fill on top.
+*/
+const STORM_PUFFS = [[-30, 6, 18], [-10, -6, 22], [14, -8, 22], [32, 6, 16], [2, 10, 20]];
+export function stormCloudSVG(){
+  const ring = STORM_PUFFS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r + 3}"/>`).join('');
+  const fill = STORM_PUFFS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('');
+  return `<g class="storm">
+  <path d="M2 26L-5 36H0L-3 45L7 32H2L5 26Z" fill="#FFC531" stroke="#8A5A00" stroke-width="1.6" stroke-linejoin="round"/>
+  <g fill="#2A2F55">${ring}</g><g fill="#59618F">${fill}</g>
+  <path d="M-18 -6L-6 -1M18 -6L6 -1" stroke="#1B1430" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="-10" cy="4" r="4" fill="#fff"/><circle cx="10" cy="4" r="4" fill="#fff"/>
+  <circle cx="-9" cy="5" r="2" fill="#1B1430"/><circle cx="9" cy="5" r="2" fill="#1B1430"/>
+  <path d="M-6 17q6-5 12 0" stroke="#1B1430" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+</g>`;
+}
+
 /* A five-point star to collect; gold ones are bigger and worth more. */
 export function starSVG(gold = false){
   const R = gold ? 17 : 12, r = R * 0.48;

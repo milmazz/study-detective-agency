@@ -16,7 +16,7 @@
   <div class="wrap nfbar">
     <a class="home-link" href="./sky-watch">← Sky Watch</a>
     <span class="nftitle">Nova’s Night Flight</span>
-    <span class="stars" aria-label="Stars this flight">★ <b id="score">0</b></span>
+    <span class="stars" aria-label="Stars this flight">★ <b id="score">0</b><span class="mult" id="mult" hidden></span></span>
     <button type="button" class="soundbtn" id="mute">🔊 Sound on</button>
   </div>
 </header>
@@ -42,6 +42,8 @@
       <button type="button" class="hudbtn land" id="landBtn">🪶 Land now</button>
     </div>
     <p class="holdhint" id="holdHint" hidden>Hold to fly up · let go to glide</p>
+    <!-- A heads-up at takeoff on the leg a new danger arrives. -->
+    <p class="dangerhint" id="dangerHint" hidden></p>
     <!-- What Nova is saying in flight, on screen as well as out loud. -->
     <p class="novasay" id="novaSay" aria-hidden="true" hidden></p>
 
