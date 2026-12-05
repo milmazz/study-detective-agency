@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- The home-screen app's icon (see tools/app-icon/README.md). Full bleed:
+       iOS rounds the corners itself. Colours are base.css's ink, mustard,
+       paper and red. -->
+  <defs>
+    <radialGradient id="bg" cx="0.42" cy="0.38" r="0.8">
+      <stop offset="0" stop-color="#4A3826"/>
+      <stop offset="1" stop-color="#2B2018"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <!-- the hero's mustard dashes along the bottom -->
+  <g fill="#D9A441">
+    <path d="M0 936h72v22H0zM104 936h72v22h-72zM208 936h72v22h-72zM312 936h72v22h-72zM416 936h72v22h-72zM520 936h72v22h-72zM624 936h72v22h-72zM728 936h72v22h-72zM832 936h72v22h-72zM936 936h88v22h-88z"/>
+  </g>
+  <!-- sparkles -->
+  <g fill="#D9A441">
+    <path d="M820 150l18 52 52 18-52 18-18 52-18-52-52-18 52-18z"/>
+    <path d="M170 760l12 34 34 12-34 12-12 34-12-34-34-12 34-12z"/>
+    <path d="M880 470l9 26 26 9-26 9-9 26-9-26-26-9 26-9z"/>
+  </g>
+  <!-- handle -->
+  <g transform="rotate(45 690 690)">
+    <rect x="640" y="600" width="100" height="330" rx="34" fill="#8F6420"/>
+    <rect x="640" y="740" width="100" height="190" rx="34" fill="#B23A48"/>
+    <rect x="640" y="740" width="100" height="22" fill="#8F2B37"/>
+  </g>
+  <!-- lens -->
+  <circle cx="440" cy="440" r="270" fill="#F5EFE0" stroke="#D9A441" stroke-width="64"/>
+  <circle cx="440" cy="440" r="238" fill="none" stroke="#B8842A" stroke-width="10"/>
+  <!-- Biscuit's paw print -->
+  <g fill="#B23A48">
+    <ellipse cx="440" cy="512" rx="98" ry="84"/>
+    <ellipse cx="318" cy="410" rx="44" ry="56" transform="rotate(-22 318 410)"/>
+    <ellipse cx="396" cy="338" rx="44" ry="58" transform="rotate(-8 396 338)"/>
+    <ellipse cx="484" cy="338" rx="44" ry="58" transform="rotate(8 484 338)"/>
+    <ellipse cx="562" cy="410" rx="44" ry="56" transform="rotate(22 562 410)"/>
+  </g>
+  <!-- shine -->
+  <path d="M260 360a200 200 0 0 1 110-130" fill="none" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="26" stroke-linecap="round"/>
+</svg>

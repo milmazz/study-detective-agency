@@ -55,6 +55,18 @@
   Cache-Control: public, max-age=3600
   X-Content-Type-Options: nosniff
 
+# The home-screen app's service worker. Browsers check it for a new version
+# on every page the app opens; no-cache makes that check reach the server.
+/sw.js
+  Cache-Control: no-cache
+  X-Content-Type-Options: nosniff
+
+# The app's manifest and icons (public/app/). Unhashed, because the manifest
+# names the icons and every page names the manifest, so a day at most.
+/app/*
+  Cache-Control: public, max-age=86400
+  X-Content-Type-Options: nosniff
+
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
   X-Content-Type-Options: nosniff
