@@ -1,0 +1,61 @@
+{
+ "source": "Waxing means growing! A waxing moon grows on the right side.",
+ "text": "Waxing means growing! A waxing moon grows on the right side.",
+ "words": [
+  [
+   "Waxing",
+   0.0,
+   0.48
+  ],
+  [
+   "means",
+   0.533,
+   0.8
+  ],
+  [
+   "growing!",
+   0.86,
+   1.36
+  ],
+  [
+   "A",
+   1.76,
+   2.16
+  ],
+  [
+   "waxing",
+   2.26,
+   2.72
+  ],
+  [
+   "moon",
+   2.784,
+   3.04
+  ],
+  [
+   "grows",
+   3.12,
+   3.52
+  ],
+  [
+   "on",
+   3.573,
+   3.68
+  ],
+  [
+   "the",
+   3.7,
+   3.76
+  ],
+  [
+   "right",
+   3.827,
+   4.16
+  ],
+  [
+   "side.",
+   4.256,
+   4.96
+  ]
+ ]
+}

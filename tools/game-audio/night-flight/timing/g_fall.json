@@ -1,0 +1,41 @@
+{
+ "source": "[cheerfully] In fall, it gets warmer and warmer!",
+ "text": "In fall, it gets warmer and warmer!",
+ "words": [
+  [
+   "In",
+   0.219,
+   0.24
+  ],
+  [
+   "fall,",
+   0.352,
+   1.28
+  ],
+  [
+   "it",
+   1.307,
+   1.36
+  ],
+  [
+   "gets",
+   1.424,
+   1.68
+  ],
+  [
+   "warmer",
+   1.749,
+   2.16
+  ],
+  [
+   "and",
+   2.2,
+   2.32
+  ],
+  [
+   "warmer!",
+   2.4,
+   3.2
+  ]
+ ]
+}

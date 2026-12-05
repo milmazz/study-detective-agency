@@ -46,6 +46,7 @@ export const GAMES = {
 export const BONUS_DOM = {
   decimalBakery: { page: 'games/math/decimal-bakery.html' },
   skyWatch: { page: 'games/science/sky-watch.html' },
+  nightFlight: { page: 'games/science/night-flight.html' },
 };
 
 /*
@@ -242,6 +243,9 @@ export function prepareDom() {
       const result = await build({
         configFile: false, // the site config's MPA inputs and plugins do not apply here
         logLevel: 'silent',
+        // An IIFE has no import.meta, so `new URL('x.mp3', import.meta.url)`
+        // (the Night Flight's audio) would get no base and throw at load.
+        define: { 'import.meta.url': JSON.stringify('http://localhost/assets/js/page.js') },
         build: {
           write: false,
           minify: false,
@@ -266,8 +270,10 @@ export function prepareDom() {
 }
 
 // hash opens the page at a #fragment, the way a link into a bonus page's
-// #quiz view does.
-export function openPage(gameKey, { hash = '' } = {}) {
+// #quiz view does. url gives the page a real origin (localStorage needs one),
+// and setup(win) runs before the page's script, to seed storage or stand in
+// for browser APIs jsdom lacks.
+export function openPage(gameKey, { hash = '', url = '', setup = null } = {}) {
   if (!jsdom) return null;
   const html = PAGE_DOMS.get(gameKey);
   if (!html) throw new Error('openPage: await prepareDom() first');
@@ -275,7 +281,7 @@ export function openPage(gameKey, { hash = '' } = {}) {
     runScripts: 'dangerously',
     pretendToBeVisual: true,
     // Case files keep jsdom's default about:blank, as they always have.
-    ...(hash ? { url: 'http://localhost/' + hash } : {}),
+    ...(hash ? { url: 'http://localhost/' + hash } : url ? { url } : {}),
     beforeParse(win) {
       // jsdom has no matchMedia; the bonus engine asks it about reduced motion.
       win.matchMedia ??= (query) => ({
@@ -284,6 +290,7 @@ export function openPage(gameKey, { hash = '' } = {}) {
       // Nor layout: route() scrolls, which jsdom reports as unimplemented.
       win.scrollTo = () => {};
       win.Element.prototype.scrollIntoView ??= function () {};
+      if (setup) setup(win);
     },
   });
   return dom.window;

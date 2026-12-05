@@ -1,0 +1,26 @@
+{
+ "source": "Wings out! Let's fly!",
+ "text": "Wings out! Let's fly!",
+ "words": [
+  [
+   "Wings",
+   0.0,
+   0.32
+  ],
+  [
+   "out!",
+   0.42,
+   1.04
+  ],
+  [
+   "Let's",
+   1.12,
+   1.44
+  ],
+  [
+   "fly!",
+   1.6,
+   2.16
+  ]
+ ]
+}

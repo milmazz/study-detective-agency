@@ -818,3 +818,127 @@ test('Sky Watch: Name that Moon describes its moon to a screen reader', { skip }
   const label = win.document.querySelector('#nameMoon .nmmoon svg').getAttribute('aria-label');
   assert.match(label, /lit on the (right|left)|Dark|Fully lit/, label);
 });
+
+/*
+  Nova's Night Flight (games/science/night-flight.html): the engine driven
+  through a real DOM, in real time (jsdom runs requestAnimationFrame at 60 fps).
+  Math.random is pinned to 0, so the first stop is the tilt fact and, with its
+  Sky Watch question marked as last asked, the question is q-tilt1 (answer A).
+*/
+const { VOICE } = await import('../assets/js/night-flight-voice.js');
+const NF_KEY = 'night-flight-v1';
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(fn, ms = 7000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { const v = fn(); if (v) return v; await wait(25); }
+  return fn();
+}
+const nfSave = (over = {}) => ({ v: 1, best: 0, runs: 0, muted: true, progress: { missed: [], lastSeen: {}, tick: 0 }, lastQ: { tilt: 's2' }, run: null, ...over });
+// The window closes when the test ends, pass or fail: an open one keeps its
+// animation loop, and the test process, running.
+function openFlight(t, { save = nfSave(), setup = null } = {}) {
+  const win = openPage('nightFlight', {
+    url: 'http://localhost/games/science/night-flight',
+    setup(win) {
+      win.Math.random = () => 0;
+      if (save) win.localStorage.setItem(NF_KEY, JSON.stringify(save));
+      if (setup) setup(win);
+    },
+  });
+  t.after(() => win.close());
+  return win;
+}
+// Land now, wait for the glide down, and go on to the question.
+async function landAndAsk(win) {
+  const doc = win.document;
+  click(win, doc.querySelector('#landBtn'));
+  assert.ok(await until(() => !doc.querySelector('#stop').hidden && doc.querySelector('#toQ')), 'the stop never opened');
+  click(win, doc.querySelector('#toQ'));
+}
+const picks = (doc) => [...doc.querySelectorAll('#stop .opt .pick')];
+
+test('Night Flight: on a phone, Nova rests above the Pause and Land now buttons', { skip }, async (t) => {
+  // A 375-wide phone: the stage is 339 x 320 and the buttons sit in its bottom
+  // right, reaching left past Nova. Gliding with nothing held, she sinks to her
+  // lowest spot; none of her may be under the buttons.
+  const STAGE = { left: 18, top: 80, width: 339, height: 320 }, CTRLS = { left: 111, top: 341, width: 231, height: 44 };
+  const rect = (b) => ({ ...b, x: b.left, y: b.top, right: b.left + b.width, bottom: b.top + b.height });
+  const win = openFlight(t, { setup(w) {
+    const orig = w.Element.prototype.getBoundingClientRect;
+    w.Element.prototype.getBoundingClientRect = function () {
+      if (this.id === 'stage') return rect(STAGE);
+      if (this.classList && this.classList.contains('ctrls')) return rect(CTRLS);
+      return orig.call(this);
+    };
+  } });
+  const doc = win.document;
+  click(win, doc.querySelector('#go'));
+  await wait(3500);
+  const nova = doc.querySelector('#sky .nova-fly').parentNode;
+  const y = Number(/translate\([\d.]+ ([\d.]+)\)/.exec(nova.getAttribute('transform'))[1]);
+  const scale = STAGE.height / 450;                       // the sky is 450 tall, shown at the stage's height
+  const ctrlsTop = (CTRLS.top - STAGE.top) / scale;
+  assert.ok(y + 47 <= ctrlsTop, `Nova's lowest point is at ${(y + 47).toFixed(0)}, under the buttons' top at ${ctrlsTop.toFixed(0)}`);
+});
+
+test('Night Flight: on a touch screen, sound wakes up on the tap that ends, not only the touch that starts it', { skip }, async (t) => {
+  // Safari on an iPad lets audio start only from a gesture that ends (pointerup,
+  // touchend, click) or a key. The stand-in AudioContext obeys the same rule.
+  const OK = new Set(['pointerup', 'touchend', 'click', 'mouseup', 'keydown']);
+  const win = openFlight(t, { save: nfSave({ muted: false }), setup(w) {
+    w.fetch = () => Promise.reject(new Error('offline'));
+    w.AudioContext = class {
+      constructor() { this.state = 'suspended'; this.currentTime = 0; this.destination = {}; w.__ac = this; }
+      resume() { if (w.event && OK.has(w.event.type)) this.state = 'running'; return Promise.resolve(); }
+      suspend() { this.state = 'suspended'; return Promise.resolve(); }
+      decodeAudioData() { return Promise.reject(new Error('no audio')); }
+    };
+  } });
+  const doc = win.document, stage = doc.querySelector('#stage');
+  stage.dispatchEvent(new win.PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
+  stage.dispatchEvent(new win.PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
+  assert.ok(win.__ac, 'no AudioContext was made after the first tap');
+  assert.equal(win.__ac.state, 'running');
+});
+
+test('Night Flight: every line Nova says is on screen, and focus stays in the question after a wrong pick', { skip }, async (t) => {
+  const win = openFlight(t);
+  const doc = win.document, cap = doc.querySelector('#novaSay');
+  const shown = () => (cap && !cap.hidden ? cap.textContent.trim() : '');
+  click(win, doc.querySelector('#go'));
+  assert.equal(shown(), VOICE.n_welcome.text, 'the welcome line');
+  await landAndAsk(win);
+  assert.match(doc.querySelector('#stopTitle').textContent, /axis/, 'expected q-tilt1');
+  click(win, picks(doc)[1]);                                   // B: wrong
+  const fb = () => doc.querySelector('#fb').textContent.replace(/\s+/g, ' ');
+  assert.ok(fb().includes(VOICE.n_tryagain1.text), `the try-again line is not shown: "${fb()}"`);
+  const f = doc.activeElement;
+  assert.ok(f && f.classList.contains('pick') && !f.disabled && doc.querySelector('#stop').contains(f),
+    `focus went to ${f && (f.id || f.tagName)}, not an answer still open`);
+  click(win, picks(doc)[0]);                                   // A: right on the second try
+  assert.ok(fb().includes(VOICE.n_right1.text), `the got-it line is not shown: "${fb()}"`);
+  click(win, doc.querySelector('#takeoffBtn'));
+  assert.equal(shown(), VOICE.n_takeoff1.text, 'the take-off line');
+});
+
+test('Night Flight: a mouse click on Sound mid-flight hands Space back to the sky', { skip }, (t) => {
+  const win = openFlight(t);
+  const doc = win.document;
+  click(win, doc.querySelector('#go'));
+  doc.querySelector('#mute').focus();
+  doc.querySelector('#mute').dispatchEvent(new win.MouseEvent('click', { bubbles: true, detail: 1 }));
+  assert.equal(doc.activeElement, doc.querySelector('#stage'));
+});
+
+test('Night Flight: odd saved progress (a fact id that no longer exists, missing fields) still lands and asks', { skip }, async (t) => {
+  const win = openFlight(t, { save: nfSave({
+    runs: 1, lastQ: null,
+    progress: { missed: ['gone', 'tilt'], lastSeen: { gone: 3 } },
+    run: { leg: 1, score: 'x', firsts: 0, log: [{ id: 'gone', ok: false }] },
+  }) });
+  const doc = win.document;
+  click(win, doc.querySelector('#cont'));
+  assert.match(doc.querySelector('#score').textContent, /^\d+$/);
+  await landAndAsk(win);
+  assert.ok(doc.querySelector('#stop .qtext')?.textContent.trim(), 'no question was asked');
+});

@@ -1,0 +1,46 @@
+{
+ "source": "A waning moon is lit on the right.",
+ "text": "A waning moon is lit on the right.",
+ "words": [
+  [
+   "A",
+   0.0,
+   0.16
+  ],
+  [
+   "waning",
+   0.2,
+   0.56
+  ],
+  [
+   "moon",
+   0.656,
+   1.04
+  ],
+  [
+   "is",
+   1.173,
+   1.44
+  ],
+  [
+   "lit",
+   1.52,
+   1.76
+  ],
+  [
+   "on",
+   1.813,
+   1.92
+  ],
+  [
+   "the",
+   1.96,
+   2.08
+  ],
+  [
+   "right.",
+   2.133,
+   2.48
+  ]
+ ]
+}

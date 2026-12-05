@@ -1,0 +1,36 @@
+{
+ "source": "Yes! My moonlight is full again!",
+ "text": "Yes! My moonlight is full again!",
+ "words": [
+  [
+   "Yes!",
+   0.0,
+   0.4
+  ],
+  [
+   "My",
+   0.56,
+   0.88
+  ],
+  [
+   "moonlight",
+   0.944,
+   1.36
+  ],
+  [
+   "is",
+   1.44,
+   1.6
+  ],
+  [
+   "full",
+   1.648,
+   1.84
+  ],
+  [
+   "again!",
+   1.933,
+   2.72
+  ]
+ ]
+}

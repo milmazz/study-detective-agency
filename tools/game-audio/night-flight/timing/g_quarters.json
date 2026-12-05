@@ -1,0 +1,46 @@
+{
+ "source": "First quarter, last quarter. They're the same, right?",
+ "text": "First quarter, last quarter. They're the same, right?",
+ "words": [
+  [
+   "First",
+   0.0,
+   0.24
+  ],
+  [
+   "quarter,",
+   0.29,
+   0.72
+  ],
+  [
+   "last",
+   0.864,
+   1.44
+  ],
+  [
+   "quarter.",
+   1.5,
+   2.48
+  ],
+  [
+   "They're",
+   2.592,
+   3.08
+  ],
+  [
+   "the",
+   3.09,
+   3.12
+  ],
+  [
+   "same,",
+   3.2,
+   3.68
+  ],
+  [
+   "right?",
+   3.707,
+   4.08
+  ]
+ ]
+}

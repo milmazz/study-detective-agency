@@ -1,0 +1,46 @@
+{
+ "source": "That's a tricky one. Here's how it works.",
+ "text": "That's a tricky one. Here's how it works.",
+ "words": [
+  [
+   "That's",
+   0.0,
+   0.4
+  ],
+  [
+   "a",
+   0.44,
+   0.48
+  ],
+  [
+   "tricky",
+   0.526,
+   0.8
+  ],
+  [
+   "one.",
+   0.88,
+   1.48
+  ],
+  [
+   "Here's",
+   1.552,
+   1.92
+  ],
+  [
+   "how",
+   1.96,
+   2.08
+  ],
+  [
+   "it",
+   2.133,
+   2.24
+  ],
+  [
+   "works.",
+   2.32,
+   2.8
+  ]
+ ]
+}

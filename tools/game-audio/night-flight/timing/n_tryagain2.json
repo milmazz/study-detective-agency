@@ -1,0 +1,41 @@
+{
+ "source": "Almost! Read the hint and try again.",
+ "text": "Almost! Read the hint and try again.",
+ "words": [
+  [
+   "Almost!",
+   0.0,
+   0.8
+  ],
+  [
+   "Read",
+   0.896,
+   1.28
+  ],
+  [
+   "the",
+   1.32,
+   1.44
+  ],
+  [
+   "hint",
+   1.52,
+   1.84
+  ],
+  [
+   "and",
+   1.9,
+   2.08
+  ],
+  [
+   "try",
+   2.14,
+   2.32
+  ],
+  [
+   "again.",
+   2.4,
+   3.12
+  ]
+ ]
+}

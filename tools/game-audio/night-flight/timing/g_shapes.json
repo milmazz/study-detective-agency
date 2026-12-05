@@ -1,0 +1,46 @@
+{
+ "source": "A gibbous moon is a skinny little sliver.",
+ "text": "A gibbous moon is a skinny little sliver.",
+ "words": [
+  [
+   "A",
+   0.0,
+   0.08
+  ],
+  [
+   "gibbous",
+   0.14,
+   0.56
+  ],
+  [
+   "moon",
+   0.624,
+   0.88
+  ],
+  [
+   "is",
+   0.987,
+   1.2
+  ],
+  [
+   "a",
+   1.24,
+   1.28
+  ],
+  [
+   "skinny",
+   1.36,
+   1.84
+  ],
+  [
+   "little",
+   1.909,
+   2.32
+  ],
+  [
+   "sliver.",
+   2.4,
+   2.96
+  ]
+ ]
+}

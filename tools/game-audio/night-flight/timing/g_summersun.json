@@ -1,0 +1,66 @@
+{
+ "source": "The Sun is the same height in the sky all year long.",
+ "text": "The Sun is the same height in the sky all year long.",
+ "words": [
+  [
+   "The",
+   0.0,
+   0.08
+  ],
+  [
+   "Sun",
+   0.16,
+   0.4
+  ],
+  [
+   "is",
+   0.453,
+   0.56
+  ],
+  [
+   "the",
+   0.6,
+   0.72
+  ],
+  [
+   "same",
+   0.8,
+   1.12
+  ],
+  [
+   "height",
+   1.166,
+   1.44
+  ],
+  [
+   "in",
+   1.493,
+   1.6
+  ],
+  [
+   "the",
+   1.62,
+   1.68
+  ],
+  [
+   "sky",
+   1.82,
+   2.24
+  ],
+  [
+   "all",
+   2.34,
+   2.64
+  ],
+  [
+   "year",
+   2.688,
+   2.88
+  ],
+  [
+   "long.",
+   2.96,
+   3.36
+  ]
+ ]
+}

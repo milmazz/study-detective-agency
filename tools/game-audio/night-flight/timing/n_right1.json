@@ -1,0 +1,21 @@
+{
+ "source": "[happy] Hoo-ray! That's right!",
+ "text": "Hoo-ray! That's right!",
+ "words": [
+  [
+   "Hoo-ray!",
+   0.2,
+   1.12
+  ],
+  [
+   "That's",
+   1.232,
+   1.76
+  ],
+  [
+   "right!",
+   1.827,
+   2.32
+  ]
+ ]
+}

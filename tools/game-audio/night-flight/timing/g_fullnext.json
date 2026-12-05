@@ -1,0 +1,46 @@
+{
+ "source": "After a waxing gibbous comes a new moon!",
+ "text": "After a waxing gibbous comes a new moon!",
+ "words": [
+  [
+   "After",
+   0.0,
+   0.32
+  ],
+  [
+   "a",
+   0.4,
+   0.48
+  ],
+  [
+   "waxing",
+   0.58,
+   1.04
+  ],
+  [
+   "gibbous",
+   1.12,
+   1.76
+  ],
+  [
+   "comes",
+   1.893,
+   2.56
+  ],
+  [
+   "a",
+   2.6,
+   2.64
+  ],
+  [
+   "new",
+   2.68,
+   2.8
+  ],
+  [
+   "moon!",
+   2.912,
+   3.52
+  ]
+ ]
+}

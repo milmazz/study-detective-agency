@@ -1,0 +1,66 @@
+{
+ "source": "Brr, not quite. In fall, temperatures get cooler, and days get shorter.",
+ "text": "Brr, not quite. In fall, temperatures get cooler, and days get shorter.",
+ "words": [
+  [
+   "Brr,",
+   0.0,
+   0.4
+  ],
+  [
+   "not",
+   0.54,
+   0.96
+  ],
+  [
+   "quite.",
+   1.04,
+   1.52
+  ],
+  [
+   "In",
+   1.707,
+   2.08
+  ],
+  [
+   "fall,",
+   2.176,
+   2.64
+  ],
+  [
+   "temperatures",
+   2.683,
+   3.2
+  ],
+  [
+   "get",
+   3.22,
+   3.28
+  ],
+  [
+   "cooler,",
+   3.36,
+   3.92
+  ],
+  [
+   "and",
+   3.96,
+   4.08
+  ],
+  [
+   "days",
+   4.144,
+   4.4
+  ],
+  [
+   "get",
+   4.44,
+   4.56
+  ],
+  [
+   "shorter.",
+   4.61,
+   5.12
+  ]
+ ]
+}

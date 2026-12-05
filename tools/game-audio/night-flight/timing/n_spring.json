@@ -1,0 +1,66 @@
+{
+ "source": "Other way around! In spring, temperatures get warmer, and days get longer.",
+ "text": "Other way around! In spring, temperatures get warmer, and days get longer.",
+ "words": [
+  [
+   "Other",
+   0.0,
+   0.24
+  ],
+  [
+   "way",
+   0.28,
+   0.4
+  ],
+  [
+   "around!",
+   0.469,
+   0.96
+  ],
+  [
+   "In",
+   1.173,
+   1.6
+  ],
+  [
+   "spring,",
+   1.669,
+   2.24
+  ],
+  [
+   "temperatures",
+   2.277,
+   2.72
+  ],
+  [
+   "get",
+   2.78,
+   2.96
+  ],
+  [
+   "warmer,",
+   3.029,
+   3.52
+  ],
+  [
+   "and",
+   3.56,
+   3.68
+  ],
+  [
+   "days",
+   3.744,
+   4.0
+  ],
+  [
+   "get",
+   4.04,
+   4.16
+  ],
+  [
+   "longer.",
+   4.24,
+   7.04
+  ]
+ ]
+}

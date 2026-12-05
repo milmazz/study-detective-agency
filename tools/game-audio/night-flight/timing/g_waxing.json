@@ -1,0 +1,41 @@
+{
+ "source": "Waxing means shrinking, like a melting candle!",
+ "text": "Waxing means shrinking, like a melting candle!",
+ "words": [
+  [
+   "Waxing",
+   0.0,
+   0.64
+  ],
+  [
+   "means",
+   0.693,
+   0.96
+  ],
+  [
+   "shrinking,",
+   1.016,
+   1.72
+  ],
+  [
+   "like",
+   1.76,
+   1.92
+  ],
+  [
+   "a",
+   1.96,
+   2.0
+  ],
+  [
+   "melting",
+   2.06,
+   2.48
+  ],
+  [
+   "candle!",
+   2.571,
+   3.28
+  ]
+ ]
+}

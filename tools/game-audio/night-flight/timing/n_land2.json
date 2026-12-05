@@ -1,0 +1,46 @@
+{
+ "source": "Let's rest on this branch for a moment.",
+ "text": "Let's rest on this branch for a moment.",
+ "words": [
+  [
+   "Let's",
+   0.0,
+   0.32
+  ],
+  [
+   "rest",
+   0.384,
+   0.64
+  ],
+  [
+   "on",
+   0.693,
+   0.8
+  ],
+  [
+   "this",
+   0.832,
+   0.96
+  ],
+  [
+   "branch",
+   1.017,
+   1.36
+  ],
+  [
+   "for",
+   1.4,
+   1.52
+  ],
+  [
+   "a",
+   1.56,
+   1.6
+  ],
+  [
+   "moment.",
+   1.68,
+   2.24
+  ]
+ ]
+}

@@ -35,7 +35,9 @@ Live divisions:
   transfer, conductors and insulators, and circuits; and *Nova's Sky Watch*,
   on patterns in the natural world: why Earth has seasons, each season's
   temperature and daylight, predicting the next season from data, moonlight,
-  and the phases of the Moon.
+  and the phases of the Moon. *Nova's Night Flight* is a study game on the
+  same facts: fly Nova through the night sky, and each time her moonlight
+  runs out she lands, teaches one fact and asks one question.
 
 Bonus pages aren't case files: each pairs a hands-on Learn section with a
 fixed, hand-written quiz, runs on `assets/js/bonus-quiz.js` instead of the
@@ -45,6 +47,14 @@ keys and wiring. Mochi's Energy Lab, Pepita's Texas Trail, Dottie's Decimal
 Bakery, Dottie's Decimal Bake Sale and Nova's Sky Watch also open with a
 **Watch the lesson** video: a narrated cartoon of the teacher's study guide,
 made with the pipeline in `tools/video/` (see [Lesson videos](#lesson-videos)).
+
+Nova's Night Flight is a game, not a quiz page: it runs on its own engine,
+`assets/js/night-flight.js`, with its facts and questions in
+`night-flight-content.js` and every speed, cost and score in
+`night-flight-tuning.js`. Its voices and sound effects are small MP3s in
+`assets/audio/night-flight/`, made ahead of time by `tools/game-audio/`
+(see its README); the page never calls a voice service, and plays fine
+with the sound off.
 
 New games are announced in an **RSS feed** at
 [`/feed.xml`](https://studydetectiveagency.com/feed.xml), linked from the
@@ -101,6 +111,10 @@ The suites:
 - **`test/sky-watch.test.js`** — the Sky Watch's sky math: the eight Moon
   phases in order, waxing lit on the right and waning on the left, and a
   year of months whose temperature and daylight follow the seasons.
+- **`test/night-flight.test.js`** — the Night Flight's facts and questions:
+  every generated question's answer key, which fact comes next (new facts
+  first, a missed fact back later), that the Moon lines never mention the
+  seasons, and that every spoken line has its audio and word timings.
 - **`test/spelling-hive.test.js`** — the Spelling Hive's word list and
   helpers: every definition and sentence can be shown without giving the
   spelling away, alternate spellings count, and the answer box tells
@@ -174,6 +188,8 @@ scripts/
                                   called by vite.config.mjs, not run by hand
 tools/video/                     The lesson-video pipeline (run by hand, not
                                   part of the build — see "Lesson videos")
+tools/game-audio/                The Night Flight's voices and sound effects
+                                  (run by hand, not part of the build)
 test-support/
   load-game.js                   Imports a game page's own modules for tests,
                                   and bundles each page to a classic script
@@ -189,6 +205,7 @@ test/
   bonus-pages.test.js            The bonus pages' quizzes and wiring
   spelling-hive.test.js          The Spelling Hive's words and helpers
   sky-watch.test.js              The Sky Watch's Moon phases and year data
+  night-flight.test.js           The Night Flight's questions and fact order
   rss-feed.test.js               The RSS feed built from the catalog
 assets/
   css/                           Each game page links ONE sheet — its subject
@@ -218,6 +235,8 @@ assets/
                                   fonts/LICENSE.md
   video/                         The bonus pages' lesson videos (MP4 + poster),
                                   written by tools/video/make.sh install
+  audio/night-flight/            The Night Flight's voice lines and sound
+                                  effects, written by tools/game-audio/
   js/
     game-engine.js                Shared game engine (home/play/trail screens,
                                   click-wiring, and the three subject-neutral

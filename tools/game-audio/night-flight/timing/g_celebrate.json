@@ -1,0 +1,41 @@
+{
+ "source": "[cheering] Woo-hoo! Eight phases! Can we fly again?",
+ "text": "Woo-hoo! Eight phases! Can we fly again?",
+ "words": [
+  [
+   "Woo-hoo!",
+   0.275,
+   0.88
+  ],
+  [
+   "Eight",
+   0.947,
+   1.28
+  ],
+  [
+   "phases!",
+   1.394,
+   2.16
+  ],
+  [
+   "Can",
+   2.28,
+   2.64
+  ],
+  [
+   "we",
+   2.693,
+   2.8
+  ],
+  [
+   "fly",
+   2.9,
+   3.2
+  ],
+  [
+   "again?",
+   3.28,
+   3.92
+  ]
+ ]
+}

@@ -1,0 +1,66 @@
+{
+ "source": "In winter, the Sun is way up high, right over my burrow!",
+ "text": "In winter, the Sun is way up high, right over my burrow!",
+ "words": [
+  [
+   "In",
+   0.0,
+   0.08
+  ],
+  [
+   "winter,",
+   0.149,
+   0.64
+  ],
+  [
+   "the",
+   0.74,
+   1.04
+  ],
+  [
+   "Sun",
+   1.12,
+   1.36
+  ],
+  [
+   "is",
+   1.413,
+   1.52
+  ],
+  [
+   "way",
+   1.62,
+   1.92
+  ],
+  [
+   "up",
+   2.0,
+   2.16
+  ],
+  [
+   "high,",
+   2.24,
+   2.96
+  ],
+  [
+   "right",
+   3.013,
+   3.28
+  ],
+  [
+   "over",
+   3.312,
+   3.44
+  ],
+  [
+   "my",
+   3.52,
+   3.68
+  ],
+  [
+   "burrow!",
+   3.74,
+   4.24
+  ]
+ ]
+}

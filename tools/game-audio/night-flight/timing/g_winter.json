@@ -1,0 +1,36 @@
+{
+ "source": "Winter has the longest days, right?",
+ "text": "Winter has the longest days, right?",
+ "words": [
+  [
+   "Winter",
+   0.0,
+   0.48
+  ],
+  [
+   "has",
+   0.58,
+   0.88
+  ],
+  [
+   "the",
+   0.92,
+   1.04
+  ],
+  [
+   "longest",
+   1.11,
+   1.6
+  ],
+  [
+   "days,",
+   1.696,
+   2.24
+  ],
+  [
+   "right?",
+   2.307,
+   2.8
+  ]
+ ]
+}
