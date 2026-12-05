@@ -173,3 +173,58 @@ test('check Biscuit’s tape: exactly two slips are right, and each wrong one is
     assert.deepEqual([...p.answers].sort(), want, p.q);
   }
 });
+
+import { gradeChange, PIECES } from '../assets/js/bake-sale-stand-problems.js';
+
+/* A pile of money { f, b, q, d, n, p } counted here, in cents. */
+const VALUE = { t: 1000, f: 500, b: 100, q: 25, d: 10, n: 5, p: 1 };
+const count = (pile) => Object.entries(pile).reduce((s, [k, n]) => s + VALUE[k] * n, 0);
+
+test('make change: the change is what was paid minus the order, and under $10', () => {
+  for (const lvl of [1, 2]) for (const p of draws('makeChange', { lvl }, lvl)) {
+    wellFormed(p, 'makeChange');
+    assert.equal(p.kind, 'change');
+    assert.ok([500, 1000, 2000].includes(p.paid), `paid with ${p.paid}`);
+    if (lvl < 2) assert.ok(p.paid <= 1000);
+    assert.equal(p.answer, p.paid - p.cost);
+    assert.ok(p.answer >= 1 && p.answer <= 999 && p.answer % 100, `change ${p.answer} needs coins and fits the tray`);
+    assert.ok(strip(p.say).includes(money(p.cost)) && strip(p.say + p.fig).includes(money(p.paid)), 'the customer says the order and the bill');
+  }
+});
+
+test('make change: any mix worth the change is right, and nothing else', () => {
+  assert.deepEqual(PIECES, { f: 500, b: 100, q: 25, d: 10, n: 5, p: 1 });
+  const p = { answer: 50 };
+  assert.deepEqual(gradeChange(p, ['d', 'd', 'd', 'd', 'd']), { ok: true, diff: 0 });
+  assert.deepEqual(gradeChange(p, ['q', 'q']), { ok: true, diff: 0 });
+  assert.deepEqual(gradeChange(p, ['q', 'd', 'd', 'p', 'p', 'p', 'p']), { ok: false, diff: -1 });
+  assert.deepEqual(gradeChange(p, ['q', 'q', 'p']), { ok: false, diff: 1 });
+  assert.deepEqual(gradeChange({ answer: 635 }, ['f', 'b', 'q', 'd']), { ok: true, diff: 0 });
+  assert.deepEqual(gradeChange(p, []), { ok: false, diff: -50 });
+});
+
+test('count the payment: every kind re-counted in cents', () => {
+  const seen = new Set();
+  let fewestWins = 0;
+  for (const p of draws('countPayment', { lvl: 2 })) {
+    wellFormed(p, `countPayment ${p.variant}`);
+    seen.add(p.variant);
+    if (p.variant === 'pile') { assert.equal(p.kind, 'typed'); assert.equal(p.answer, count(p.pile)); }
+    if (p.variant === 'left') { assert.equal(p.answer, count(p.pile) - p.cost); assert.ok(p.answer > 0); assert.ok(strip(p.say).includes(money(p.cost))); }
+    if (p.variant === 'spent') { assert.equal(p.answer, 2000 - count(p.pile)); assert.ok(p.answer > 0); }
+    if (p.variant === 'most') {
+      assert.equal(p.kind, 'mc');
+      assert.equal(p.opts.length, 3);
+      const totals = p.purses.map((c) => c.reduce((s, x) => s + x, 0));
+      const best = Math.max(...totals);
+      assert.equal(totals.filter((t) => t === best).length, 1, 'one customer has the most');
+      assert.equal(p.answer, totals.indexOf(best));
+      assert.equal(strip(p.opts[p.answer]), p.names[p.answer]);
+      const coins = p.purses.map((c) => c.length);
+      assert.ok(coins[p.answer] <= Math.max(...coins.filter((_, i) => i !== p.answer)), 'the winner never simply has the most coins');
+      if (coins[p.answer] === Math.min(...coins)) fewestWins++;
+    }
+  }
+  assert.deepEqual([...seen].sort(), ['left', 'most', 'pile', 'spent']);
+  assert.ok(fewestWins > 0, 'sometimes the fewest coins win');
+});

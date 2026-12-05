@@ -16,7 +16,7 @@
   Pure data and functions; importing this module has no side effects.
 */
 
-import { columnWork } from './decimal-bake-sale-content.js';
+import { columnWork, H } from './decimal-bake-sale-content.js';
 
 /* ---------- small helpers ---------- */
 
@@ -267,9 +267,122 @@ function checkTape(r = Math.random, { lvl = 2 } = {}){
     nums: slips.flatMap((s) => [s.a, s.b]) };
 }
 
+/* ---------- money: Make change ---------- */
+
+/* What she can hand over, in cents: $5 and $1 bills, quarters, dimes, nickels, pennies. */
+export const PIECES = { f: 500, b: 100, q: 25, d: 10, n: 5, p: 1 };
+export const PIECE_NAME = { f: ['$5 bill', '$5 bills'], b: ['$1 bill', '$1 bills'], q: ['quarter', 'quarters'], d: ['dime', 'dimes'], n: ['nickel', 'nickels'], p: ['penny', 'pennies'] };
+/** "2 quarters and a dime": a hand or a pile in words, biggest first. Never the total. */
+export function pieceWords(counts){
+  const parts = Object.keys(PIECES).filter((k) => counts[k]).map((k) => (counts[k] === 1 ? `a ${PIECE_NAME[k][0]}` : `${counts[k]} ${PIECE_NAME[k][1]}`));
+  return !parts.length ? 'nothing yet' : parts.length === 1 ? parts[0] : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1];
+}
+/** The fewest pieces that make an amount: one way to give change. */
+function fewest(c){
+  const out = {};
+  for (const k of Object.keys(PIECES)) { const n = Math.floor(c / PIECES[k]); if (n) out[k] = n; c -= n * PIECES[k]; }
+  return out;
+}
+/** Grade a handful of change by its value alone: any mix worth the change is right. diff is over (+) or under (-). */
+export function gradeChange(p, pieces){
+  const sum = pieces.reduce((s, k) => s + (PIECES[k] || 0), 0);
+  return { ok: sum === p.answer, diff: sum - p.answer };
+}
+
+function makeChange(r = Math.random, { lvl = 2 } = {}){
+  for (;;) {
+    const paid = pick(lvl >= 2 ? [500, 1000, 1000, 2000] : [500, 1000], r);
+    const cost = int(r, Math.max(26, paid - 999), paid - 1), change = paid - cost;
+    if (!ok(cost) || cost % 100 === 0 || change % 100 === 0 || change > 999) continue;
+    return { job: 'makeChange', kind: 'change', cost, paid,
+      say: `My order comes to ${money(cost)}. Here’s a $${paid / 100} bill!`,
+      q: 'Make the change: tap bills and coins into the customer’s hand, then hand it over.',
+      fig: `<table class="ticket"><tbody><tr><th scope="row">The order</th><td>${money(cost)}</td></tr><tr><th scope="row">The customer pays</th><td>${money(paid)}</td></tr></tbody></table>`,
+      answer: change,
+      hint: `Count up from ${money(cost)} to ${money(paid)}. Use pennies and nickels to reach a dime or a quarter, quarters and dimes to reach a whole dollar, then dollar bills.`,
+      worked: workedColumns([paid, cost], '-') + `<p>The change is <b>${money(change)}</b>. One way to give it: ${pieceWords(fewest(change))}.</p>`,
+      nums: [cost], sale: cost };
+  }
+}
+
+/* ---------- money: Count the payment ---------- */
+
+/* Customers' names: pet names, never a person's name from the guide or the quiz. */
+export const NAMES = ['Clover', 'Pickles', 'Waffles', 'Juniper', 'Noodle', 'Tofu', 'Pip', 'Marbles', 'Sprout', 'Peanut', 'Ziggy', 'Bramble', 'Muffin', 'Pumpkin', 'Fig', 'Button'];
+
+/* A pile of bills and coins, at least three kinds, worth lo to hi cents. */
+function pile(r, lo, hi, fives = true){
+  for (;;) {
+    const o = { f: fives ? int(r, 0, 2) : 0, b: int(r, 0, 4), q: int(r, 0, 4), d: int(r, 0, 5), n: int(r, 0, 3), p: int(r, 0, 4) };
+    const kinds = Object.values(o).filter(Boolean).length, total = Object.keys(o).reduce((s, k) => s + PIECES[k] * o[k], 0);
+    if (kinds >= 3 && total >= lo && total <= hi && total % 100 && ok(total)) return { o, total };
+  }
+}
+function countWork(o){
+  const bills = o.f * 500 + o.b * 100, coins = o.q * 25 + o.d * 10 + o.n * 5 + o.p;
+  const billParts = [...Array(o.f).fill('$5'), ...Array(o.b).fill('$1')];
+  const coinParts = [...Array(o.q).fill(25), ...Array(o.d).fill(10), ...Array(o.n).fill(5), ...Array(o.p).fill(1)];
+  return `<ol><li>Bills: ${billParts.length ? billParts.join(' + ') + ` = ${money(bills)}` : 'none'}.</li><li>Coins, biggest first: ${coinParts.length ? coinParts.join(' + ') + ` = ${coins}¢` : 'none'}.</li><li>Together: <b>${money(bills + coins)}</b>.</li></ol>`;
+}
+const COUNT_HINT = 'Count the bills first. Then count the coins from biggest to smallest: quarters, dimes, nickels, pennies.';
+
+function countPayment(r = Math.random, { lvl = 2 } = {}){
+  const x = r(), variant = x < 0.35 ? 'pile' : x < 0.65 ? 'most' : x < 0.85 ? 'left' : 'spent';
+  if (variant === 'pile') {
+    const { o, total } = pile(r, 150, lvl >= 2 ? 1999 : 999, lvl >= 2);
+    return { job: 'countPayment', variant, kind: 'typed', unit: '$', pile: o,
+      say: 'Here’s my money for the bake sale!',
+      q: 'How much money did the customer hand you? Type it on the register.',
+      fig: H.money(o), answer: total, hint: COUNT_HINT, worked: countWork(o), nums: [total], sale: Math.min(total, 500) };
+  }
+  if (variant === 'left' || variant === 'spent') {
+    for (;;) {
+      const { o, total } = pile(r, variant === 'spent' ? 150 : 300, variant === 'spent' ? 1899 : 1999, true);
+      if (variant === 'spent') {
+        const spent = 2000 - total;
+        return { job: 'countPayment', variant, kind: 'typed', unit: '$', pile: o,
+          say: 'I came to the bake sale with $20.00. This is what I have left!',
+          q: 'How much did the customer spend? Type it on the register.',
+          fig: H.money(o), answer: spent,
+          hint: 'First count the money that is left. Then subtract it from $20.00, lining up the points.',
+          worked: countWork(o) + workedColumns([2000, total], '-') + `<p>The customer spent <b>${money(spent)}</b>.</p>`,
+          nums: [total], sale: spent };
+      }
+      const cost = int(r, 120, total - 30);
+      if (!ok(cost) || cost % 100 === 0) continue;
+      return { job: 'countPayment', variant, kind: 'typed', unit: '$', pile: o, cost,
+        say: `This is my money. I’d like a treat that costs ${money(cost)}. How much will I have left?`,
+        q: 'How much will the customer have left? Type it on the register.',
+        fig: H.money(o), answer: total - cost,
+        hint: 'First count all the money. Then subtract the price, lining up the points.',
+        worked: countWork(o) + workedColumns([total, cost], '-') + `<p>The customer will have <b>${money(total - cost)}</b> left.</p>`,
+        nums: [total, cost], sale: cost };
+    }
+  }
+  // Who has the most? Coins only, close totals, and the most money never simply in the fullest purse.
+  for (;;) {
+    const purses = [0, 1, 2].map(() => Array.from({ length: int(r, 3, 8) }, () => pick([25, 10, 5, 1], r)).sort((a, b) => b - a));
+    const totals = purses.map((c) => c.reduce((s, v) => s + v, 0)), best = Math.max(...totals), w = totals.indexOf(best);
+    if (new Set(totals).size < 3 || best > 99 || Math.min(...totals) < 25 || best - Math.min(...totals) > 30 || !ok(...totals)) continue;
+    const coins = purses.map((c) => c.length);
+    if (coins[w] > Math.max(...coins.filter((_, i) => i !== w))) continue;
+    const names = shuffle(NAMES, r).slice(0, 3);
+    return { job: 'countPayment', variant, kind: 'mc', purses, names,
+      say: 'We all want the very last cupcake!',
+      q: 'The last cupcake goes to the customer with the most money. Who is it?',
+      fig: purses.map((c, i) => H.purse(names[i], c)).join(''),
+      opts: names, answer: w,
+      hint: 'More coins does not mean more money. Add up each purse in cents.',
+      worked: `<ul>${purses.map((c, i) => `<li>${names[i]}: ${c.join(' + ')} = ${totals[i]}¢${i === w ? ' ✔ the most' : ''}</li>`).join('')}</ul>`,
+      nums: totals, sale: 0 };
+  }
+}
+
 /* ---------- the jobs ---------- */
 
 export const JOBS = {
   ringUp: { id: 'ringUp', name: 'Ring it up', skill: 'add', shapes: ['s2', 's3', 's7'], gen: ringUp },
   checkTape: { id: 'checkTape', name: 'Check Biscuit’s tape', skill: 'add', shapes: ['s5', 's17', 's18'], gen: checkTape },
+  makeChange: { id: 'makeChange', name: 'Make change', skill: 'money', shapes: ['s13', 's15'], gen: makeChange },
+  countPayment: { id: 'countPayment', name: 'Count the payment', skill: 'money', shapes: ['s11', 's13'], gen: countPayment },
 };
