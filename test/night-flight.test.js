@@ -16,6 +16,7 @@ import { PHASES, PHASE_DAY, MONTHS, SEASONS, phaseIndex, seasonOf, describeMoon 
 import { journalGraph } from '../assets/js/sky-watch-art.js';
 import SKY_WATCH from '../assets/js/sky-watch-content.js';
 import TUNING from '../assets/js/night-flight-tuning.js';
+import { legPlan, streakMult, stolen } from '../assets/js/night-flight-ramp.js';
 import {
   FACTS, TEACH_ORDER, GEN, NEW_QUESTIONS, questionFor, resolveQuestion, pickFact, recordStop, newProgress,
 } from '../assets/js/night-flight-content.js';
@@ -304,6 +305,40 @@ test('pickFact and recordStop leave their inputs alone', () => {
   assert.deepEqual(log, []);
 });
 
+test('ramp: the first leg is today\'s game, and no leg is easier than the one before', () => {
+  const p0 = legPlan(0);
+  assert.equal(p0.speed, 1);
+  assert.equal(p0.cloudEvery, TUNING.cloudEvery);
+  assert.equal(p0.cometEvery, null);
+  assert.equal(p0.stormEvery, null);
+  for (let leg = 1; leg < TUNING.legs; leg++) {
+    const a = legPlan(leg - 1), b = legPlan(leg);
+    assert.ok(b.speed > a.speed, `leg ${leg} speed`);
+    assert.ok(b.cloudEvery <= a.cloudEvery, `leg ${leg} clouds`);
+    if (a.cometEvery !== null) assert.ok(b.cometEvery !== null && b.cometEvery <= a.cometEvery, `leg ${leg} comets`);
+    if (a.stormEvery !== null) assert.ok(b.stormEvery !== null && b.stormEvery <= a.stormEvery, `leg ${leg} storm`);
+  }
+});
+
+test('ramp: shooting stars from the third leg, the storm cloud from the fifth', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((l) => legPlan(l).cometEvery !== null), [false, false, true, true, true, true, true, true]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((l) => legPlan(l).stormEvery !== null), [false, false, false, false, true, true, true, true]);
+  assert.equal(legPlan(2).cometEvery, 9);
+  assert.ok(Math.abs(legPlan(7).cometEvery - 5) < 1e-9);
+  assert.equal(legPlan(4).stormEvery, 14);
+  assert.ok(legPlan(7).stormEvery >= TUNING.stormEveryMin);
+  assert.ok(legPlan(7).cloudEvery >= TUNING.cloudEveryMin);
+  const top = legPlan(7).speed;
+  assert.ok(top >= 1.4 && top <= 1.6, `leg 8 is about one and a half times leg 1, got ${top}`);
+  assert.deepEqual(legPlan(-3), legPlan(0));
+  assert.deepEqual(legPlan(99), legPlan(7));
+});
+
+test('ramp: streaks and stealing', () => {
+  assert.deepEqual([0, 9, 10, 19, 20, 500].map(streakMult), [1, 1, 2, 2, 3, 3]);
+  assert.deepEqual([0, 3, 5, 40].map(stolen), [0, 3, 5, 5]);
+});
+
 test('tuning numbers all live in the tuning module', () => {
   for (const k of ['legs', 'legSeconds', 'bumpCost', 'starValue', 'goldStarValue', 'bonusValue', 'reducedMotionSpeed']) {
     assert.equal(typeof TUNING[k], 'number', `TUNING.${k}`);
@@ -311,12 +346,16 @@ test('tuning numbers all live in the tuning module', () => {
   assert.ok(TUNING.legSeconds >= 50 && TUNING.legSeconds <= 70, 'a leg lasts about a minute');
   const engine = fs.readFileSync(path.join(ROOT, 'assets/js/night-flight.js'), 'utf8');
   assert.match(engine, /night-flight-tuning\.js/);
+  // How each leg gets harder comes from the ramp module, not a formula in the engine.
+  assert.match(engine, /night-flight-ramp\.js/);
+  assert.doesNotMatch(engine, /T\.cloudRamp/);
   // Every number that changes how a flight feels, read by the engine from TUNING.
   // (TOP/BOTTOM follow the HUD layout and the sound levels follow the files, so
   // those stay in the engine.)
   const FEEL = ['lift', 'gravity', 'maxRise', 'maxSink', 'scrollSpeed', 'bumpCost', 'bumpGrace', 'bumpKnock',
     'takeoffKick', 'firstStarDelay', 'firstCloudDelay', 'cloudJitter', 'cloudSpeed', 'cloudSpeedSpread',
-    'laneWander', 'cloudLaneGap', 'starReach', 'cloudReach', 'farHills', 'nearHills'];
+    'laneWander', 'cloudLaneGap', 'starReach', 'cloudReach', 'farHills', 'nearHills',
+    'cometWarn', 'cometWarnReduced', 'cometSpeed', 'cometReach', 'firstCometDelay', 'stormSpeed', 'stormTurn', 'stormReach', 'firstStormDelay'];
   for (const k of FEEL) {
     assert.equal(typeof TUNING[k], 'number', `TUNING.${k} is missing`);
     assert.match(engine, new RegExp(`\\bT\\.${k}\\b`), `the engine never reads TUNING.${k}`);
@@ -345,7 +384,7 @@ test('every spoken line has its file, its words and their timings', async () => 
     }
   }
   for (const k of ['n_welcome', 'n_celebrate', 'g_celebrate', 'n_takeoff1', 'n_land1', 'n_right1', 'n_bonus1', 'n_tryagain1', 'n_explain1']) assert.ok(VOICE[k], k);
-  for (const k of ['star', 'gold', 'bump', 'land', 'refill', 'takeoff', 'cheer']) {
+  for (const k of ['star', 'gold', 'bump', 'land', 'refill', 'takeoff', 'cheer', 'comet', 'storm']) {
     assert.ok(SFX[k], `sound ${k}`);
     assert.ok(fs.existsSync(path.join(dir, `sfx-${k}.mp3`)), `sfx-${k}.mp3`);
   }
@@ -374,11 +413,22 @@ test('the cards keep the science straight', async () => {
 test('the game art draws without gaps', async () => {
   const art = await import('../assets/js/night-flight-art.js');
   const out = [art.flyingOwlSVG('idle', 0), art.flyingOwlSVG('happy', 1), art.flyingOwlSVG('think', 0.5), art.flyingOwlSVG('oops', 0),
-    art.cloudSVG(0), art.cloudSVG(2), art.starSVG(false), art.starSVG(true), art.perchSVG(), art.skylineSVG(800, 450, 0), art.skylineSVG(450, 450, 1)];
+    art.cloudSVG(0), art.cloudSVG(2), art.starSVG(false), art.starSVG(true), art.perchSVG(), art.skylineSVG(800, 450, 0), art.skylineSVG(450, 450, 1),
+    art.cometSVG(), art.cometWarnSVG(), art.stormCloudSVG()];
   for (const s of out) {
     assert.equal(typeof s, 'string');
     assert.doesNotMatch(s, /undefined|NaN|null/);
   }
+});
+
+test('the new dangers are drawn, and the page has a place for the multiplier and the heads-up', async () => {
+  const art = await import('../assets/js/night-flight-art.js');
+  assert.match(art.cometSVG(), /class="comet"/);
+  assert.match(art.cometWarnSVG(), /class="cometwarn"/);
+  assert.match(art.stormCloudSVG(), /class="storm"/);
+  const html = fs.readFileSync(path.join(ROOT, 'games/science/night-flight.html'), 'utf8');
+  assert.match(html, /id="mult"[^>]*hidden/);
+  assert.match(html, /id="dangerHint"[^>]*hidden/);
 });
 
 test('Sky Watch points to the Night Flight, and the flight points back', () => {

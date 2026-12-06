@@ -1014,6 +1014,62 @@ test('Night Flight: Gus waits for Nova to finish her landing line, then a beat o
   assert.ok(await until(() => log.includes('g_tilt'), 2000), 'Gus never spoke');
 });
 
+const nfRun = (leg, score = 0) => nfSave({ runs: 1, run: { leg, score, firsts: 0, log: [] } });
+const pops = (doc) => [...doc.querySelectorAll('#sky .pop')].map((p) => p.textContent);
+
+test('Night Flight: the third leg warns about shooting stars, then one costs moonlight and never the run', { skip }, async (t) => {
+  const win = openFlight(t, { save: nfRun(2) });
+  const doc = win.document;
+  click(win, doc.querySelector('#cont'));
+  const hint = doc.querySelector('#dangerHint');
+  assert.equal(hint.hidden, false);
+  assert.match(hint.textContent, /shooting stars/i);
+  assert.ok(await until(() => doc.querySelector('#sky .cometwarn'), 9000), 'no warning glow');
+  assert.equal(hint.hidden, true, 'a warning came while the heads-up still covered part of the sky');
+  assert.ok(await until(() => pops(doc).some((p) => /−8/.test(p)), 6000), 'the shooting star never hit a gliding Nova');
+  assert.equal(doc.querySelector('#stop').hidden, true, 'a hit must not end the leg');
+  assert.equal(doc.querySelector('#landBtn').disabled, false);
+});
+
+test('Night Flight: the first two legs have no shooting stars and no heads-up', { skip }, async (t) => {
+  const win = openFlight(t, { save: nfRun(1) });
+  const doc = win.document;
+  click(win, doc.querySelector('#cont'));
+  assert.equal(doc.querySelector('#dangerHint').hidden, true);
+  await wait(5500);
+  assert.equal(doc.querySelector('#sky .cometwarn, #sky .comet, #sky .storm'), null);
+});
+
+test('Night Flight: from the fifth leg a storm cloud steals stars, never below zero, and costs no moonlight', { skip }, async (t) => {
+  const win = openFlight(t, { save: nfRun(4, 3) });
+  const doc = win.document;
+  click(win, doc.querySelector('#cont'));
+  assert.match(doc.querySelector('#dangerHint').textContent, /storm cloud/i);
+  assert.ok(await until(() => doc.querySelector('#sky .storm'), 8000), 'no storm cloud');
+  assert.ok(await until(() => pops(doc).some((p) => /−3 ⭐/.test(p)), 15000), 'the storm cloud never caught a gliding Nova');
+  assert.equal(doc.querySelector('#score').textContent, '0');
+  assert.equal(doc.querySelectorAll('#sky .storm').length, 1, 'one storm cloud at a time');
+});
+
+test('Night Flight: nothing new hits during the glide down, and a warning is called off at landing', { skip }, async (t) => {
+  const win = openFlight(t, { save: nfRun(2) });
+  const doc = win.document;
+  click(win, doc.querySelector('#cont'));
+  assert.ok(await until(() => doc.querySelector('#sky .cometwarn'), 9000));
+  click(win, doc.querySelector('#landBtn'));
+  assert.equal(doc.querySelector('#sky .cometwarn'), null);
+  assert.ok(await until(() => !doc.querySelector('#stop').hidden, 7000));
+  assert.ok(!pops(doc).some((p) => /−/.test(p)));
+});
+
+test('Night Flight: under reduced motion a hit never shakes the sky', { skip }, async (t) => {
+  const win = openFlight(t, { save: nfRun(2), setup(w) { w.matchMedia = () => ({ matches: true, addEventListener() {} }); } });
+  const doc = win.document;
+  click(win, doc.querySelector('#cont'));
+  assert.ok(await until(() => pops(doc).some((p) => /−8/.test(p)), 14000), 'no hit');
+  assert.equal(doc.querySelector('#stage').classList.contains('bumped'), false);
+});
+
 /*
   Biscuit's Bake Sale Stand (games/math/bake-sale-stand.html). The page's
   start() call gets window.__testOpts here (see BONUS_DOM in load-game.js):

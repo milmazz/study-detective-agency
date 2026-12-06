@@ -70,4 +70,6 @@ export const SFX = {
   refill: new URL('../audio/night-flight/sfx-refill.mp3', import.meta.url).href,
   takeoff: new URL('../audio/night-flight/sfx-takeoff.mp3', import.meta.url).href,
   cheer: new URL('../audio/night-flight/sfx-cheer.mp3', import.meta.url).href,
+  comet: new URL('../audio/night-flight/sfx-comet.mp3', import.meta.url).href,
+  storm: new URL('../audio/night-flight/sfx-storm.mp3', import.meta.url).href,
 };
