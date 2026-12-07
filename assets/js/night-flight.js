@@ -19,6 +19,9 @@
   The facts, questions and the picking of each stop's fact come from the
   content module the page passes to start().
 
+  The Full screen button lays the sky over the whole screen (one class on
+  <html>, bigsky), and asks for the browser's real full screen where it has one.
+
   Audio is extra: nothing plays before the first tap or key press, nothing
   plays when muted, and every line is on screen as text. Sounds are fetched
   and decoded with Web Audio the first time they're needed.
@@ -483,6 +486,42 @@ export function start(C){
     else if (!paused && AC && !S.muted) AC.resume().catch(() => {});
   });
   $('#landBtn').addEventListener('click', () => { if (state === 'fly' || state === 'takeoff') beginLanding('button'); });
+
+  /* ---------- full screen ---------- */
+  // The class bigsky on <html> lays the sky over the whole screen (the CSS does it all; the
+  // ResizeObserver above re-lays the sky out). Where the browser offers real full screen, the
+  // whole page asks for it too, so the browser's bars go away: the whole page, not the sky,
+  // because the stop and the celebration sit outside the sky. Where it doesn't (Safari on an
+  // iPhone) or says no, the class alone does the job.
+  const root = document.documentElement, fsBtn = $('#fsBtn');
+  const CORNERS = { out: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', in: 'M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5' };
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const quietly = (fn, el) => { try { const p = fn.call(el); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
+  function drawFull(on){
+    root.classList.toggle('bigsky', on);
+    fsBtn.setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen');
+    fsBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${CORNERS[on ? 'in' : 'out']}"/></svg>`;
+  }
+  function toggleFull(){
+    if (!root.classList.contains('bigsky')) {
+      drawFull(true);
+      const ask = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (ask) quietly(ask, root);
+    } else {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (fsEl() && exit) quietly(exit, document);
+      drawFull(false);
+    }
+  }
+  fsBtn.addEventListener('click', (e) => {
+    toggleFull();
+    // Clicked with a mouse mid-flight: give Space back to the sky, as Sound does.
+    if (e.detail > 0 && flying()) stage.focus({ preventScroll: true });
+  });
+  // Esc or a swipe leaves the browser's full screen without the button: leave the big sky too.
+  const fsLeft = () => { if (!fsEl() && root.classList.contains('bigsky')) drawFull(false); };
+  document.addEventListener('fullscreenchange', fsLeft);
+  document.addEventListener('webkitfullscreenchange', fsLeft);
 
   /* Nova's line on screen while she says it, and just as long when the sound is off. */
   const capEl = $('#novaSay');

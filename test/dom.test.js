@@ -1086,6 +1086,71 @@ test('Night Flight: How to play is folded once she has flown, and opens with one
   }
 });
 
+const big = (win) => win.document.documentElement.classList.contains('bigsky');
+const fsBtn = (doc) => doc.querySelector('#fsBtn');
+
+test('Night Flight: the Full screen button fills the screen and leaves it, even with no browser full screen', { skip }, (t) => {
+  const win = openFlight(t);                                    // jsdom has no requestFullscreen
+  const doc = win.document;
+  assert.equal(fsBtn(doc).getAttribute('aria-label'), 'Full screen');
+  click(win, fsBtn(doc));                                       // on the start screen
+  assert.equal(big(win), true);
+  assert.equal(fsBtn(doc).getAttribute('aria-label'), 'Leave full screen');
+  click(win, doc.querySelector('#go'));
+  click(win, fsBtn(doc));
+  assert.equal(big(win), false);
+  assert.equal(fsBtn(doc).getAttribute('aria-label'), 'Full screen');
+});
+
+test('Night Flight: a browser that refuses full screen still gets the big sky', { skip }, async (t) => {
+  // setup runs before the page is parsed, when there is no <html> yet: the stand-in goes on every element.
+  let asked = null;
+  const win = openFlight(t, { setup(w) { w.Element.prototype.requestFullscreen = function () { asked = this; return Promise.reject(new Error('no')); }; } });
+  click(win, fsBtn(win.document));
+  await wait(20);
+  assert.equal(asked, win.document.documentElement, 'the whole page asks for full screen');
+  assert.equal(big(win), true);
+});
+
+test('Night Flight: leaving the browser’s full screen another way (Esc, a swipe) leaves the big sky too', { skip }, async (t) => {
+  let exits = 0;
+  const win = openFlight(t, { setup(w) {
+    const d = w.document;
+    w.Element.prototype.requestFullscreen = () => { Object.defineProperty(d, 'fullscreenElement', { value: d.documentElement, configurable: true }); return Promise.resolve(); };
+    d.exitFullscreen = () => { exits++; Object.defineProperty(d, 'fullscreenElement', { value: null, configurable: true }); return Promise.resolve(); };
+  } });
+  const doc = win.document;
+  click(win, fsBtn(doc));
+  assert.equal(big(win), true);
+  Object.defineProperty(doc, 'fullscreenElement', { value: null, configurable: true });   // the browser left on its own
+  doc.dispatchEvent(new win.Event('fullscreenchange'));
+  assert.equal(big(win), false);
+  assert.equal(fsBtn(doc).getAttribute('aria-label'), 'Full screen');
+  assert.equal(exits, 0, 'it was already out; nothing to exit');
+  click(win, fsBtn(doc)); click(win, fsBtn(doc));               // on, then off with the button
+  assert.equal(exits, 1);
+});
+
+test('Night Flight: in full screen a stop still opens and is answered', { skip }, async (t) => {
+  const win = openFlight(t);
+  const doc = win.document;
+  click(win, doc.querySelector('#go'));
+  click(win, fsBtn(doc));
+  await landAndAsk(win);
+  click(win, rightPick(doc));
+  assert.ok(doc.querySelector('#takeoffBtn'), 'no Take off after a right answer');
+  assert.equal(big(win), true, 'a stop must not drop her out of full screen');
+});
+
+test('Night Flight: a mouse click on Full screen mid-flight hands Space back to the sky', { skip }, (t) => {
+  const win = openFlight(t);
+  const doc = win.document;
+  click(win, doc.querySelector('#go'));
+  fsBtn(doc).focus();
+  fsBtn(doc).dispatchEvent(new win.MouseEvent('click', { bubbles: true, detail: 1 }));
+  assert.equal(doc.activeElement, doc.querySelector('#stage'));
+});
+
 /*
   Biscuit's Bake Sale Stand (games/math/bake-sale-stand.html). The page's
   start() call gets window.__testOpts here (see BONUS_DOM in load-game.js):

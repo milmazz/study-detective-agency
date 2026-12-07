@@ -38,6 +38,8 @@
     </div>
 
     <div class="ctrls">
+      <!-- Full screen: four corners pointing out (pointing in while full); the engine swaps the icon and the label. -->
+      <button type="button" class="hudbtn fsbtn" id="fsBtn" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
       <button type="button" class="hudbtn" id="pauseBtn">⏸ Pause</button>
       <button type="button" class="hudbtn land" id="landBtn">🪶 Land now</button>
     </div>
@@ -66,6 +68,8 @@
       </div>
     </div>
   </div>
+  <!-- Full screen on an upright phone: shown by the CSS only. -->
+  <p class="turntip" id="turnTip" aria-hidden="true">📱↻ Turn sideways for a bigger sky</p>
 
   <section class="stop" id="stop" role="dialog" aria-modal="true" aria-labelledby="stopTitle" hidden></section>
   <section class="stop celebrate" id="celebrate" role="dialog" aria-modal="true" aria-labelledby="celebrateTitle" hidden></section>
@@ -81,6 +85,7 @@
       <li><b>It gets harder:</b> the sky speeds up every leg. Later on, dodge the <b>shooting stars</b> (watch for the glow) and shake off the grumpy <b>storm cloud</b> before it grabs your stars.</li>
       <li><b>Star streak:</b> catch 10 stars in a row without a bump and they count double, then triple.</li>
       <li>At each landing, Nova and Gus share a fact. Then answer one question. A wrong answer gets a hint and another try; a first-try answer earns <b>bonus stars</b>.</li>
+      <li><b>Full screen:</b> the corners button makes the sky fill the screen. On a phone, turn it sideways.</li>
       <li><b>Land now</b> skips straight to the next fact, and <b>Pause</b> (or P) stops the sky.</li>
       <li>Facts you miss come back later, so you get another go at them.</li>
     </ul>
