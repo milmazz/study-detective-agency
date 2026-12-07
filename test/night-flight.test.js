@@ -438,3 +438,12 @@ test('Sky Watch points to the Night Flight, and the flight points back', () => {
   const flight = fs.readFileSync(path.join(ROOT, 'games/science/night-flight.html'), 'utf8');
   assert.match(flight, /<a [^>]*href="\.\/sky-watch"/);
 });
+
+test('full screen: the big sky is never placed with transform, which the bump shake owns', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'assets/css/night-flight.css'), 'utf8');
+  const rules = [...css.matchAll(/([^{}]*\.bigsky[^{}]*\.stage[^{}]*)\{([^}]*)\}/g)];
+  assert.ok(rules.length, 'no .bigsky .stage rule');
+  for (const [, sel, body] of rules) assert.doesNotMatch(body, /(^|;)\s*transform\s*:/, sel);
+  assert.match(css, /safe-area-inset-left/);
+  assert.match(css, /safe-area-inset-right/);
+});
