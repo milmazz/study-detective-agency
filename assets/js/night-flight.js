@@ -141,6 +141,8 @@ export function start(C){
     if (e.detail > 0 && flying()) stage.focus({ preventScroll: true });
   });
   drawMute();
+  // "How to play" is open until her first finished flight; after that it's in the way, one tap to open.
+  $('#howto').open = !(S.runs > 0 || S.run);
   // The first tap or key press anywhere is what lets sound start.
   const firstGesture = () => { if (!gestured) unlock(); };
   document.addEventListener('pointerdown', firstGesture, true);

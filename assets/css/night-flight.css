@@ -203,5 +203,12 @@
 /* below the game */
 .nfabout{padding:10px 0 30px}
 .nfabout h2{font-size:1.4rem}
+/* "How to play" folds: the summary reads as the heading, with its own ▸ / ▾ */
+.nfabout summary{list-style:none;cursor:pointer;display:flex;align-items:center;min-height:44px}
+.nfabout summary::-webkit-details-marker{display:none}
+.nfabout summary h2{margin:0}
+.nfabout summary h2::after{content:" ▸";color:var(--accent-text)}
+.nfabout[open] summary h2::after{content:" ▾"}
+.nfabout[open] summary{margin-bottom:.4em}
 .tidy{padding-left:1.2em}
 .tidy li{margin:.3em 0}

@@ -1070,6 +1070,22 @@ test('Night Flight: under reduced motion a hit never shakes the sky', { skip }, 
   assert.equal(doc.querySelector('#stage').classList.contains('bumped'), false);
 });
 
+test('Night Flight: How to play is open on a first visit', { skip }, (t) => {
+  const win = openFlight(t);                                    // runs: 0, no run in progress
+  const howto = win.document.querySelector('#howto');
+  assert.equal(howto.tagName, 'DETAILS');
+  assert.equal(howto.open, true);
+  assert.match(howto.querySelector('summary').textContent, /How to play/);
+});
+
+test('Night Flight: How to play is folded once she has flown, and opens with one tap', { skip }, (t) => {
+  for (const save of [nfSave({ runs: 1 }), nfSave({ run: { leg: 2, score: 0, firsts: 0, log: [] } })]) {
+    const win = openFlight(t, { save });
+    const howto = win.document.querySelector('#howto');
+    assert.equal(howto.open, false, JSON.stringify(save.run));
+  }
+});
+
 /*
   Biscuit's Bake Sale Stand (games/math/bake-sale-stand.html). The page's
   start() call gets window.__testOpts here (see BONUS_DOM in load-game.js):
